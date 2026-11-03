@@ -438,3 +438,26 @@ console.log('trap tests passed');
   assert.strictEqual(C.report({ map: ['S......x', '.-------', '-G------'] }, false).needsMirror, undefined, 'no mirror on the board: no flag');
 }
 console.log('mirror tests passed');
+
+// vol. 4 ch. 16 「融」 (docs/design-ch16.md): spring — level.thaw. Water never freezes back: not when the book lies flat, not at a
+// press. So a rest is a move the player cannot take back, and a melted square is a HOLE in the closed stacks (the ch. 6 rule:
+// a stack whose square under you is a gap drops you onto the facing page).
+{
+  const C = require('./check.js');
+  const lv = { map: ['S~~~...x', '---xG---'], thaw: true };   // 16-1: rest (two of the three ice squares melt; the (7,0) shadow keeps one), close, fall through a hole onto the right page, open, step to her
+  const B = C.grids(lv);
+  const r1 = C.move(B, { c: 0, r: 0, a: 0, face: 0, g: 0 }, 130); assert.strictEqual(B.grids[r1.g][0].join(''), 'S~uu...x', 'the rest melts (2,0) and (3,0); (1,0) is under the (7,0) shadow');
+  const r2 = C.move(B, r1, 0); assert.ok(r2 && r2.g === r1.g, 'flat again: in spring the water stays water (the grid does not go back to 0)');
+  assert.strictEqual(C.move(B, r2, 180), null, 'closing on the start: the (7,0) stone comes down on you');
+  const r3 = C.move(B, { ...r2, c: 1 }, 180); assert.strictEqual(B.grids[r3.g][0].join(''), 'S~uu...x', 'closing on the sheltered ice: the press freezes nothing either');
+  const w3 = C.worldOf(B, r3);
+  assert.deepStrictEqual(L.neighbours(w3, { c: 1, r: 0 }, 'fold', null).map((n) => n.c + ',' + n.r), ['5,0'], 'closed, standing on the ice (1,0): the stack over the water (2,0) is a hole — you land on the facing page (5,0); the stack of the stone (3,1) is blocked');
+  assert.strictEqual(C.solve(lv).cost, 3, 'lean, close, open: par 3');
+  assert.strictEqual(C.solve({ ...lv, thaw: false }), null, 'with the water freezing back at the press (ch. 13) every stack is ice over paper — no way onto the right page');
+  const rep = C.report(lv, false); assert.strictEqual(rep.needsThaw, true); assert.strictEqual(rep.needsIce, true);
+  assert.strictEqual(C.report({ map: lv.map }, false).needsThaw, undefined, 'no thaw flag: no needsThaw');
+  // gen.js: in spring two boards that differ only in water are two ideas (dry() folds them only in ch. 13–15)
+  const G = require('./gen.js'); const m = G.measure(lv); assert.ok(m.solvable && m.needsThaw && m.rests >= 1 && m.melts >= 2, 'gen.js measure: needsThaw, a rest, at least two squares melted');
+  assert.strictEqual(G.measure({ map: lv.map }).solvable, false, 'the same board without the flag is unsolvable');
+}
+console.log('thaw tests passed');

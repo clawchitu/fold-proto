@@ -282,7 +282,8 @@ function measure(level) {
     // a hinge move only counts as a plausible alternative when it does something: reaches a cell you could not
     // walk to already, or fires the stamp. Idle leans and a close that lands you where you stood are not moves.
     const dry = (gi) => B.G[gi].flat().join('').replace(/u/g, '~');   // ch. 13: melted water is not a board the player made — a lean that only melted ice is the same idea as any lean
-    const waterOnly = (g1, g2) => B.ice && g1 !== g2 && dry(g1) === dry(g2);   // the two boards differ only in what is water right now
+    const folds = B.ice && !B.base.thaw;   // ch. 16 「融」: in spring the water never freezes back — a rest IS a board the player made, so two boards that differ in water are two ideas
+    const waterOnly = (g1, g2) => folds && g1 !== g2 && dry(g1) === dry(g2);   // the two boards differ only in what is water right now
     const doesSomething = (nk) => { const n = g.nodes.get(nk); if ((n.g !== a0.g && !waterOnly(n.g, a0.g)) || n.face !== a0.face) return true; return closure(g, nk).some((k) => { const s = g.nodes.get(k); return !hereCells.has(s.c + ',' + s.r); }); };
     for (const x of here) {
       const kk = g.kills.get(x); if (kk) kill += kk.paper;
@@ -290,7 +291,7 @@ function measure(level) {
         if (!h) continue;
         const n = g.nodes.get(nk), cls = !d.has(nk) ? 'dead' : d.get(nk) === dmin - 1 ? 'good' : doesSomething(nk) ? 'wrong' : 'idle';
         // one idea = one option: "close while standing here" per landing stack; "lean" / "stand" regardless of angle; "turn"
-        const gg = B.ice ? dry(n.g) : n.g;
+        const gg = folds ? dry(n.g) : n.g;
         const cc = n.face !== a0.face ? `flip,${n.face},${gg}` : posture(n.a) === 'fold' ? `fold,${L.proj(n.c)},${n.r},${gg}` : `${posture(n.a)},${gg}`;
         if (!opts.has(cc) || cls === 'good') opts.set(cc, cls);
       }
@@ -369,6 +370,12 @@ function measure(level) {
       }
     }
   }
+  // vol. 4 ch. 16 「融」 (docs/design-ch16.md): needsThaw — the ch. 13 reader, for whom the water freezes back at every flat and every
+  // press, finds no route, a dearer one, or one that fails on the real board (spring: nothing freezes back).
+  if (level.thaw) {
+    const Bt = prep({ ...level, thaw: false }), gt = explore(Bt), bpt = bestPath(gt);
+    out.needsThaw = !bpt || bpt.par > bp.par || !survives(B, bpt.path.map((k) => gt.nodes.get(k)));
+  }
   // vol. 4 ch. 15 「镜」 (docs/design-ch15.md): needsMirror — the player who reads the mirror as a plain stone (the shadow lands on it and
   // stops) finds no route, a dearer one, or one that fails on the real board. bends — rests of the solution at which the figure's
   // square (or the ice she stands on) is a bent-shadow square: the umbrella is the mirror's column, not the stone's.
@@ -433,7 +440,7 @@ function roles(level, m) {
   const base = m || measure(level);
   if (!base.solvable) return { noise: 0, blockers: 0, loadBearing: 0, irrelevant: 0, reuse: 0, decoys: [], traps: [], fakeTraps: [] };
   const rows = level.map.map((r) => r.split(''));
-  const variant = (edits) => { const g = rows.map((r) => [...r]); for (const [c, r, t] of edits) g[r][c] = t; return { map: g.map((r) => r.join('')), ...(level.trifold ? { trifold: true } : {}), ...(level.lamp && level.trap ? { lamp: level.lamp } : {}) }; };   // NOTE: variants have always dropped `lamp` (the ch. 8 levels gate / twolamps / still were measured against lamp-R variants: their true noise is 1 / 3 / 2). Fixing it for every level is a ch. 8 retune (HANDOFF); levels that declare traps opt into the correct, lamp-carrying variant
+  const variant = (edits) => { const g = rows.map((r) => [...r]); for (const [c, r, t] of edits) g[r][c] = t; return { map: g.map((r) => r.join('')), ...(level.trifold ? { trifold: true } : {}), ...(level.thaw ? { thaw: true } : {}), ...(level.lamp && level.trap ? { lamp: level.lamp } : {}) }; };   // NOTE: variants have always dropped `lamp` (the ch. 8 levels gate / twolamps / still were measured against lamp-R variants: their true noise is 1 / 3 / 2). Fixing it for every level is a ch. 8 retune (HANDOFF); levels that declare traps opt into the correct, lamp-carrying variant
   const verdict = (x) => x.solvable ? (x.par === base.par ? (x.steps === base.steps ? 'same' : x.steps < base.steps ? 'shorter' : 'longer') : x.par < base.par ? 'shorter' : 'longer') : 'broken';
   const same = (v) => verdict(measure(v));
   // ch. 14 (design-ch14.md §3.2): a level may declare `trap: ['g@1,0', …]` — pieces that ARE the trap. A trap never changes the
@@ -507,7 +514,7 @@ function fitness(level, opts, m) {
   m = m || measure(level);
   if (!m.solvable) return -1000 + (m.states || 0) * 0.05;
   const needOne = (n) => n === 'glue' ? m.glueFires || m.needsGlue : n === 'shade' ? m.needsShade : n === 'ride' ? m.ride : n === 'made' ? m.made : n === 'roll' ? m.needsRoll : n === 'crane' ? m.needsCrane
-    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : true;
+    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : n === 'thaw' ? m.needsThaw : true;
   const need = String(opts.need).split('+').every(needOne);
   // vol. 1 constraints (postmortem §6): --nodead no dead state anywhere; --noride the minimal solution never rides a shadow
   // (3-3 comes before the ride is taught); --minlen reject short boards early
@@ -659,7 +666,7 @@ function fmt(level, m, r, F) {
   lines.push(`  { id: 'TODO', tier: 'TODO', ${level.lamp || GEN_DEFAULTS.lamp ? `lamp: '${level.lamp || GEN_DEFAULTS.lamp}', ` : ''}map: [`);
   for (const row of level.map) lines.push(`      '${row}',`);
   lines.push('  ] },');
-  lines.push(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes}${m.flips ? ' flips ' + m.flips : ''} | wrong ${m.wrong} (first ${m.firstWrong}) narrow ${m.narrow}/${m.par} fatal ${m.fatal} | dead ${m.dead} (${m.deadFrac}) basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} pageSwitch ${m.pageSwitches} | v3 phases ${m.phases} configs ${m.configs} backs ${m.backs} switches ${m.stackSwitches} | elements ${m.elements} voids ${m.voids} needs ${['Fold','Pop','Shade','Key','Ink','Glue','Flip','Wet','Lamp','Gate','Roll','Crane','Trifold','Ice','Shelter','Slide','Mirror'].filter((k) => m['needs' + k]).join('+') || '-'}${m.ride ? '+ride' : ''}${m.rolls ? ' | rolls ' + m.rolls + ' fills ' + m.fills : ''}${m.rests ? ' | rests ' + m.rests + ' melts ' + m.melts + ' shelters ' + m.shelters : ''}${m.slides || m.sinks ? ' | slides ' + m.slides + ' sinks ' + m.sinks + ' brakes ' + m.brakes : ''}${m.bends != null ? ' | bends ' + m.bends : ''}${m.carries ? ' | carries ' + m.carries : ''}${m.passes ? ' | passes ' + m.passes + ' fros ' + m.fros : ''}` +
+  lines.push(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes}${m.flips ? ' flips ' + m.flips : ''} | wrong ${m.wrong} (first ${m.firstWrong}) narrow ${m.narrow}/${m.par} fatal ${m.fatal} | dead ${m.dead} (${m.deadFrac}) basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} pageSwitch ${m.pageSwitches} | v3 phases ${m.phases} configs ${m.configs} backs ${m.backs} switches ${m.stackSwitches} | elements ${m.elements} voids ${m.voids} needs ${['Fold','Pop','Shade','Key','Ink','Glue','Flip','Wet','Lamp','Gate','Roll','Crane','Trifold','Ice','Shelter','Slide','Mirror','Thaw'].filter((k) => m['needs' + k]).join('+') || '-'}${m.ride ? '+ride' : ''}${m.rolls ? ' | rolls ' + m.rolls + ' fills ' + m.fills : ''}${m.rests ? ' | rests ' + m.rests + ' melts ' + m.melts + ' shelters ' + m.shelters : ''}${m.slides || m.sinks ? ' | slides ' + m.slides + ' sinks ' + m.sinks + ' brakes ' + m.brakes : ''}${m.bends != null ? ' | bends ' + m.bends : ''}${m.carries ? ' | carries ' + m.carries : ''}${m.passes ? ' | passes ' + m.passes + ' fros ' + m.fros : ''}` +
     (r ? ` | noise ${r.noise} blockers ${r.blockers} load ${r.loadBearing} irrelevant ${r.irrelevant} reuse ${r.reuse}` : '') + (F != null ? ` | F ${F.toFixed(1)}` : ''));
   lines.push(`  // ${m.solution}`);
   if (r && r.decoys && r.decoys.length) lines.push(`  // decoys: ${r.decoys.join(' ')}`);

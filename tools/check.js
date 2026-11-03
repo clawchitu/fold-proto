@@ -18,13 +18,13 @@ const TIERS = { teach: [0, 2], easy: [0, 6], mid: [0, 99], hard: [5, 99], final:
 // chapter, not every level. teach–mid ≤ 3 changes; hard / final ≤ 4; optional 「暗信」 challenge levels ≤ 6.
 // Full closes ≤ 2 on the main path, ≤ 3 in 「暗信」. A chapter's main path may not exceed 24 changes in total.
 const PAR_MAX = { teach: 3, easy: 3, mid: 3, hard: 4, final: 5, dark: 6 };   // final 4 → 5 (Chitu 10/25, difficulty-v3.md §6: the 暗信 at par 5–6 are the only levels that resisted the owner)
-const PAR_MAX_CH = { 11: { hard: 5, final: 6 }, 12: { mid: 4, hard: 5, final: 6 }, 14: { mid: 4 }, 15: { mid: 4 } };   // ch. 11 「来回」 (design-vol3.md §1.3): a lean that comes back costs 2 changes and no close — hard 4 → 5, final 5 → 6 in this chapter only. ch. 12 「三折」 (design-ch12.md §3.3): the second crease is one or two posture changes of its own (fold the third page; lay it back) — mid 3 → 4, hard 5, final 6. ch. 14 「滑」 (design-ch14.md §3): the chapter's beat is rest first, pass second — a lean that comes back (2 changes, as in ch. 11) before the close and the opening — mid 3 → 4. ch. 15 「镜」 (design-ch15.md §3): close / open-to-lean / flat / lean — the mirror moves at a press and the bent column is used at two angles — mid 3 → 4
+const PAR_MAX_CH = { 11: { hard: 5, final: 6 }, 12: { mid: 4, hard: 5, final: 6 }, 14: { mid: 4 }, 15: { mid: 4 }, 16: { mid: 4, hard: 5, final: 6 } };   // ch. 11 「来回」 (design-vol3.md §1.3): a lean that comes back costs 2 changes and no close — hard 4 → 5, final 5 → 6 in this chapter only. ch. 12 「三折」 (design-ch12.md §3.3): the second crease is one or two posture changes of its own (fold the third page; lay it back) — mid 3 → 4, hard 5, final 6. ch. 14 「滑」 (design-ch14.md §3): the chapter's beat is rest first, pass second — a lean that comes back (2 changes, as in ch. 11) before the close and the opening — mid 3 → 4. ch. 15 「镜」 (design-ch15.md §3): close / open-to-lean / flat / lean — the mirror moves at a press and the bent column is used at two angles — mid 3 → 4. ch. 16 「融」 (design-vol4.md §4, design-ch16.md §3): spring — every rest in the lamp window is a move the player must choose and cannot take back; the chapter's levels rest twice before a close and the finale (LR, mirror, loose stone) closes twice — mid 4 / hard 5 / final 6
 const CLOSES_MAX = { main: 2, final: 3, dark: 3, wet: 3 };   // wet: chapter 7 「墨晕」 main path — closes are the chapter's resource (difficulty-v3.md §4.2, roadmap §4 #4)
 const WET_CHAPTER = 7;   // final 2 → 3 (Chitu 10/25, difficulty-v3.md §6: the third close after a closed walk is what held 暗三)
 const CHAPTER_PAR_MAX = 24;
 const CHAPTER_START = [0, 5, 13, 19, 25];   // first level index of chapters 1–5 (levels.js comments); later levels may carry `chapter`
 const chapterOf = (lv, i) => lv.chapter || CHAPTER_START.filter((s) => s <= i).length;
-const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror'];
+const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror', 'needsThaw'];
 
 // One hinge move: the state after turning the hinge from s.a to a, or null if the figure falls or is crushed on the way.
 // The angle walks in 5° steps; a figure on a shadow rides it. Each time the lifted page passes upright (vol. 3: the
@@ -475,6 +475,10 @@ function report(lv, withDifficulty = true) {
       out.needsSlide = !nsl || (full && nsl.cost > full.cost) || !survives(lv, nsl.path);
     }
   }
+  if (lv.thaw) {   // vol. 4 ch. 16 「融」: the ch. 13 reader — water freezes back whenever the book lies flat or closes — finds no route, a dearer one, or one that fails on the real board (the water she counted on is water, the stack she walks through is a hole)
+    const nt = solve({ ...lv, thaw: false });
+    out.needsThaw = !nt || (full && nt.cost > full.cost) || !survives(lv, nt.path);
+  }
   if (all.includes('m')) {   // vol. 4 ch. 15 「镜」: the mirror as a plain stone (its shadow lands and stops) — unsolvable, dearer, or that player's route fails on the real board
     const nm = solve({ ...lv, map: lv.map.map((row) => row.split('m').join('x')) });
     out.needsMirror = !nm || (full && nm.cost > full.cost) || !survives(lv, nm.path);
@@ -536,7 +540,8 @@ LEVELS.forEach((lv, i) => {
     ('needsTrifold' in r ? `  needsTrifold=${r.needsTrifold}` : '') +
     ('needsIce' in r ? `  needsIce=${r.needsIce} needsShelter=${r.needsShelter}` : '') +
     ('needsSlide' in r ? `  needsSlide=${r.needsSlide}` : '') +
-    ('needsMirror' in r ? `  needsMirror=${r.needsMirror}` : ''));
+    ('needsMirror' in r ? `  needsMirror=${r.needsMirror}` : '') +
+    ('needsThaw' in r ? `  needsThaw=${r.needsThaw}` : ''));
   if (!full) { fail('UNSOLVABLE'); return; }
   console.log('   ' + full.steps.join(' → '));
   const d = lv.optional ? { score: 99, tier: 'final', structure: '-', insight: '-', par: full.cost, walk: full.walk, forks: '-', window: '-', combo: '-', trap: false, greedy: '-', misdirect: false, undo: '-', away: '-', dead: '-', deadEnds: '-', before: false, made: false } : analyse(lv);   // v2 analyse is exponential in par; 暗信 levels are gated by v3 only
@@ -566,6 +571,7 @@ LEVELS.forEach((lv, i) => {
   // difficulty-v3.md batch 1: a reworked level declares the grid-changing presses (phases) and stone's-back closes (backs) it must keep
   if (lv.phases != null && m.phases < lv.phases) fail(`PHASES: ${m.phases} grid-changing presses in the solution, declared ≥ ${lv.phases}`);
   if (lv.backs != null && m.backs < lv.backs) fail(`BACKS: ${m.backs} closes from a stone's back, declared ≥ ${lv.backs}`);
+  if (lv.rests != null && (m.rests || 0) < lv.rests) fail(`RESTS: ${m.rests || 0} rests in the lamp window in the solution, declared ≥ ${lv.rests}`);   // ch. 16: rests are the chapter's resource (each melts for good)
   if (lv.fros != null && (m.fros || 0) < lv.fros) fail(`FROS: ${m.fros || 0} leans that come back without a press in the solution, declared ≥ ${lv.fros}`);   // ch. 11
   if (gate.lenMin && m.len < gate.lenMin) fail(`TOO SHORT: minimal solution is ${m.len} actions, ${tierName} needs ≥ ${gate.lenMin}`);
   if (gate.lenMax && m.len > gate.lenMax) fail(`TOO LONG for a teaching level: minimal solution is ${m.len} actions, max ${gate.lenMax}`);

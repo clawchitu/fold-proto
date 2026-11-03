@@ -365,7 +365,44 @@ const T = {
       for (let i = 1; i < st.length; i++) { const s = st[i]; if (!L.lit(s.a)) continue; const src = X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r);
         if (i < pressAt && src === 'm') before = true; if (pressAt > 0 && i >= pressAt && typeof src === 'number' && taken.includes(src + ',' + s.r)) used = true; }
       return [taken.length > 0, used, before, m.needsMirror, m.needsGlue, m.closes >= 1]; } },
+  // ---- vol. 4 ch. 16 「融」 (docs/design-ch16.md): thaw boards — the water never freezes back; every rest in the lamp window is spent ----
+  look: { rows: 5, pages: 2, lamp: null, tiles: '.-x~A', par: 5, closes: 2, minpar: 3, need: 'ice+thaw+shelter', elements: 9, minlen: 15, phases: 0, backs: 0, thaw: true,
+    seed: ['S.~~--.x', '-~A~---.', '-~-~-x..', '-G-~----', '--------'],
+    pred: (m, X) => { // 16-2: two rests; the ice the figure stands on at the SECOND rest was lit at the first and is still ice only because the first rest's shadow covered it — the first look has to be aimed for the second
+      const st = X.states, R = restsOf(st); let shelteredAt1 = false, iceAt2 = false;
+      if (R.length >= 2) { const s1 = st[R[0]], s2 = st[R[1]], w2 = X.B.world(s2.g, s2.face), w1 = X.B.world(s1.g, s1.face), key = s2.c + ',' + s2.r;
+        iceAt2 = L.at(w2, s2.c, s2.r) === '~' && X.B.shadowsAt(s2.g, s2.face, s2.a).has(key);
+        shelteredAt1 = s1.face === s2.face && L.litCols(w1).includes(s2.c) && L.at(w1, s2.c, s2.r) === '~' && X.B.shadowsAt(s1.g, s1.face, s1.a).has(key); }
+      return [R.length >= 2, iceAt2, shelteredAt1, m.needsThaw, m.needsShelter, m.deadFrac > 0]; } },
+  hole16: { rows: 4, pages: 2, lamp: null, tiles: '.-x~', par: 4, closes: 1, minpar: 3, need: 'ice+thaw', elements: 8, minlen: 13, phases: 0, backs: 0, thaw: true,
+    seed: ['S~~~..-x', '-~~~.-G-', '--x~-..-', '--------'],
+    pred: (m, X) => { // 16-3: a step of the solution while closed changes page THROUGH a hole the rests made (the stack's lit-page square is water): melted ice is a door in the stacks
+      const st = X.states; let through = false;
+      for (let i = 1; i < st.length; i++) { const p = st[i - 1], s = st[i]; if (s.a !== p.a || s.face !== p.face || C.posture(s.a) !== 'fold' || L.isRight(p.c) === L.isRight(s.c)) continue;
+        const w = X.B.world(s.g, s.face); if (L.at(w, L.isRight(s.c) ? L.proj(s.c) : s.c, s.r) === 'u' || L.at(w, L.isRight(p.c) ? L.proj(p.c) : p.c, p.r) === 'u') through = true; }
+      return [through, m.needsThaw, m.needsIce, m.deadFrac > 0]; } },
+  turn16: { rows: 4, pages: 3, lamp: null, tiles: '.-x~', par: 5, closes: 2, minpar: 4, need: 'ice+thaw+flip', elements: 10, minlen: 15, phases: 0, backs: 0, thaw: true,
+    seed: ['S~~~.--x..-.', '---~..--.x..', '-~A~-.x.--..', '-G-~.-.-...x'],   // round 2 seed: the left river's second rest is sheltered only by a third-page stone
+    pred: (m, X) => { // 16-4: a rest on each face — the third page's stones are the other umbrella; at a rest after the turn the figure stands on ice that only the third page shades
+      const st = X.states, R = restsOf(st); const f0 = R.filter((i) => st[i].face === 0).length;
+      const f1 = R.some((i) => { const s = st[i]; if (s.face !== 1) return false; const w = X.B.world(s.g, 1); return L.at(w, s.c, s.r) === '~' && X.B.shadowsAt(s.g, 1, s.a).has(s.c + ',' + s.r); });
+      return [f0 >= 1, f1, m.needsFlip, m.needsThaw, m.needsShelter]; } },
+  river: { rows: 5, pages: 2, lamp: 'LR', tiles: '.-xr~m', par: 6, closes: 3, minpar: 5, need: 'ice+thaw+roll', elements: 11, minlen: 18, phases: 0, backs: 0, thaw: true,
+    seed: ['Sx---.G-', '.~---A--', '..m--~.r', '-~---~~r', '.---x---'],   // round 2 seed: 14-2 aim under two lamps and spring, a mirror in the left river
+    pred: (m, X) => [m.needsThaw, sunk(X, { water: true, walked: true }), (m.rests || 0) >= 2, m.needsMirror, m.needsSlide, m.closes >= 1] },   // 16-5: the finale — a stone sinks in water a rest made, a press follows, the solution walks that paper; the mirror is the last umbrella
+  take16: { rows: 5, pages: 2, lamp: null, tiles: '.-x~mgA', par: 5, closes: 2, minpar: 4, need: 'mirror+glue+thaw', elements: 9, minlen: 15, phases: 1, backs: 0, thaw: true, bends: 1,
+    seed: ['-m-A--g-', '-Gm~--m-', 'S--.----', '.--.----', '~.~----x'],   // round 2 seed: 15-5 take15 under spring
+    pred: (m, X) => { // ch. 15 §3.2 lead under spring: the glue takes the mirror at a press; a rest on a bent shadow before, a rest in the moved mirror's ordinary shadow after — and neither rest can be taken back
+      const st = X.states; let pressAt = -1; const taken = [];
+      for (let i = 1; i < st.length; i++) if (C.pressed(st[i - 1], st[i])) { pressAt = i; break; }
+      if (pressAt > 0) { const g1 = X.B.G[st[pressAt].g]; for (let r = 0; r < g1.length; r++) for (let c = 0; c < 8; c++) if (X.B.base.grid[r][c] === 'g' && g1[r][c] === 'm') taken.push(c + ',' + r); }
+      let used = false, before = false;
+      for (let i = 1; i < st.length; i++) { const s = st[i]; if (!L.lit(s.a)) continue; const src = X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r);
+        if (i < pressAt && src === 'm') before = true; if (pressAt > 0 && i >= pressAt && typeof src === 'number' && taken.includes(src + ',' + s.r)) used = true; }
+      return [taken.length > 0, used, before, m.needsMirror, m.needsGlue, m.needsThaw, (m.rests || 0) >= 2]; } },
 };
+// ch. 16: the rests of a path — indices of hinge moves that come to rest in the lamp window (each melts, and in spring each is spent)
+function restsOf(st) { const out = []; for (let i = 1; i < st.length; i++) if (st[i].face === st[i - 1].face && st[i].a !== st[i - 1].a && L.lit(st[i].a)) out.push(i); return out; }
 // ch. 14: the passes of a path — [p, s, i] for every hinge move that takes the lifted page through upright
 function passesOf(st) { const out = []; for (let i = 1; i < st.length; i++) { const p = st[i - 1], s = st[i]; if (p.face === s.face && p.a !== s.a && L.passes(p.a, s.a)) out.push([p, s, i]); } return out; }
 // ch. 14: the roll events of the pass from state p (the figure where she stands), on a copy of the board
@@ -403,7 +440,7 @@ const G_posture = C.posture;
 const t = T[name]; if (!t) throw new Error('name');
 if (process.env.SEEDMAP) t.seed = process.env.SEEDMAP.split('|');   // ch. 14: redraw a predicate's seed from the shell without editing the table
 const opts = { ...t, iters: 1e9, restarts: 1, seed: seedN, nodead: false, noride: false, leftx: false, maxvoid: 0.62, maxlen: t.maxlen || 0, matched: false, goalT: false, minflips: 0, configs: 0, switches: 0, mincloses: 0, fros: t.fros || 0, shelters: t.shelters || 0, slides: t.slides || 0, sinks: t.sinks || 0, brakes: t.brakes || 0, bends: t.bends || 0 };
-const mk = (map) => ({ map, ...(t.lamp ? { lamp: t.lamp } : {}), ...(t.trifold ? { trifold: true } : {}) });   // ch. 12: trifold boards
+const mk = (map) => ({ map, ...(t.lamp ? { lamp: t.lamp } : {}), ...(t.trifold ? { trifold: true } : {}), ...(t.thaw ? { thaw: true } : {}) });   // ch. 16: spring boards   // ch. 12: trifold boards
 function detail(level) { const B = G.prep(level); const g = G.explore(B); const bp = G.bestPath(g); if (!bp) return null; return { B, g, states: bp.path.map((k) => g.nodes.get(k)) }; }
 function score(level) {
   const m = G.measure(level); if (!m.solvable) return { f: -1000 + (m.states || 0) * 0.05, m };
