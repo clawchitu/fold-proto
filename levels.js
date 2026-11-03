@@ -804,6 +804,16 @@ const LEVELS = [
       '.Gx~-.xS',
     ],
   },
+  {
+    id: 'take', tier: 'hard', chapter: 13, needs: ['needsFold', 'needsShade', 'needsIce', 'needsShelter'],   // 13-5 · hard · the glue takes the umbrella. The glue (0,0) faces the (7,0) stone — the one whose shadow does everything on this board — so the first close pulls it onto the left page and no shadow ever reaches row 0 again: close first to look (the habit since vol. 2) and the level is dead (before). The way is three rests before any press: on the glue, stop at 80° — the ice (1,0) has no shadow and melts (the (5,0) stone covers (3,0)); stop at 50° — the (7,0) shadow lies on that water: step onto it; back to 80° — the shadow slides over the gap (2,0) and carries you onto the ice (3,0), which it covers at that angle (sheltered: you stand); close from there and the stacks lead to her (3,3). Flat onto the ice (1,0) and lean: it melts under you. hunt.js take seed 5 #1 (from seed 1 #1), start moved one square for hard length: len 15, wrong 17, dead 25%, basins 2, noise 1 (the glue is the trap, not a decoy)
+    map: [
+      'g~-~-x-x',
+      '.-~-.---',
+      '.----.-.',
+      '.-.G.---',
+      '.S------',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;
