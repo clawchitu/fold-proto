@@ -22,6 +22,10 @@
 //            press) the water freezes back — see freeze(). A stone facing ice when the book closes crushes it: a gap for good
 //            (crushIce(), in the press before the stamp). Ice lets the light through and blocks nothing.
 //         u  water (runtime only, never drawn in a level): melted ice. A gap in every rule — a shadow over it carries you.
+//         m  mirror (vol. 4 ch. 15 「镜」, docs/design-ch15.md): a stone with a bright diagonal face (╲). It blocks, shades and
+//            crushes like a stone. When a shadow lands ON it, the shadow is bent DOWN its column: every square below the
+//            mirror to the first block or the page edge is shaded too (shadows() value 'm'). A bent shadow does not slide
+//            with the angle — it is there (the mirror is hit) or it is gone (see ride()). Glue takes a mirror as a mirror.
 //
 // Lamp (vol. 2 ch. 8): level.lamp = 'R' (default, vol. 1 ch. 3 on: the lamp on the right bank, the lifted page's stones
 // shade the flat left page), 'L' (the lamp on the left bank: the flat left page's stones throw their shadows UP onto the
@@ -64,8 +68,8 @@
   }
 
   const isFloor = (t) => '.SGkiopgIh~'.includes(t);   // vol. 4: ice is floor while it is ice; water (u) is a gap
-  const isBlock = (t) => t === 'x' || t === 'r' || t === 'D';
-  const isOpaque = (t) => t === 'x' || t === 'r';   // stones (fixed or loose) block the light; paper and ink let it through
+  const isBlock = (t) => t === 'x' || t === 'r' || t === 'D' || t === 'm';
+  const isOpaque = (t) => t === 'x' || t === 'r' || t === 'm';   // stones (fixed, loose, mirror) block the light; paper and ink let it through
   const standing = (a) => a >= STAND;               // vol. 3: which side of upright the lifted page is on
 
   // Shadows: a stone d cells from the hinge on the leaning right page shades the left cell
@@ -79,24 +83,38 @@
   const lit = (a) => a >= SHADE_MIN && a < FOLD_MIN;   // the lean window: shadows are cast, angle gates stand open
   // Everything that is floor only while the page leans: 'q,r' -> source. Shadows map to the column of the stone that
   // casts them (right-page stones onto the left page under the right-bank lamp, left-page stones onto the facing page
-  // under the left-bank lamp); open angle gates map to 'A'.
+  // under the left-bank lamp); open angle gates map to 'A'. vol. 4 ch. 15: a shadow that lands on a mirror (m) is bent
+  // down the mirror's column — every square below it to the first block or the page edge maps to 'm' (bend()). A square
+  // the light reaches directly keeps its stone's column (a direct shadow wins over a bent one).
+  function bend(s, out, q, r) {
+    for (let r2 = r + 1; r2 < s.h; r2++) {
+      if (isBlock(at(s, q, r2))) return;
+      if (!out.has(q + ',' + r2)) out.set(q + ',' + r2, 'm');
+    }
+  }
   function shadows(s, a) {
     const out = new Map();
     if (!lit(a)) return out;
     const lamp = lampOf(s);
+    const hits = [];
     for (let r = 0; r < s.h; r++) {
       if (lamp.includes('R')) for (let c = N; c < vw(s); c++) {
         if (!isOpaque(at(s, c, r))) continue;
         const q = shadowColumn(c, a);
-        if (q >= 0 && !out.has(q + ',' + r)) out.set(q + ',' + r, c);
+        if (q < 0) continue;
+        if (!out.has(q + ',' + r)) out.set(q + ',' + r, c);
+        if (at(s, q, r) === 'm') hits.push([q, r]);
       }
       if (lamp.includes('L')) for (let c = N - 1; c >= 0; c--) {
         if (!isOpaque(at(s, c, r))) continue;
         const q = shadowColumnL(c, a);
-        if (q >= 0 && !out.has(q + ',' + r)) out.set(q + ',' + r, c);
+        if (q < 0) continue;
+        if (!out.has(q + ',' + r)) out.set(q + ',' + r, c);
+        if (at(s, q, r) === 'm') hits.push([q, r]);
       }
       for (let c = 0; c < 2 * N; c++) if (at(s, c, r) === 'A' && !out.has(c + ',' + r)) out.set(c + ',' + r, 'A');
     }
+    for (const [q, r] of hits) bend(s, out, q, r);
     return out;
   }
 
@@ -242,6 +260,7 @@
     if (isFloor(t)) return from;
     if (t === 'A') return lit(a) ? from : null;
     if (src == null || src === 'A') return null;
+    if (src === 'm') return a < FOLD_MIN && shadows(s, a).has(from.c + ',' + from.r) && !isBlock(t) ? from : null;   // ch. 15: a bent shadow does not slide — it is there or it is gone
     const q = isRight(src) ? shadowColumn(src, a) : shadowColumnL(src, a);
     if (q < 0 || a >= FOLD_MIN || isBlock(at(s, q, from.r))) return null;
     return { c: q, r: from.r };
@@ -324,8 +343,8 @@
           } else if ((A === 'i' || A === 'I') && B === '-') {
             put(s, b, r, A);
             events.push({ type: 'ink', wet: A === 'I', cells: [{ c: a, r }, { c: b, r }] });
-          } else if (A === 'g' && isOpaque(B)) {   // a loose stone the glue takes is held: it arrives as a stone
-            put(s, a, r, 'x'); put(s, b, r, '.');
+          } else if (A === 'g' && isOpaque(B)) {   // a loose stone the glue takes is held: it arrives as a stone; a mirror (ch. 15) stays a mirror
+            put(s, a, r, B === 'm' ? 'm' : 'x'); put(s, b, r, '.');
             events.push({ type: 'glue', cells: [{ c: b, r }, { c: a, r }] });
           }
         }

@@ -382,3 +382,55 @@ console.log('slide tests passed');
   assert.strictEqual(r2.noise, 1);
 }
 console.log('trap tests passed');
+
+// ch. 15 「镜」: a shadow that lands on a mirror (m) is bent down the mirror's column
+{
+  const sh = (map, a, lamp) => L.shadows(L.create({ map, lamp }), a);
+  // lamp R, the stone at (7,0) shades q1 at 130° (q3 at 100°): the mirror at (1,0) bends it down to the first block
+  const map = ['.m.....x', '.~......', '.-......', '.x......', '........'];
+  let h = sh(map, 130);
+  assert.strictEqual(h.get('1,0'), 7, 'the mirror itself takes the direct shadow');
+  assert.strictEqual(h.get('1,1'), 'm'); assert.strictEqual(h.get('1,2'), 'm', 'bent down over ice and over a gap');
+  assert.strictEqual(h.has('1,3'), false, 'the stone stops it'); assert.strictEqual(h.has('1,4'), false);
+  h = sh(map, 100);
+  assert.strictEqual(h.get('3,0'), 7); assert.strictEqual(h.has('1,1'), false, 'the mirror is not hit: no bend');
+  // no block below: the bend runs to the page edge
+  h = sh(['.m.....x', '........', '........'], 130);
+  assert.strictEqual(h.get('1,1'), 'm'); assert.strictEqual(h.get('1,2'), 'm');
+  // a direct shadow wins over a bent one (ride slides it with the angle)
+  h = sh(['.m.....x', '.......x'], 130);
+  assert.strictEqual(h.get('1,1'), 7);
+  // the mirror is a stone for everything else: it blocks, it shades on its own, it stops a slide
+  assert.strictEqual(L.isBlock('m') && L.isOpaque('m'), true);
+  h = sh(['S......m'], 130); assert.strictEqual(h.get('1,0'), 7, 'a mirror on the lifted page shades like a stone');
+  // lamp L: a left-page stone at (0,0) hits the lifted page's mirror; the bend runs down the right-page column
+  h = sh(['x.....m.', '........'], 130, 'L');
+  assert.strictEqual(h.get('6,0'), 0); assert.strictEqual(h.get('6,1'), 'm');
+  // melt: the bent column shelters the ice; the angle that misses the mirror melts it
+  const s1 = L.create({ map }); L.melt(s1, 130); assert.strictEqual(s1.grid[1][1], '~', 'sheltered');
+  const s2 = L.create({ map }); L.melt(s2, 100); assert.strictEqual(s2.grid[1][1], 'u', 'bare');
+  // ride: on a bent shadow over a gap the figure stays while the mirror is hit, falls when the hit ends or the book closes
+  const s3 = L.create({ map });
+  assert.deepStrictEqual(L.ride(s3, { c: 1, r: 2 }, 'm', 130), { c: 1, r: 2 });
+  assert.deepStrictEqual(L.ride(s3, { c: 1, r: 2 }, 'm', 140), { c: 1, r: 2 }, 'still hit at 140');
+  assert.strictEqual(L.ride(s3, { c: 1, r: 2 }, 'm', 100), null, 'the lean that misses the mirror: she falls');
+  assert.strictEqual(L.ride(s3, { c: 1, r: 2 }, 'm', 160), null, 'closed: gone');
+  // glue takes a mirror as a mirror
+  const s4 = L.create({ map: ['g......m'] }); const ev = L.stamp(s4);
+  assert.strictEqual(s4.grid[0].join(''), 'm.......'); assert.strictEqual(ev.some((e) => e.type === 'glue'), true);
+  // roll: a loose stone stops before a mirror (paper) / breaks through the ice square before it
+  const s5 = L.create({ map: ['S..-m.r.'] }); L.roll(s5); assert.strictEqual(s5.grid[0].join(''), 'S..-mr..'); L.roll(s5); assert.strictEqual(s5.grid[0].join(''), 'S..-mr..');
+  const s6 = L.create({ map: ['S..-m~~r'] }); L.roll(s6); assert.strictEqual(s6.grid[0].join(''), 'S..-m.~.');
+  // the press: a mirror crushes the ice it faces, and is crushed-on like a stone
+  const s7 = L.create({ map: ['~......m'] }); L.stamp(s7); assert.strictEqual(s7.grid[0][0], '-');
+  assert.strictEqual(L.crushCause(L.create({ map: ['S......m'] }), { c: 0, r: 0 }, 180), 'stone');
+  // solver: the sweep rides a bent shadow (the figure stands on the gap under the mirror while the lean holds)
+  const C = require('./check.js');
+  const lv = { map: ['.m.....x', '.-......', 'S-.....G'] };
+  const B = C.grids(lv);
+  const n1 = C.move(B, { c: 1, r: 2, a: 0, face: 0, g: 0 }, 130);   // from (1,2)? that is a gap when flat — start elsewhere
+  assert.strictEqual(n1, null, 'standing on a gap when the lean begins: nothing carries her');
+  const n2 = C.move(B, { c: 1, r: 1, a: 130, face: 0, g: 0 }, 140); assert.deepStrictEqual([n2.c, n2.r], [1, 1], 'on the bent shadow, the lean deepens, the mirror is still hit: she stays');
+  const n3 = C.move(B, { c: 1, r: 1, a: 130, face: 0, g: 0 }, 100); assert.strictEqual(n3, null, 'the lean that frees the mirror drops her');
+}
+console.log('mirror tests passed');
