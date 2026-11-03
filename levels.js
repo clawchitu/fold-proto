@@ -831,6 +831,15 @@ const LEVELS = [
       '..---~.r',
     ],
   },
+  {
+    id: 'brake', tier: 'mid', chapter: 14, trap: ['g@1,0', 'x@2,0', '~@5,0', 'r@6,0'], needs: ['needsFold', 'needsRoll', 'needsGlue', 'needsIce', 'needsSlide'],   // 14-3 · mid · your body is the brake, and where it sinks at your feet is paper the press cannot crush. The left stone (2,0) faces the ice (5,0), the only link between your column and the corridor (6,0)–(6,3) to her (7,3); the glue (1,1) opens that corridor at the first close (it takes the wall (6,1)). Walk up to (4,0) and close: the loose stone (6,0) rolls onto the ice, you stand in its way, it breaks through at (5,0) and sinks — paper; the press crushes nothing; open (flat or to a lean) and walk the corridor. Close from anywhere else and it slides past (5,0) onto (4,0): the ice is crushed, the road is gone (before). Stand ON the ice to hold it (the ch. 9 habit) and it does not move: the ice under you is crushed and the glue (1,0) takes the stone — nothing can fill the gap (without that glue it is finding A: the stone drops in later and the one-square model is as cheap). Hand-drawn (design-ch14.md §3.2): par 2, len 11, wrong 8, dead 34%, basins 2, before. The four pieces of the trap never change the shortest solution — that is what a trap is — so they are declared `trap` and the decoy gate takes gen.js roles()' proof instead (removing any one of them drops a wrong turn and a dead basin, or the before twist)
+    map: [
+      '-gx-.~r-',
+      '-g--.-x-',
+      '----.-.-',
+      '----S-.G',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

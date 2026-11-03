@@ -313,6 +313,14 @@ const T = {
     seed: ['G-......', '..x.S~~r', '--.-....', '........'],
     pred: (m, X) => { // 14-5: the body is the brake — the stone sinks before her feet, in a square a left stone faces; a close follows and crushes nothing there; the solution walks it after the close
       return [sunk(X, { brake: true, faces: true, closed: true, walked: true }), (m.brakes || 0) >= 1, m.needsSlide, m.closes >= 1]; } },
+  bridge: { rows: 4, pages: 2, lamp: 'L', tiles: '.-xr~', par: 4, closes: 1, minpar: 3, need: 'roll+slide+lamp', elements: 9, minlen: 15, phases: 0, backs: 0, sinks: 1,
+    seed: ['G.x..~~r', '..-.-...', 'S.x.~~~r', '--------'],
+    pred: (m, X) => { // 14-4 (plug + finding A): the sunk stone is the bridge the press cannot crush — it sinks in water a rest made, in a square a left stone faces; a close follows; the solution walks it after the close; AND closing first is fatal (before: the crushed square is never filled again — no stone can reach it)
+      return [sunk(X, { water: true, faces: true, closed: true, walked: true }), (m.rests || 0) >= 1, m.needsSlide, m.needsLamp, m.closes >= 1, m.before]; } },
+  finale: { rows: 4, pages: 2, lamp: null, tiles: '.-xr~g', par: 4, closes: 1, minpar: 3, need: 'roll+slide+brake', elements: 9, minlen: 15, phases: 0, backs: 0, brakes: 1, fros: 1,
+    seed: ['-gx-.~r-', '-g--.-x-', '----.-.-', '----S-.G'],
+    pred: (m, X) => { // 14-5 (vol. 3 timing + slide): the body brakes a stone on a pass of a lean that comes back (no press: 11-1), a close follows and the solution walks the sunk square; the ch. 9/13 reader who closes instead of leaning loses the square
+      return [sunk(X, { brake: true, closed: true, walked: true }), (m.fros || 0) >= 1, m.needsFro, m.needsSlide, m.closes >= 1, m.before || m.deadEnds >= 1]; } },
 };
 // ch. 14: the passes of a path — [p, s, i] for every hinge move that takes the lifted page through upright
 function passesOf(st) { const out = []; for (let i = 1; i < st.length; i++) { const p = st[i - 1], s = st[i]; if (p.face === s.face && p.a !== s.a && L.passes(p.a, s.a)) out.push([p, s, i]); } return out; }
@@ -385,7 +393,7 @@ while (Date.now() - t0 < secs * 1000) {
 }
 const top = [...archive.values()].sort((a, b) => b.f - a.f).slice(0, 40);
 for (const x of top) { const r = G.roles(mk(x.map), x.m); x.F = x.f - 4 * r.noise - 0.8 * r.irrelevant; x.r = r; }
-top.sort((a, b) => b.F - a.F); const top2 = top.filter((x) => x.r.noise <= 1); const top3 = top2.length ? top2 : top.filter((x) => x.r.noise <= 2); top.length = 0; top.push(...top3);   // fall back to noise ≤ 2 (a decoy can be stripped by hand)
+top.sort((a, b) => b.F - a.F); const NMAX = +process.env.NOISEMAX || 2; const top2 = top.filter((x) => x.r.noise <= Math.min(1, NMAX)); const top3 = top2.length ? top2 : top.filter((x) => x.r.noise <= NMAX);   // NOISEMAX=4: keep boards whose noise is a trap the level will declare (ch. 14 `trap:`) top.length = 0; top.push(...top3);   // fall back to noise ≤ 2 (a decoy can be stripped by hand)
 console.log(`// hunt ${name} seed ${seedN}: ${n} evals, ${archive.size} kept`);
 for (const x of top.slice(0, 6)) { console.log(x.map.map((r) => "      '" + r + "',").join('\n')); const m = x.m;
   console.log(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes} flips ${m.flips || 0} | wrong ${m.wrong} first ${m.firstWrong} | dead ${m.deadFrac} basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} | phases ${m.phases} backs ${m.backs} switches ${m.stackSwitches} | noise ${x.r.noise} irrelevant ${x.r.irrelevant} decoys ${x.r.decoys.join(' ')} | F ${x.F.toFixed(1)}\n  // ${m.solution}\n`); }

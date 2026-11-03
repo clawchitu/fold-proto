@@ -557,7 +557,7 @@ LEVELS.forEach((lv, i) => {
   const m = GEN.full(lv, false);
   const gate = lv.optional ? GATES.dark : GATES[lv.tier] || {}, tierName = lv.optional ? '暗信' : lv.tier;
   const idle = (m.voids + m.irrelevant) / (m.rows * m.cols);
-  console.log(`   v3 len=${m.len} (par ${m.par} + steps ${m.steps}) wrong=${m.wrong} first=${m.firstWrong} narrow=${m.narrow}/${m.par} dead=${Math.round(m.deadFrac * 100)}% basins=${m.deadEnds} noise=${m.noise} blockers=${m.blockers} irrelevant=${m.irrelevant} idle=${Math.round(idle * 100)}% reuse=${m.reuse} | phases=${m.phases} configs=${m.configs} backs=${m.backs}${m.passes ? ` passes=${m.passes} fros=${m.fros}` : ''}`);
+  console.log(`   v3 len=${m.len} (par ${m.par} + steps ${m.steps}) wrong=${m.wrong} first=${m.firstWrong} narrow=${m.narrow}/${m.par} dead=${Math.round(m.deadFrac * 100)}% basins=${m.deadEnds} noise=${m.noise}${m.traps && m.traps.length ? ' traps=' + m.traps.join(',') : ''} blockers=${m.blockers} irrelevant=${m.irrelevant} idle=${Math.round(idle * 100)}% reuse=${m.reuse} | phases=${m.phases} configs=${m.configs} backs=${m.backs}${m.passes ? ` passes=${m.passes} fros=${m.fros}` : ''}`);
   // difficulty-v3.md batch 1: a reworked level declares the grid-changing presses (phases) and stone's-back closes (backs) it must keep
   if (lv.phases != null && m.phases < lv.phases) fail(`PHASES: ${m.phases} grid-changing presses in the solution, declared ≥ ${lv.phases}`);
   if (lv.backs != null && m.backs < lv.backs) fail(`BACKS: ${m.backs} closes from a stone's back, declared ≥ ${lv.backs}`);
@@ -567,6 +567,8 @@ LEVELS.forEach((lv, i) => {
   if (gate.wrongMin && m.wrong < gate.wrongMin) fail(`TOO READABLE: ${m.wrong} wrong turns over the solution, ${tierName} needs ≥ ${gate.wrongMin}`);
   if (lv.len != null && m.len !== lv.len) fail(`LENGTH CHANGED: declared len ${lv.len}, measured ${m.len}`);
   if (gate.noiseMax != null && m.noise > gate.noiseMax) fail(`${m.noise} DECOY elements (${m.decoys.join(' ')}), max ${gate.noiseMax} for ${tierName}`);
+  // ch. 14: pieces declared `trap: [...]` are exempt from noise only when gen.js roles() proved them tempting AND fatal / irreversible
+  if (m.fakeTraps && m.fakeTraps.length) fail(`declared trap is NOT a trap: ${m.fakeTraps.join(' ')} (removing it drops no wrong turn, or no crush / dead basin / before twist)`);
   const idleMax = lv.trifold ? IDLE_MAX_TRI : lv.map[0].length > 2 * L.N ? IDLE_MAX_3 : IDLE_MAX;
   if (!['teach', 'easy'].includes(lv.tier) && idle > idleMax) fail(`${Math.round(idle * 100)}% of the board carries nothing (${m.voids} gaps + ${m.irrelevant} idle cells), max ${idleMax * 100}% from mid up`);
   // every level must need the chapter's mechanic it was built on

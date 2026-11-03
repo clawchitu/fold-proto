@@ -423,28 +423,39 @@ function measure(level) {
 // ---------- expensive metrics: what each element and cell is for ----------
 function roles(level, m) {
   const base = m || measure(level);
-  if (!base.solvable) return { noise: 0, blockers: 0, loadBearing: 0, irrelevant: 0, reuse: 0, decoys: [] };
+  if (!base.solvable) return { noise: 0, blockers: 0, loadBearing: 0, irrelevant: 0, reuse: 0, decoys: [], traps: [], fakeTraps: [] };
   const rows = level.map.map((r) => r.split(''));
-  const variant = (edits) => { const g = rows.map((r) => [...r]); for (const [c, r, t] of edits) g[r][c] = t; return { map: g.map((r) => r.join('')), ...(level.trifold ? { trifold: true } : {}) }; };
-  const same = (v) => { const x = measure(v); return x.solvable ? (x.par === base.par ? (x.steps === base.steps ? 'same' : x.steps < base.steps ? 'shorter' : 'longer') : x.par < base.par ? 'shorter' : 'longer') : 'broken'; };
-  let noise = 0, blockers = 0, loadBearing = 0; const decoys = [];
+  const variant = (edits) => { const g = rows.map((r) => [...r]); for (const [c, r, t] of edits) g[r][c] = t; return { map: g.map((r) => r.join('')), ...(level.trifold ? { trifold: true } : {}), ...(level.lamp && level.trap ? { lamp: level.lamp } : {}) }; };   // NOTE: variants have always dropped `lamp` (the ch. 8 levels gate / twolamps / still were measured against lamp-R variants: their true noise is 1 / 3 / 2). Fixing it for every level is a ch. 8 retune (HANDOFF); levels that declare traps opt into the correct, lamp-carrying variant
+  const verdict = (x) => x.solvable ? (x.par === base.par ? (x.steps === base.steps ? 'same' : x.steps < base.steps ? 'shorter' : 'longer') : x.par < base.par ? 'shorter' : 'longer') : 'broken';
+  const same = (v) => verdict(measure(v));
+  // ch. 14 (design-ch14.md §3.2): a level may declare `trap: ['g@1,0', …]` — pieces that ARE the trap. A trap never changes the
+  // shortest solution (that is what a trap is), so roles() would count it as noise. A declared piece is exempt only when the
+  // board without it proves it was a trap: tempting — a plausible-but-wrong hinge move at a decision point of the solution
+  // disappears (wrong drops); and fatal or irreversible — a crush from paper, a dead basin or the `before` twist disappears
+  // with it. Declared pieces that fail this are counted as noise AND reported in fakeTraps (check.js fails the level).
+  const declared = new Set(level.trap || []);
+  const isTrap = (x) => x.wrong < base.wrong && (x.fatal < base.fatal || x.deadEnds < base.deadEnds || (base.before && !x.before));
+  let noise = 0, blockers = 0, loadBearing = 0; const decoys = [], traps = [], fakeTraps = [];
   const seenP = new Set();
   for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) {
     const t = rows[r][c];
     if (!ROLE_TILES.includes(t)) continue;
     let edits = [[c, r, '.']];
     if (t === 'p') { if (seenP.has(r)) continue; seenP.add(r); edits = [[L.N - 1, r, '.'], [L.N, r, '.']]; }
-    const v = same(variant(edits));
+    const tag = `${t}@${c},${r}`, x = measure(variant(edits)), v = verdict(x);
     if (v === 'broken' || v === 'longer') loadBearing++;
     else if (v === 'shorter') blockers++;
-    else { noise++; decoys.push(`${t}@${c},${r}`); }
+    else if (declared.has(tag) && isTrap(x)) traps.push(tag);
+    else { noise++; decoys.push(tag); if (declared.has(tag)) fakeTraps.push(tag); }
   }
+  for (const tag of declared) if (!traps.includes(tag) && !fakeTraps.includes(tag)) fakeTraps.push(tag + '(not a decoy)');   // declared but load-bearing, a blocker, or not on the board: the declaration is wrong either way
   // cells that carry nothing: turning them into a void changes neither the solution's length nor its existence
   let irrelevant = 0;
   for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) {
     const t = rows[r][c];
     if ('-SG'.includes(t)) continue;
     if (t === 'p') continue;   // counted above
+    if (traps.includes(`${t}@${c},${r}`)) continue;   // a verified trap piece carries (the wrong line it makes), even though the shortest solution does not touch it
     if (same(variant([[c, r, '-']])) === 'same') irrelevant++;
   }
   // stones that play two roles in the solution: a shadow you walk + a wall / crush / glued stone
@@ -471,7 +482,7 @@ function roles(level, m) {
     if (!L.isRight(s.c) && posture(s.a) !== 'fold' && L.isOpaque(L.at(w, L.mirror(s.c), s.r))) add(origin(L.mirror(s.c), s.r, s.face), s.r, 'crush');
   }
   const reuse = [...stoneRoles.values()].filter((v) => v.size >= 2).length;
-  return { noise, blockers, loadBearing, irrelevant, reuse, decoys, stoneRoles: Object.fromEntries([...stoneRoles].map(([k, v]) => [k, [...v].join('+')])) };
+  return { noise, blockers, loadBearing, irrelevant, reuse, decoys, traps, fakeTraps, stoneRoles: Object.fromEntries([...stoneRoles].map(([k, v]) => [k, [...v].join('+')])) };
 }
 
 function full(level, withV2 = true) {
@@ -642,6 +653,7 @@ function fmt(level, m, r, F) {
     (r ? ` | noise ${r.noise} blockers ${r.blockers} load ${r.loadBearing} irrelevant ${r.irrelevant} reuse ${r.reuse}` : '') + (F != null ? ` | F ${F.toFixed(1)}` : ''));
   lines.push(`  // ${m.solution}`);
   if (r && r.decoys && r.decoys.length) lines.push(`  // decoys: ${r.decoys.join(' ')}`);
+  if (r && r.traps && r.traps.length) lines.push(`  // traps: ${r.traps.join(' ')}`);
   if (r && r.stoneRoles) lines.push(`  // stones: ${Object.entries(r.stoneRoles).map(([k, v]) => k + ':' + v).join('  ')}`);
   return lines.join('\n');
 }

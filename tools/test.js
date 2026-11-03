@@ -366,3 +366,19 @@ console.log('ice tests passed');
   const n2 = C.move(B, n1, 0); assert.strictEqual(B.grids[n2.g][0].join(''), 'S..-.~..', 'second pass: onto the ice, slides to the crease and breaks through at (4,0)');
 }
 console.log('slide tests passed');
+
+// ch. 14: `trap: [...]` — declared trap pieces leave the noise count only when the board without them proves they were a
+// trap (tempting: a wrong hinge move at a decision point goes; fatal / irreversible: a crush, a dead basin or `before` goes)
+{
+  const G = require('./gen.js');
+  const map = ['-gx-.~r-', '-g--.-x-', '----.-.-', '----S-.G'];   // 14-3 brake: the four trap pieces never change the shortest solution
+  const r0 = G.roles({ map });
+  assert.deepStrictEqual(r0.decoys, ['g@1,0', 'x@2,0', '~@5,0', 'r@6,0'], 'undeclared, the trap counts as four decoys');
+  const r1 = G.roles({ map, trap: ['g@1,0', 'x@2,0', '~@5,0', 'r@6,0'] });
+  assert.strictEqual(r1.noise, 0, 'declared and proven, none is noise'); assert.deepStrictEqual(r1.traps, ['g@1,0', 'x@2,0', '~@5,0', 'r@6,0']); assert.deepStrictEqual(r1.fakeTraps, []);
+  assert.strictEqual(r0.irrelevant, 4); assert.strictEqual(r1.irrelevant, 1, 'a proven trap piece is not an idle cell either (three of the four read as idle undeclared; the ice as a gap changes the roll)');
+  const r2 = G.roles({ map: ['-gx-.~r-', '-g--.-x-', 'x---.-.-', '----S-.G'], trap: ['g@1,0', 'x@2,0', '~@5,0', 'r@6,0', 'x@0,2', 'x@6,1'] });   // (0,2) faces a gap: pure clutter; (6,1) is the stone the glue takes: load-bearing
+  assert.deepStrictEqual(r2.fakeTraps, ['x@0,2', 'x@6,1(not a decoy)'], 'a declared piece that proves nothing stays noise and is reported; one that is not a decoy is reported too');
+  assert.strictEqual(r2.noise, 1);
+}
+console.log('trap tests passed');
