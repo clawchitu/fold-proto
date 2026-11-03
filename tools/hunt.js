@@ -2,7 +2,7 @@
 'use strict';
 const P = require('path').join(__dirname, '..') + '/';   // run from anywhere: node tools/hunt.js <pocket|through|taken|twolamps|jump|hold|late|order|settle> <seconds> <seed>
 const L = require(P + 'logic.js'), C = require(P + 'tools/check.js'), G = require(P + 'tools/gen.js');
-const [name, secs, seedN] = [process.argv[2], +process.argv[3] || 300, +process.argv[4] || 1];
+const [name, secs, seedN] = [process.argv[2], process.argv[3] === 'seed' ? 0 : +process.argv[3] || 300, +process.argv[4] || 1];   // <seconds> = 'seed': score the hand seed only
 const T = {
   pocket: { rows: 5, pages: 2, lamp: null, tiles: '.-xgI', par: 4, closes: 2, minpar: 3, need: 'wet', elements: 9, minlen: 15, phases: 2, backs: 1,
     seed: ['G.-..--.', '-x-.--..', '.g-I..x.', '--.--.S-', '..-.--..'],
@@ -249,6 +249,47 @@ const T = {
         const w0 = X.B.world(p.g, p.face); let crane = false; for (let r = 0; r < X.B.h; r++) for (let c = 0; c < 8; c++) if (L.at(w0, c, r) === 'h' && L.at(X.B.world(s.g, s.face), c, r) !== 'h') crane = true;
         if (crane && s.face === 0) open = true; if (crane && s.face === 3) folded = true; }
       return [open, folded, m.needsCrane, m.needsTrifold]; } },
+  // ---- vol. 4 ch. 13 「冰」 (docs/design-ch13.md): the REST in the lamp window melts the lit page's unshadowed ice; a shadow is an umbrella; the press crushes ----
+  thaw: { rows: 3, pages: 2, lamp: null, tiles: '.-x~', par: 3, closes: 1, minpar: 2, need: 'ice', elements: 6, minlen: 11, phases: 0, backs: 0,
+    seed: ['G-~S...x', '--------', '--------'],
+    pred: (m, X) => { // 13-2: the solution melts ice ON PURPOSE — it stands on, or rides, a shadow over a square that is ice on the drawn board: on ice a shadow carries no one, over the water it does
+      const st = X.states; let onWater = false, rideWater = false;
+      for (let i = 1; i < st.length; i++) { const s = st[i], p = st[i - 1]; const here = L.at(X.B.world(s.g, s.face), s.c, s.r), there = L.at(X.B.world(p.g, p.face), p.c, p.r);
+        if (here === 'u') onWater = true; if (s.a !== p.a && s.face === p.face && (s.c !== p.c || s.r !== p.r) && (here === 'u' || there === 'u')) rideWater = true; }
+      return [onWater, rideWater, m.needsIce, m.ride]; } },
+  shade: { rows: 4, pages: 2, lamp: null, tiles: '.-x~A', par: 3, closes: 1, minpar: 2, need: 'ice+shelter', elements: 7, minlen: 11, phases: 0, backs: 0, shelters: 1,
+    seed: ['S~A~.x.x', '---~----', '---G----', '--------'],
+    pred: (m, X) => { // 13-3: the umbrella — the solution RESTS in the lamp window standing on ice under a shadow, and its next hinge move leaves the window (flat, or a close) with the figure still on the river: on a shadow over water that move drops you
+      const st = X.states; let umbrella = false;
+      for (let i = 1; i < st.length; i++) { const s = st[i], p = st[i - 1]; if (s.a === p.a || s.face !== p.face || !L.lit(s.a)) continue;
+        if (L.at(X.B.world(s.g, s.face), s.c, s.r) !== '~' || !X.B.shadowsAt(s.g, s.face, s.a).has(s.c + ',' + s.r)) continue;
+        for (let j = i + 1; j < st.length; j++) if (st[j].a !== st[j - 1].a || st[j].face !== st[j - 1].face) { if (!L.lit(st[j].a) && X.B.base.grid[st[j - 1].r][st[j - 1].c] === '~') umbrella = true; break; } }
+      return [umbrella, m.needsShelter, m.needsIce, (m.shelters || 0) >= 1]; } },
+  slip: { rows: 4, pages: 2, lamp: null, tiles: '.-x~', par: 3, closes: 1, minpar: 2, need: 'ice+shelter', elements: 7, minlen: 12, phases: 0, backs: 0, shelters: 2,
+    seed: ['S-~~.x.x', '---G----', '--------', '--------'],
+    pred: (m, X) => { // 13-4: the umbrella slides — two rests in the window in a row (a lean, then another lean, no flat between), the figure on ice under a shadow at both; and at the first rest some other hinge move kills (the ice under your feet melts when you stop at the wrong angle)
+      const st = X.states; let two = false, kill = false; const onIce = (x) => L.at(X.B.world(x.g, x.face), x.c, x.r) === '~' && X.B.shadowsAt(x.g, x.face, x.a).has(x.c + ',' + x.r);
+      for (let i = 1; i < st.length; i++) { const s = st[i], p = st[i - 1]; if (s.a === p.a || s.face !== p.face || !L.lit(s.a) || !L.lit(p.a)) continue;
+        if (onIce(p) && onIce(s)) { two = true; const kk = X.g.kills.get(X.g.key(p)); if (kk && kk.paper) kill = true; } }
+      return [two, kill, m.needsShelter, m.needsIce]; } },
+  crack: { rows: 4, pages: 2, lamp: null, tiles: '.-xr~g', par: 4, closes: 1, minpar: 3, need: 'ice', elements: 8, minlen: 15, phases: 1, backs: 0,
+    seed: ['G~~...r.', '---xg---', '---S----'],
+    pred: (m, X) => { // 13-5: the press crushes the ice under the stones AS THEY LIE AFTER THE ROLL of the same sweep. A close from the start crushes an ice square the solution needs; the solution rolls the loose stone first (two passes before its close) so that its own close crushes nothing it still has to walk
+      const st = X.states, b = X.B.base.grid, g1 = X.B.G[X.B.press(X.B.roll(0, 0, null), 0)], path = new Set(st.map((s) => s.c + ',' + s.r)); let direct = false;
+      for (let r = 0; r < b.length; r++) for (let c = 0; c < 8; c++) if (b[r][c] === '~' && g1[r][c] === '-' && path.has(c + ',' + r)) direct = true;
+      let passes = 0, closeOk = false, closed = false;
+      for (let i = 1; i < st.length; i++) { const p = st[i - 1], s = st[i]; if (s.face !== p.face || s.a === p.a) continue; if (L.passes(p.a, s.a)) passes++;
+        if (G_posture(s.a) === 'fold' && G_posture(p.a) !== 'fold' && !closed) { closed = true; const ga = X.B.G[s.g], after = new Set(st.slice(i).map((x) => x.c + ',' + x.r)); let hit = false;
+          for (let r = 0; r < b.length; r++) for (let c = 0; c < 8; c++) if (ga[r][c] === '-' && b[r][c] === '~' && after.has(c + ',' + r)) hit = true; closeOk = passes >= 2 && !hit; } }
+      return [direct, closeOk, (m.rolls || 0) >= 1, m.needsIce, m.closes >= 1]; } },
+  take: { rows: 4, pages: 2, lamp: null, tiles: '.-x~g', par: 4, closes: 2, minpar: 3, need: 'ice+shelter', elements: 8, minlen: 15, phases: 1, backs: 0, shelters: 1,
+    seed: ['g~A~.x.x', 'S--~.--.', '---.G---'],
+    pred: (m, X) => { // 13-6: glue takes the umbrella — the stone whose shadow shelters the figure at a rest of the solution faces GLUE on the drawn board, so the first press takes it to the other page; the solution shelters under it BEFORE it presses (close first to look, the habit since vol. 2, and the umbrella is gone: before)
+      const st = X.states; let glued = false, pressAt = st.length;
+      for (let i = 1; i < st.length; i++) if (C.pressed(st[i - 1], st[i])) { pressAt = i; break; }
+      for (let i = 1; i < pressAt; i++) { const s = st[i]; if (!L.lit(s.a)) continue; const w = X.B.world(s.g, s.face); if (L.at(w, s.c, s.r) !== '~') continue;
+        const src = X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r); if (src == null || src === 'A') continue; if (L.at(w, L.mirror(src), s.r) === 'g') glued = true; }
+      return [glued, m.before, m.needsShelter, m.needsIce, m.closes >= 1]; } },
 };
 // ch. 12: the MAP column / page (0 left, 1 right, 2 third) of a state on a trifold board — face 2 shifts one page, face 3 reads the top layer
 const mc = (X, s) => (s.face === 2 ? s.c + 4 : L.colOf(X.B.world(s.g, s.face), s.c, s.r));
@@ -262,9 +303,9 @@ function hoversOf(st) { const out = []; for (let i = 1; i < st.length; i++) { if
     for (let j = i + 1; j < st.length; j++) { if (st[j].face !== st[i].face || !L.standing(st[j].a)) break; if (G_posture(st[j].a) === 'fold') { out.push([i, j]); break; } } } return out; }
 const G_posture = C.posture;
 const t = T[name]; if (!t) throw new Error('name');
-const opts = { ...t, iters: 1e9, restarts: 1, seed: seedN, nodead: false, noride: false, leftx: false, maxvoid: 0.62, maxlen: 0, matched: false, goalT: false, minflips: 0, configs: 0, switches: 0, mincloses: 0, fros: t.fros || 0 };
+const opts = { ...t, iters: 1e9, restarts: 1, seed: seedN, nodead: false, noride: false, leftx: false, maxvoid: 0.62, maxlen: 0, matched: false, goalT: false, minflips: 0, configs: 0, switches: 0, mincloses: 0, fros: t.fros || 0, shelters: t.shelters || 0 };
 const mk = (map) => ({ map, ...(t.lamp ? { lamp: t.lamp } : {}), ...(t.trifold ? { trifold: true } : {}) });   // ch. 12: trifold boards
-function detail(level) { const B = G.prep(level); const g = G.explore(B); const bp = G.bestPath(g); if (!bp) return null; return { B, states: bp.path.map((k) => g.nodes.get(k)) }; }
+function detail(level) { const B = G.prep(level); const g = G.explore(B); const bp = G.bestPath(g); if (!bp) return null; return { B, g, states: bp.path.map((k) => g.nodes.get(k)) }; }
 function score(level) {
   const m = G.measure(level); if (!m.solvable) return { f: -1000 + (m.states || 0) * 0.05, m };
   const X = detail(level); const pr = t.pred(m, X); const met = pr.filter(Boolean).length;
@@ -287,6 +328,7 @@ function mutate(map) {
   return map;
 }
 let cur = t.seed, curS = score(mk(cur)), Temp = 6, n = 0; const archive = new Map(); const t0 = Date.now();
+if (process.argv[3] === 'seed') { console.log(`seed ${name}: f ${curS.f.toFixed(1)} pred ${JSON.stringify(curS.pr)} len ${curS.m.len} par ${curS.m.par}\n  ${curS.m.solution}`); process.exit(0); }   // node tools/hunt.js <name> 0: score the hand seed only
 while (Date.now() - t0 < secs * 1000) {
   const cand = mutate(cur), s = score(mk(cand)); n++;
   if (s.f >= curS.f || R() < Math.exp((s.f - curS.f) / Temp)) { cur = cand; curS = s; }

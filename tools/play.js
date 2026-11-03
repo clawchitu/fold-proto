@@ -129,9 +129,10 @@ function setAngle(target, isFlap) {
   if (mode() === 'fold' && prevMode !== 'fold') {
     const ev = L.stamp(s);
     const was = s.char; s.char = L.carried(ev, s.char);   // ch. 10: the crane under you flew to the other page, with you
-    say((s.face === 2 ? 'the third page pressed down onto the right page' : 'book closed') + (ev.length ? ': ' + ev.map((e) => ({ door: 'the key opened the door', ink: 'the ink printed onto the facing page', glue: 'the glue pulled a stone across', bleed: 'the wet ink bled one ring outward (' + e.cells.length + ' squares)',
-      crack: 'the stones came down on the ice: ' + e.cells.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ') + ' CRUSHED — a gap for good', freeze: 'closed, the water froze back (' + e.cells.length + ' squares)',
-      crane: e.inked ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} faced wet ink: it is soaked and will not fly again` : e.glued ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} flew onto the glue at col ${e.cells[1].c + 1}: stuck there, plain paper now` : `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} flew to col ${e.cells[1].c + 1} on the other page` })[e.type]).join(', ') : '') +
+    const desc = (e) => e.type === 'door' ? 'the key opened the door' : e.type === 'ink' ? 'the ink printed onto the facing page' : e.type === 'glue' ? 'the glue pulled a stone across' : e.type === 'bleed' ? 'the wet ink bled one ring outward (' + e.cells.length + ' squares)'
+      : e.type === 'crack' ? 'the stones came down on the ice: ' + e.cells.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ') + ' CRUSHED — a gap for good' : e.type === 'freeze' ? 'closed, the water froze back (' + e.cells.length + ' squares)'
+      : e.inked ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} faced wet ink: it is soaked and will not fly again` : e.glued ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} flew onto the glue at col ${e.cells[1].c + 1}: stuck there, plain paper now` : `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} flew to col ${e.cells[1].c + 1} on the other page`;
+    say((s.face === 2 ? 'the third page pressed down onto the right page' : 'book closed') + (ev.length ? ': ' + ev.map(desc).join(', ') : '') +
       (s.char !== was ? ` — it carried you: you are on col ${s.char.c + 1}, row ${s.char.r + 1} (the other page) now` : ''));
   } else say(s.face === 2 ? `third page at ${flapA}°` : `book at ${angle}°`);
   // vol. 4 ch. 13: the hinge came to rest. Leaning, the lit page's unshadowed ice melts (under your feet: you fall); flat, the water freezes back.
