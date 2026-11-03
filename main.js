@@ -115,6 +115,8 @@
     // vol. 4 ch. 13 「冰」 (docs/design-ch13.md, design-vol4.md §3): ice = a pale translucent square with one slanting crack; water = three ripples in the gap
     '~': '<svg viewBox="0 0 40 40"><path d="M9 31L31 9M20 20l4 7M20 20l-7-3" fill="none" stroke="#6f8fa6" stroke-width="1.6" stroke-linecap="round"/></svg>',
     u: '<svg viewBox="0 0 40 40"><path d="M7 15q4-4 8 0t8 0 8 0M7 22q4-4 8 0t8 0 8 0M7 29q4-4 8 0t8 0 8 0" fill="none" stroke="#6f8fa6" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    // vol. 4 ch. 15 「镜」 (docs/design-ch15.md, objects.md B.3 #4): mirror = a stone with one bright diagonal (╲) — the face that bends the shadow down the column
+    m: '<svg viewBox="0 0 40 40"><path d="M11 9L31 29" fill="none" stroke="#fbf6ea" stroke-width="3.4" stroke-linecap="round"/><path d="M15 7l18 18" fill="none" stroke="#fbf6ea" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>',
   };
 
   function build() {
@@ -191,7 +193,7 @@
     paintTiles(); buildTabs(); applyAngle(); placeChar(true);
     bus.emit('view', { face: state.face });
   }
-  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water' };   // vol. 4: ice (floor while frozen), water (a gap)
+  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column)
   function paintEl(el, t) {
     const kind = KIND[t];
     if (el.dataset.kind === kind) return;

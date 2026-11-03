@@ -36,7 +36,7 @@ const LEVELS = require('../levels.js');
 
 const ANGLES = C.ANGLES, STEPPED = C.STEPPED;
 const posture = C.posture;
-const ELEMENTS = 'xkDipgIArh';   // I = wet ink (ch. 7), A = angle gate (ch. 8), r = loose stone (ch. 9), h = paper crane (ch. 10)
+const ELEMENTS = 'xkDipgIArhm';   // I = wet ink (ch. 7), A = angle gate (ch. 8), r = loose stone (ch. 9), h = paper crane (ch. 10), m = mirror (ch. 15)
 const ROLE_TILES = ELEMENTS + '~';   // ch. 13: an ice square is judged like an element in roles() (as paper: a decoy if nothing changes) but a river is not charged to the element budget
 const GEN_DEFAULTS = {};          // level fields every candidate carries (ch. 8: --lamp L | LR)
 
@@ -307,7 +307,7 @@ function measure(level) {
   out.made = states.some((s) => {
     if (s.g === 0 || posture(s.a) !== 'lean' || L.isFloor(L.at(wof(B, s), s.c, s.r))) return false;   // either page: under the left-bank lamp a glued stone makes a shadow on the lifted page (ch. 8)
     const src = B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r);
-    return src != null && !L.isOpaque(B.base.grid[s.r][L.colOf(wof(B, s), src, s.r)]);   // a rolled loose stone's shadow is made too
+    return src != null && src !== 'm' && !L.isOpaque(B.base.grid[s.r][L.colOf(wof(B, s), src, s.r)]);   // a rolled loose stone's shadow is made too; a bent shadow (ch. 15) has no column
   });
   out.ride = states.some((s, i) => i > 0 && s.a !== states[i - 1].a && !L.isFloor(L.at(wof(B, s), s.c, s.r)) && L.at(wof(B, s), s.c, s.r) !== 'A');
   out.glueFires = B.G.length > 1 && B.G.slice(1).some((grid) => grid.some((row, r) => row.some((t, c) => t === 'x' && B.base.grid[r][c] !== 'x')));
@@ -368,6 +368,14 @@ function measure(level) {
         if (ev.some((e) => e.sank && !free.some((f) => f.sank && f.cells[1].c === e.cells[1].c && f.cells[1].r === e.cells[1].r))) out.brakes++;
       }
     }
+  }
+  // vol. 4 ch. 15 「镜」 (docs/design-ch15.md): needsMirror — the player who reads the mirror as a plain stone (the shadow lands on it and
+  // stops) finds no route, a dearer one, or one that fails on the real board. bends — rests of the solution at which the figure's
+  // square (or the ice she stands on) is a bent-shadow square: the umbrella is the mirror's column, not the stone's.
+  if (all.includes('m')) {
+    const Bm = prep({ ...level, map: level.map.map((r) => r.split('m').join('x')) }), gm = explore(Bm), bpm = bestPath(gm);
+    out.needsMirror = !bpm || bpm.par > bp.par || !survives(B, bpm.path.map((k) => gm.nodes.get(k)));
+    out.bends = states.filter((s, i) => i > 0 && (s.a !== states[i - 1].a || s.face !== states[i - 1].face) && L.lit(s.a) && B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r) === 'm').length;
   }
   // ch. 10: presses in the solution that carried the figure to the other page on a crane (a close or a turn after which it stands on the other page)
   out.carries = states.filter((s, i) => i > 0 && (s.a !== states[i - 1].a || s.face !== states[i - 1].face) && posture(s.a) === 'fold' && L.isRight(s.c) !== L.isRight(states[i - 1].c)).length;
@@ -470,7 +478,8 @@ function roles(level, m) {
     const s = states[i], w = wof(B, s);
     if (posture(s.a) === 'lean' && !L.isRight(s.c) && !L.isFloor(L.at(w, s.c, s.r))) {
       const src = B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r);
-      if (src != null) add(origin(src, s.r, s.face), s.r, 'shadow');
+      if (src != null && src !== 'm') add(origin(src, s.r, s.face), s.r, 'shadow');
+      else if (src === 'm') { let r = s.r - 1; while (r >= 0 && !L.isBlock(L.at(w, s.c, r))) r--; if (r >= 0 && L.at(w, s.c, r) === 'm') add(origin(s.c, r, s.face), r, 'shadow'); }   // ch. 15: the first block above her is the mirror that bends the shadow she stands in
     }
     if (posture(s.a) === 'fold') {   // stones in the stack beside the path are walls
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -498,7 +507,7 @@ function fitness(level, opts, m) {
   m = m || measure(level);
   if (!m.solvable) return -1000 + (m.states || 0) * 0.05;
   const needOne = (n) => n === 'glue' ? m.glueFires || m.needsGlue : n === 'shade' ? m.needsShade : n === 'ride' ? m.ride : n === 'made' ? m.made : n === 'roll' ? m.needsRoll : n === 'crane' ? m.needsCrane
-    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : true;
+    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : true;
   const need = String(opts.need).split('+').every(needOne);
   // vol. 1 constraints (postmortem §6): --nodead no dead state anywhere; --noride the minimal solution never rides a shadow
   // (3-3 comes before the ride is taught); --minlen reject short boards early
@@ -508,7 +517,7 @@ function fitness(level, opts, m) {
   const v3 = (opts.phases && m.phases < opts.phases) || (opts.backs && m.backs < opts.backs) || (opts.configs && m.configs < opts.configs) || (opts.switches && m.stackSwitches < opts.switches) || (opts.mincloses && m.closes < opts.mincloses)
     || (opts.rolls && (m.rolls || 0) < opts.rolls) || (opts.fills && (m.fills || 0) < opts.fills) || (opts.carries && (m.carries || 0) < opts.carries) || (opts.fros && (m.fros || 0) < opts.fros)   // ch. 11: --fros N leans that come back without a press
     || (opts.shelters && (m.shelters || 0) < opts.shelters)   // ch. 13: --shelters N rests on ice under a shadow
-    || (opts.slides && (m.slides || 0) < opts.slides) || (opts.sinks && (m.sinks || 0) < opts.sinks) || (opts.brakes && (m.brakes || 0) < opts.brakes);   // ch. 14: --slides / --sinks / --brakes N
+    || (opts.slides && (m.slides || 0) < opts.slides) || (opts.sinks && (m.sinks || 0) < opts.sinks) || (opts.brakes && (m.brakes || 0) < opts.brakes) || (opts.bends && (m.bends || 0) < opts.bends);   // ch. 14: --slides / --sinks / --brakes N; ch. 15: --bends N
   if (m.par > opts.par || m.closes > opts.closes || !m.stepped15 || !need || m.par < opts.minpar || vol1 || v3) return -500 + m.par * 10 + Math.min(m.steps, 10) + 5 * (m.phases || 0) + 5 * (m.backs || 0);
   let f = 12 * m.par + 2 * Math.min(m.steps, 14) - 1.5 * Math.max(0, m.steps - 16);
   f += 8 * Math.min(m.phases, 3) + 8 * Math.min(m.backs, 2) + 3 * Math.min(m.configs, 3) + 4 * Math.min(m.stackSwitches, 4);   // v3: imagined boards, stone's backs, held configurations
@@ -519,6 +528,7 @@ function fitness(level, opts, m) {
   f += 5 * Math.min(m.fros || 0, 2);   // ch. 11: a lean that comes back is the cheapest way to buy two passes — and looks like nothing
   f += 5 * Math.min(m.shelters || 0, 2) + 2 * Math.min(m.rests || 0, 3);   // ch. 13: rests under an umbrella; rests the player must choose
   f += 3 * Math.min(m.slides || 0, 2) + 4 * Math.min(m.sinks || 0, 2) + 5 * Math.min(m.brakes || 0, 1);   // ch. 14: slides the player must follow to the end; stones sunk into paper; the body as the brake
+  f += 5 * Math.min(m.bends || 0, 2);   // ch. 15: rests on a bent shadow
   f += 4 * m.narrow;
   f -= 3 * Math.max(0, m.elements - opts.elements) + 0.6 * m.elements + 0.3 * Math.max(0, m.paper - 12);
   if (opts.maxvoid) f -= 60 * Math.max(0, m.voids / (m.rows * m.cols) - opts.maxvoid);   // a board that is mostly gap reads in a glance (§1.1)
@@ -649,7 +659,7 @@ function fmt(level, m, r, F) {
   lines.push(`  { id: 'TODO', tier: 'TODO', ${level.lamp || GEN_DEFAULTS.lamp ? `lamp: '${level.lamp || GEN_DEFAULTS.lamp}', ` : ''}map: [`);
   for (const row of level.map) lines.push(`      '${row}',`);
   lines.push('  ] },');
-  lines.push(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes}${m.flips ? ' flips ' + m.flips : ''} | wrong ${m.wrong} (first ${m.firstWrong}) narrow ${m.narrow}/${m.par} fatal ${m.fatal} | dead ${m.dead} (${m.deadFrac}) basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} pageSwitch ${m.pageSwitches} | v3 phases ${m.phases} configs ${m.configs} backs ${m.backs} switches ${m.stackSwitches} | elements ${m.elements} voids ${m.voids} needs ${['Fold','Pop','Shade','Key','Ink','Glue','Flip','Wet','Lamp','Gate','Roll','Crane','Trifold','Ice','Shelter','Slide'].filter((k) => m['needs' + k]).join('+') || '-'}${m.ride ? '+ride' : ''}${m.rolls ? ' | rolls ' + m.rolls + ' fills ' + m.fills : ''}${m.rests ? ' | rests ' + m.rests + ' melts ' + m.melts + ' shelters ' + m.shelters : ''}${m.slides || m.sinks ? ' | slides ' + m.slides + ' sinks ' + m.sinks + ' brakes ' + m.brakes : ''}${m.carries ? ' | carries ' + m.carries : ''}${m.passes ? ' | passes ' + m.passes + ' fros ' + m.fros : ''}` +
+  lines.push(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes}${m.flips ? ' flips ' + m.flips : ''} | wrong ${m.wrong} (first ${m.firstWrong}) narrow ${m.narrow}/${m.par} fatal ${m.fatal} | dead ${m.dead} (${m.deadFrac}) basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} pageSwitch ${m.pageSwitches} | v3 phases ${m.phases} configs ${m.configs} backs ${m.backs} switches ${m.stackSwitches} | elements ${m.elements} voids ${m.voids} needs ${['Fold','Pop','Shade','Key','Ink','Glue','Flip','Wet','Lamp','Gate','Roll','Crane','Trifold','Ice','Shelter','Slide','Mirror'].filter((k) => m['needs' + k]).join('+') || '-'}${m.ride ? '+ride' : ''}${m.rolls ? ' | rolls ' + m.rolls + ' fills ' + m.fills : ''}${m.rests ? ' | rests ' + m.rests + ' melts ' + m.melts + ' shelters ' + m.shelters : ''}${m.slides || m.sinks ? ' | slides ' + m.slides + ' sinks ' + m.sinks + ' brakes ' + m.brakes : ''}${m.bends != null ? ' | bends ' + m.bends : ''}${m.carries ? ' | carries ' + m.carries : ''}${m.passes ? ' | passes ' + m.passes + ' fros ' + m.fros : ''}` +
     (r ? ` | noise ${r.noise} blockers ${r.blockers} load ${r.loadBearing} irrelevant ${r.irrelevant} reuse ${r.reuse}` : '') + (F != null ? ` | F ${F.toFixed(1)}` : ''));
   lines.push(`  // ${m.solution}`);
   if (r && r.decoys && r.decoys.length) lines.push(`  // decoys: ${r.decoys.join(' ')}`);

@@ -337,6 +337,34 @@ const T = {
       for (const [p, , i] of passesOf(st)) { if (heldAt < 0 && L.isRight(p.c) && X.B.roll(p.g, p.face, { c: p.c, r: p.r }) !== X.B.roll(p.g, p.face, null)) heldAt = i; }
       const later = heldAt > 0 && passesOf(st).some(([p, , i]) => i > heldAt && rollEv(X, p).some((e) => e.sank === 'water' && e.slid >= 1 && st.slice(i).some((x) => x.c === e.cells[1].c && x.r === e.cells[1].r)));
       return [heldAt > 0, later, m.needsSlide, m.needsIce, (m.rests || 0) >= 1, m.closes >= 1]; } },
+  // ---- vol. 4 ch. 15 「镜」 (docs/design-ch15.md): a shadow that lands on a mirror is bent down its column; a bent shadow does not slide ----
+  bend: { rows: 5, pages: 2, lamp: null, tiles: '.-x~mA', par: 3, closes: 1, minpar: 2, need: 'mirror+bend', elements: 7, minlen: 11, phases: 0, backs: 0, bends: 1,
+    seed: ['---mx...', '--S~..x.', '---A--..', '---~--..', '---G--..'],
+    pred: (m, X) => [(m.bends || 0) >= 1, m.needsMirror, m.needsShelter, m.needsIce, m.closes <= 1] },   // 15-2: a rest of the solution stands on / is sheltered by a bent shadow; the mirror read as a stone finds none or a dearer route
+  glued: { rows: 4, pages: 2, lamp: null, tiles: '.-x~mg', par: 4, closes: 1, minpar: 3, need: 'mirror+glue', elements: 8, minlen: 13, phases: 1, backs: 0, bends: 1,
+    seed: ['.g....mx', 'S~......', '--------', '-G------'],
+    pred: (m, X) => { // 15-3: the mirror is drawn on the RIGHT page (a stone under lamp R); the glue brings it to the left page at a press, and only after that press does a rest of the solution stand on a bent shadow — the glue delivers the umbrella
+      const st = X.states; let pressAt = -1, delivered = false, after = false;
+      for (let i = 1; i < st.length; i++) if (C.pressed(st[i - 1], st[i])) { pressAt = i; break; }
+      if (pressAt > 0) { const g1 = X.B.G[st[pressAt].g]; for (let r = 0; r < g1.length; r++) for (let c = 0; c < 4; c++) if (X.B.base.grid[r][c] === 'g' && g1[r][c] === 'm') delivered = true;
+        for (let i = pressAt; i < st.length; i++) { const s = st[i]; if (L.lit(s.a) && X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r) === 'm') after = true; } }
+      return [delivered, after, m.needsMirror, m.needsGlue, m.closes >= 1]; } },
+  slide15: { rows: 4, pages: 2, lamp: null, tiles: '.-xr~m', par: 4, closes: 1, minpar: 3, need: 'mirror+roll', elements: 8, minlen: 13, phases: 0, backs: 0, bends: 1,
+    seed: ['..m.~~~r', '..~.....', '..-.....', 'S.G.....'],
+    pred: (m, X) => { // 15-4: a pass of the solution slides a loose stone across right-page ice (lamp R: it never melts) and a later rest stands on a bent shadow that the DRAWN board does not cast at that angle (ch. 9 jump, bent) — roll the lamp into place
+      const st = X.states; let slidAt = -1; for (const [p, , i] of passesOf(st)) if (slidAt < 0 && rollEv(X, p).some((e) => e.slid >= 1)) slidAt = i;
+      const later = slidAt > 0 && st.slice(slidAt).some((s) => L.lit(s.a) && X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r) === 'm' && L.shadows(X.B.world(0, s.face), s.a).get(s.c + ',' + s.r) !== 'm');
+      return [later, m.needsMirror, m.needsSlide, m.needsRoll, (m.bends || 0) >= 1]; } },
+  take15: { rows: 5, pages: 2, lamp: null, tiles: '.-x~mgA', par: 4, closes: 1, minpar: 3, need: 'mirror+glue', elements: 9, minlen: 13, phases: 1, backs: 0, bends: 1,
+    seed: ['.m....gx', 'S~......', '-A......', '-~......', '-.--.G--'],
+    pred: (m, X) => { // 15-5: the glue takes the mirror at a press (drawn g, pressed m) and a LATER lean of the solution stands in an ORDINARY shadow (a column source) cast by the moved mirror; a bent shadow before the press — the umbrella changes column
+      const st = X.states; let pressAt = -1; const taken = [];
+      for (let i = 1; i < st.length; i++) if (C.pressed(st[i - 1], st[i])) { pressAt = i; break; }
+      if (pressAt > 0) { const g1 = X.B.G[st[pressAt].g]; for (let r = 0; r < g1.length; r++) for (let c = 0; c < 8; c++) if (X.B.base.grid[r][c] === 'g' && g1[r][c] === 'm') taken.push(c + ',' + r); }
+      let used = false, before = false;
+      for (let i = 1; i < st.length; i++) { const s = st[i]; if (!L.lit(s.a)) continue; const src = X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r);
+        if (i < pressAt && src === 'm') before = true; if (pressAt > 0 && i >= pressAt && typeof src === 'number' && taken.includes(src + ',' + s.r)) used = true; }
+      return [taken.length > 0, used, before, m.needsMirror, m.needsGlue, m.closes >= 1]; } },
 };
 // ch. 14: the passes of a path — [p, s, i] for every hinge move that takes the lifted page through upright
 function passesOf(st) { const out = []; for (let i = 1; i < st.length; i++) { const p = st[i - 1], s = st[i]; if (p.face === s.face && p.a !== s.a && L.passes(p.a, s.a)) out.push([p, s, i]); } return out; }
@@ -374,7 +402,7 @@ function hoversOf(st) { const out = []; for (let i = 1; i < st.length; i++) { if
 const G_posture = C.posture;
 const t = T[name]; if (!t) throw new Error('name');
 if (process.env.SEEDMAP) t.seed = process.env.SEEDMAP.split('|');   // ch. 14: redraw a predicate's seed from the shell without editing the table
-const opts = { ...t, iters: 1e9, restarts: 1, seed: seedN, nodead: false, noride: false, leftx: false, maxvoid: 0.62, maxlen: t.maxlen || 0, matched: false, goalT: false, minflips: 0, configs: 0, switches: 0, mincloses: 0, fros: t.fros || 0, shelters: t.shelters || 0, slides: t.slides || 0, sinks: t.sinks || 0, brakes: t.brakes || 0 };
+const opts = { ...t, iters: 1e9, restarts: 1, seed: seedN, nodead: false, noride: false, leftx: false, maxvoid: 0.62, maxlen: t.maxlen || 0, matched: false, goalT: false, minflips: 0, configs: 0, switches: 0, mincloses: 0, fros: t.fros || 0, shelters: t.shelters || 0, slides: t.slides || 0, sinks: t.sinks || 0, brakes: t.brakes || 0, bends: t.bends || 0 };
 const mk = (map) => ({ map, ...(t.lamp ? { lamp: t.lamp } : {}), ...(t.trifold ? { trifold: true } : {}) });   // ch. 12: trifold boards
 function detail(level) { const B = G.prep(level); const g = G.explore(B); const bp = G.bestPath(g); if (!bp) return null; return { B, g, states: bp.path.map((k) => g.nodes.get(k)) }; }
 function score(level) {

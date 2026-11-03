@@ -24,7 +24,7 @@ const WET_CHAPTER = 7;   // final 2 → 3 (Chitu 10/25, difficulty-v3.md §6: th
 const CHAPTER_PAR_MAX = 24;
 const CHAPTER_START = [0, 5, 13, 19, 25];   // first level index of chapters 1–5 (levels.js comments); later levels may carry `chapter`
 const chapterOf = (lv, i) => lv.chapter || CHAPTER_START.filter((s) => s <= i).length;
-const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide'];
+const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror'];
 
 // One hinge move: the state after turning the hinge from s.a to a, or null if the figure falls or is crushed on the way.
 // The angle walks in 5° steps; a figure on a shadow rides it. Each time the lifted page passes upright (vol. 3: the
@@ -429,7 +429,7 @@ function analyse(level) {
   const made = best.path.some((s) => {
     if (s.g === 0 || posture(s.a) !== 'lean' || L.isFloor(L.at(world(s), s.c, s.r))) return false;   // either page (ch. 8: a glued stone's shadow on the lifted page)
     const src = L.shadows(world(s), s.a).get(s.c + ',' + s.r);
-    return src != null && !L.isOpaque(B.base.grid[s.r][L.colOf(world(s), src, s.r)]);   // a loose stone that rolled casts a made shadow too
+    return src != null && src !== 'm' && !L.isOpaque(B.base.grid[s.r][L.colOf(world(s), src, s.r)]);   // a loose stone that rolled casts a made shadow too; a bent shadow (ch. 15) has no column
   });
   const structure = best.cost + (forks === 1 ? 1 : 0) + (best.walk >= 8 ? 1 : 0) + (trap ? 1 : 0) + (window <= 2 ? 1 : 0) + (combo >= 3 ? 1 : 0);
   const insight = 2 * (misdirect ? 1 : 0) + 2 * (deadEnds >= 1 ? 1 : 0) + (dead >= 12 ? 1 : 0) + 2 * (before ? 1 : 0) + 2 * (made ? 1 : 0)
@@ -474,6 +474,10 @@ function report(lv, withDifficulty = true) {
       const nsl = solve(lv, ANGLES, null, { noSlide: true });
       out.needsSlide = !nsl || (full && nsl.cost > full.cost) || !survives(lv, nsl.path);
     }
+  }
+  if (all.includes('m')) {   // vol. 4 ch. 15 「镜」: the mirror as a plain stone (its shadow lands and stops) — unsolvable, dearer, or that player's route fails on the real board
+    const nm = solve({ ...lv, map: lv.map.map((row) => row.split('m').join('x')) });
+    out.needsMirror = !nm || (full && nm.cost > full.cost) || !survives(lv, nm.path);
   }
   if (lv.trifold) out.needsTrifold = !solve(lv, ANGLES, null, { noFlap: true });   // vol. 3 ch. 12: unsolvable without turning the second crease
   else if (lv.map[0].length > 2 * L.N) out.needsFlip = !solve(lv, ANGLES, null, { noFlip: true });   // unsolvable without turning the page
@@ -531,7 +535,8 @@ LEVELS.forEach((lv, i) => {
     ('needsFlip' in r ? `  needsFlip=${r.needsFlip}` : '') +
     ('needsTrifold' in r ? `  needsTrifold=${r.needsTrifold}` : '') +
     ('needsIce' in r ? `  needsIce=${r.needsIce} needsShelter=${r.needsShelter}` : '') +
-    ('needsSlide' in r ? `  needsSlide=${r.needsSlide}` : ''));
+    ('needsSlide' in r ? `  needsSlide=${r.needsSlide}` : '') +
+    ('needsMirror' in r ? `  needsMirror=${r.needsMirror}` : ''));
   if (!full) { fail('UNSOLVABLE'); return; }
   console.log('   ' + full.steps.join(' → '));
   const d = lv.optional ? { score: 99, tier: 'final', structure: '-', insight: '-', par: full.cost, walk: full.walk, forks: '-', window: '-', combo: '-', trap: false, greedy: '-', misdirect: false, undo: '-', away: '-', dead: '-', deadEnds: '-', before: false, made: false } : analyse(lv);   // v2 analyse is exponential in par; 暗信 levels are gated by v3 only

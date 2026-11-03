@@ -123,6 +123,11 @@ nav button:hover, .presets button:hover { background: rgba(0, 0, 0, .05); color:
   background: radial-gradient(circle at 38% 32%, #e0d9cc, #b3aa9a 70%); border-radius: 50%; cursor: default;
   box-shadow: 0 2px 0 rgba(0, 0, 0, .08), 0 12px 18px -10px rgba(50, 35, 20, .6);
 }
+.cell[data-kind="mirror"] .tile {   /* vol. 4 ch. 15: a mirror is a stone with one bright diagonal (the SVG) — same card, a touch cooler */
+  background: linear-gradient(160deg, #d6d2c9, #b5b2a9); border-radius: 32%; cursor: default;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .08), 0 12px 18px -10px rgba(50, 35, 20, .6);
+}
+.cell[data-kind="mirror"] .tile svg { width: 100%; height: 100%; }
 .cell[data-kind="ice"] .tile { background: linear-gradient(135deg, #eef5f8, #d9e8ef); box-shadow: inset 0 0 0 1px rgba(111, 143, 166, .35); }   /* vol. 4 ch. 13: ice — a pale translucent square with a crack (SVG) */
 .cell[data-kind="ice"] .tile svg { width: 78%; height: 78%; opacity: .8; }
 .cell[data-kind="water"] .tile { background: transparent; box-shadow: none; cursor: default; }   /* water is a gap: no card, only the ripples */
@@ -377,6 +382,8 @@ body.hc .tile { border: 3px solid #000; box-shadow: none; }
 body.hc .cell[data-kind="stone"] .tile {
   background: repeating-linear-gradient(45deg, #000 0 4px, #fff 4px 9px); border-radius: 32%;
 }
+body.hc .cell[data-kind="mirror"] .tile { background: #000; border-radius: 32%; }   /* ch. 15: solid black with the white diagonal */
+body.hc .cell[data-kind="mirror"] .tile svg path { stroke: #fff; stroke-opacity: 1; }
 body.hc .cell[data-kind="door"] .tile { background: #000; }
 body.hc .cell[data-kind="door"] .tile svg * { fill: #fff; stroke: #fff; }
 body.hc .cell[data-kind="open"] .tile { outline: 4px dashed #000; outline-offset: -9px; }
