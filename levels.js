@@ -849,6 +849,16 @@ const LEVELS = [
       'xS.....G',
     ],
   },
+  // ---- vol. 4 ch. 15 「镜」 (docs/design-ch15.md): a shadow that lands on a mirror is bent down the mirror's column ----
+  {
+    id: 'mirror', tier: 'teach', chapter: 15, needs: ['needsShade', 'needsShelter', 'needsMirror'],   // 15-1 · teach · a shadow is one square wide; set a mirror in it and it runs down the river. Step onto the ice (1,1) and lean to 50°: the stone (7,0)'s shadow slides along the top row (3 → 2 → 1) and lands on the mirror (1,0) — and does not stop there: it is bent down the column, over the ice under you (sheltered; the bare ice (0,1) beside you melts), over the gap (1,2) (floor while it lasts) to her (1,3). Walk down. Stop short (80°–60°: the shadow on paper, nothing bent) and the ice under your feet melts. Hand-drawn: par 1, len 5, dead 0, noise 2 (the two ice squares: the melt is the lesson's contrast, not its lock)
+    map: [
+      'Sm..---x',
+      '~~------',
+      '--------',
+      '-G------',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

@@ -138,6 +138,13 @@ const SLIPS = [
       { angle: 0 },
       { walk: [1, 1] }, { win: true },            // the road joins: down to the letter
     ] },
+  { id: 'mirror', level: '15-1', tile: 'm',                   // vol. 4 ch. 15 「镜」: a shadow that lands on the mirror is bent down its column
+    map: ['.m..---x', 'S-G-----'],
+    beats: [
+      { angle: 110, shadowAt: [3, 0] },           // physical 70°: the stone (7,0)'s shadow on the paper (3,0) — one square, nothing below it
+      { angle: 130, shadowAt: [1, 1] },           // physical 50°: it lands on the mirror (1,0) and runs down the column: the gap (1,1) is floor
+      { walk: [2, 1] }, { win: true },            // across the bent shadow to her
+    ] },
   { id: 'trifold', level: '12-1', tile: null, trifold: true,   // vol. 3 ch. 12 「三折」 (docs/design-ch12.md §5): a posture slip — the second crease
     map: ['S---.--.-G--', '............'],
     beats: [

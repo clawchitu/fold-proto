@@ -432,5 +432,9 @@ console.log('trap tests passed');
   assert.strictEqual(n1, null, 'standing on a gap when the lean begins: nothing carries her');
   const n2 = C.move(B, { c: 1, r: 1, a: 130, face: 0, g: 0 }, 140); assert.deepStrictEqual([n2.c, n2.r], [1, 1], 'on the bent shadow, the lean deepens, the mirror is still hit: she stays');
   const n3 = C.move(B, { c: 1, r: 1, a: 130, face: 0, g: 0 }, 100); assert.strictEqual(n3, null, 'the lean that frees the mirror drops her');
+  // needsMirror: with the mirror read as a plain stone the teach board has no route
+  const r15 = C.report({ map: ['Sm..---x', '~~------', '--------', '-G------'] }, false);
+  assert.strictEqual(r15.needsMirror, true); assert.strictEqual(r15.solvable, true);
+  assert.strictEqual(C.report({ map: ['S......x', '.-------', '-G------'] }, false).needsMirror, undefined, 'no mirror on the board: no flag');
 }
 console.log('mirror tests passed');

@@ -78,6 +78,9 @@ what en already allows. One term per concept — never two words for one thing.
 | 破冰 | break through (the ice) | 氷を破る | 얼음을 깨다 | the slide ends against a block |
 | 刹车 · 你是刹车 | brake · you are the brake | ブレーキ | 브레이크 | ch. 14 image (14-3) |
 | 铺 · 石头铺到那格 | pave · the stone paves the square | 敷く | 깔다 | ch. 14 image (14-4): the sunk stone is paper the press cannot crush |
+| 镜 | mirror | 鏡 | 거울 | ch. 15: tile `m`, a stone with a bright slanted face |
+| 折影 · 影子折下去 | bent shadow · the shadow is bent down the column | 折れた影 · 影が折れる | 꺾인 그림자 · 그림자가 꺾이다 | ch. 15: the shadow that lands on a mirror runs down its column |
+| 荫 · 整条河都在荫里 | shade · the whole river in the shade | 陰 · 川ぜんぶが陰 | 그늘 · 강 전체가 그늘 | ch. 15 image (the letter) |
 
 ## Verbs and states
 
@@ -131,6 +134,7 @@ what en already allows. One term per concept — never two words for one thing.
 | 12 | 三折 | Trifold | 十二 · 三つ折り | 12장 · 세 겹 |
 | 13 | 冰 | Ice | 十三 · 氷 | 13장 · 얼음 |
 | 14 | 滑 | Slide | 十四 · 滑る | 14장 · 미끄러짐 |
+| 15 | 镜 | Mirror | 十五 · 鏡 | 15장 · 거울 |
 
 ## Native notes (letterfold/tools/make-strings.js, not edited here)
 
