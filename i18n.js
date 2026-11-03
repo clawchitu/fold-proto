@@ -115,6 +115,11 @@
       'slip.fro.title': '来回', 'slip.fro.body': '斜起，再放平：书经过立起两次，没合上。每颗松石滚了两格，可是没有压——胶没粘，墨没印，鹤没飞。合上再打开也是两次过立，中间却多了一次压。', 'slip.fro.pic': '图：斜起，石头滚一格；放平，它掉进缺口；对面的胶什么也没粘到。',
       'chHead.12': '十二 · 三折', 'ch.12.line': '信太长了，折两次才够小。', 'paper.ch12': '硬卡纸，右页外沿接了第三页。它有自己的折痕。',
       'letter.12.title': '右岸来信', 'letter.12.body': '信太长了，我折了两次，又摊开一次。\n石头滚过去，鹤飞过来，书立起又放下——\n最后那一合，碰到你的是我这一页。\n书立够了。放平吧。', 'letter.12.sign': '——右岸', 'letter.12.end': '卷三《倾》完。\n卷四，冰。',
+      // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md) ----
+      'vol.4': '卷四', 'chHead.13': '十三 · 冰', 'ch.13.line': '河结冰了。灯一亮，没有影子的地方就化。', 'paper.ch13': '皮纸，透光。河面结了一层冰。',
+      'kind.~': '冰', 'noun.~': '冰', 'kind.u': '水', 'noun.u': '水', melted: '脚下的冰化了，纸人落进了水里，回到起点', 'melted.n': '停住了：{n} 格冰化成了水', froze: '摊平了，河又冻上',
+      'letter.13.title': '左岸来信', 'letter.13.body': '河结冰了，一眼全是路。\n可你一举灯，没有影子的地方就化——\n躲到石头底下去。\n它挡了你一卷，现在它是伞。', 'letter.13.sign': '——左岸', 'letter.13.end': '卷四《冰》第一章完。\n下一章，石头停不下来。',
+      'slip.ice.title': '冰', 'slip.ice.body': '结了冰的河，摊平时是纸，能走。书停在灯窗里，受光那页上没有影子罩着的冰就化成水——站在上面就落水。摊平，水又冻回去。合上时石头正对的冰会被压碎，碎了就不再冻。', 'slip.ice.pic': '图：摊平走上冰；斜起停住，影子外的冰化了；放平又冻上。',
       'slip.trifold.title': '三折', 'slip.trifold.body': '第三页接在右页外沿，有自己的折痕。一次只动一道折痕：书摊平才能折第三页。直接合书，第三页甩到桌上；先把它折到右页上再合，左页碰到的就是第三页——第三页的第 c 列落在你的第 c 列上：折两次，回到原来那列。第三页上的洞里露出右页。', 'slip.trifold.pic': '图：第三页折上来，再合书；她在第三页第二列，就在你那一列的叠上。',
       'letter.6.title': '右岸来信', 'letter.6.body': '你翻过来了。\n我在这一页等了很久，久到字都写到了背面。\n不要紧——合上的时候，\n哪一面对着你，由你定。', 'letter.6.sign': '——右岸', 'letter.6.end': '卷二《翻页》第二章完。\n背面还有字。',
     },
@@ -221,6 +226,11 @@
       'slip.fro.title': 'To and Fro', 'slip.fro.body': 'Lean, then lay it flat: the page passed upright twice and the book never closed. Every loose stone rolled two squares — but nothing was pressed: no glue took, no ink printed, no crane flew. Close and open again is the same two passes with a press in between.', 'slip.fro.pic': 'Picture: lean, the stone rolls one; flatten, it drops into the gap; the glue across from it took nothing.',
       'chHead.12': '12 · Trifold', 'ch.12.line': 'The letter was too long; folded twice it is small enough.', 'paper.ch12': 'Card, with a third page on the right page\'s outer edge. It has a crease of its own.',
       'letter.12.title': 'A Letter from the Right Bank', 'letter.12.body': 'The letter was too long; I folded it twice, and opened it once.\nStones rolled over, cranes flew across, the book stood up and lay down again —\nand at the last close, the page that met you was mine.\nThe book has stood long enough. Lay it flat.', 'letter.12.sign': '— the Right Bank', 'letter.12.end': 'End of Book Three.\nBook Four: ice.',
+      // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md) ----
+      'vol.4': 'Book Four', 'chHead.13': '13 · Ice', 'ch.13.line': 'The river froze. Lift the lamp, and whatever has no shadow melts.', 'paper.ch13': 'Vellum; the light comes through. A skin of ice on the river.',
+      'kind.~': 'ice', 'noun.~': 'ice', 'kind.u': 'water', 'noun.u': 'water', melted: 'The ice under your feet melted; the paper figure fell into the river. Back to the start.', 'melted.n': 'At rest: {n} squares of ice melted', froze: 'Laid flat: the river froze again',
+      'letter.13.title': 'A Letter from the Left Bank', 'letter.13.body': 'The river froze: one look, and it is all road.\nBut raise the lamp and whatever has no shadow melts —\nget under the stone.\nIt stood in your way for a whole book. Now it is your umbrella.', 'letter.13.sign': '— the Left Bank', 'letter.13.end': 'End of Book Four, chapter one.\nNext, the stone will not stop.',
+      'slip.ice.title': 'Ice', 'slip.ice.body': 'The frozen river is paper while the book lies flat: you can walk it. When the hinge comes to rest in the lamp window, every ice square on the lit page that no shadow covers melts into water — stand on it and you fall. Lay the book flat and the water freezes back. Ice that a stone comes down on when the book closes is crushed, and never freezes again.', 'slip.ice.pic': 'Picture: walk out on the ice; lean and stop — the ice outside the shadow melts; lay it flat and it freezes.',
       'slip.trifold.title': 'Trifold', 'slip.trifold.body': 'The third page hangs off the right page\'s outer edge on a crease of its own. One crease moves at a time: the third page only while the book lies flat. Close the book as it is and the third page swings out onto the table; fold it onto the right page first and the left page meets the THIRD page — its column c lands on your column c: folded twice, back in your own column. Through the third page\'s holes you see the right page.', 'slip.trifold.pic': 'Picture: the third page folded over, then the book closed; she is in the third page\'s second column, right on your column\'s stack.',
       'letter.6.title': 'A Letter from the Right Bank', 'letter.6.body': 'You turned the page.\nI waited on this one so long the writing ran onto the back.\nNever mind — when the book is shut,\nwhich face is towards you is yours to choose.', 'letter.6.sign': '— the Right Bank', 'letter.6.end': 'End of Book Two, chapter two.\nThere is more on the back.',
     },
@@ -336,6 +346,11 @@
       // chapter 12 「三つ折り」
       'chHead.12': '十二 · 三つ折り', 'ch.12.line': '手紙が長すぎた。二度折れば、小さくなる。', 'paper.ch12': '厚紙。右ページの外側に三枚目がつづく。自分の折り目を持っている。',
       'letter.12.title': '右岸からの手紙', 'letter.12.body': '手紙が長すぎて、二度折った。そして一度、ひらいた。\n石は転がり、鶴は飛び、本は立って、また寝た——\n最後に閉じたとき、きみに触れたのはわたしのページ。\n本はもう十分に立った。寝かせて。', 'letter.12.sign': '——右岸より', 'letter.12.end': '第三巻『傾く』、完。\n第四巻は、氷。',
+      // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md) ----
+      'vol.4': '第四巻', 'chHead.13': '十三 · 氷', 'ch.13.line': '川が凍った。灯りを上げると、影のないところから溶ける。', 'paper.ch13': '薄い皮紙。光が透ける。川に氷が張っている。',
+      'kind.~': '氷', 'noun.~': '氷', 'kind.u': '水', 'noun.u': '水', melted: '足もとの氷が溶けて、紙の人形は川に落ちた。最初から', 'melted.n': '止まった：氷が{n}マス、水になった', froze: '寝かせた。川がまた凍った',
+      'letter.13.title': '左岸からの手紙', 'letter.13.body': '川が凍った。ひと目で、ぜんぶ道。\nでもきみが灯りを上げると、影のないところは溶ける——\n石の下に隠れて。\n一巻のあいだ、きみをふさいだ石。いまは傘。', 'letter.13.sign': '——左岸より', 'letter.13.end': '第四巻『氷』第一章、完。\n次の章、石は止まらない。',
+      'slip.ice.title': '氷', 'slip.ice.body': '凍った川。本が平らなあいだは紙で、歩ける。灯りの窓で本が止まると、光の当たるページの、影に覆われていない氷は水になる——上に立っていれば落ちる。寝かせれば、水はまた凍る。閉じたとき石の向かいにある氷は砕けて、二度と凍らない。', 'slip.ice.pic': '図：平らなまま氷の上へ。傾けて止めると、影の外の氷が溶ける。寝かせると、また凍る。',
       'slip.trifold.title': '三つ折り', 'slip.trifold.body': '三枚目は右ページの外側に、自分の折り目でつながっている。折り目は一度にひとつ：三枚目を折れるのは本が平らなときだけ。そのまま本を閉じると、三枚目は机へ振り出される。先に右ページへ折ってから閉じれば、左ページが出会うのは三枚目——三枚目のc列はあなたのc列に重なる。二度折れば、元の列。三枚目の穴からは右ページが見える。', 'slip.trifold.pic': '図：三枚目を折ってから、本を閉じる。彼女は三枚目の2列目、あなたの列の重なりの上。',
       'letter.6.title': '右岸からの手紙', 'letter.6.body': 'めくってくれたんだね。\nこのページで長く待ちすぎて、字が裏まで続いてしまった。\nかまわない——閉じたとき、\nどちらの面がきみに向くかは、きみが決める。', 'letter.6.sign': '——右岸より', 'letter.6.end': '第二巻『ページをめくる』第二章、完。\n裏にも、まだ字がある。',
     },
@@ -451,6 +466,11 @@
       // chapter 12 「세 겹」
       'chHead.12': '12장 · 세 겹', 'ch.12.line': '편지가 너무 길다. 두 번 접어야 작아진다.', 'paper.ch12': '두꺼운 종이. 오른쪽 페이지 바깥에 셋째 페이지가 이어진다. 제 접는 선을 가졌다.',
       'letter.12.title': '오른쪽 강가에서 온 편지', 'letter.12.body': '편지가 너무 길어서, 두 번 접었어. 그리고 한 번, 펼쳤어.\n돌은 굴러오고, 학은 날아가고, 책은 섰다가 다시 누웠어—\n마지막으로 닫혔을 때, 너에게 닿은 건 내 페이지였어.\n책은 충분히 섰어. 눕혀 줘.', 'letter.12.sign': '— 오른쪽 강가에서', 'letter.12.end': '제3권 《기울기》 끝.\n제4권, 얼음.',
+      // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md) ----
+      'vol.4': '제4권', 'chHead.13': '13장 · 얼음', 'ch.13.line': '강이 얼었다. 등불을 들면, 그림자 없는 곳부터 녹는다.', 'paper.ch13': '얇은 가죽 종이. 빛이 비친다. 강에 얼음이 얼었다.',
+      'kind.~': '얼음', 'noun.~': '얼음', 'kind.u': '물', 'noun.u': '물', melted: '발밑의 얼음이 녹아, 종이 인형이 강에 빠졌어요. 처음부터', 'melted.n': '멈췄어요: 얼음 {n}칸이 물이 됐어요', froze: '눕혔어요. 강이 다시 얼었어요',
+      'letter.13.title': '왼쪽 강가에서 온 편지', 'letter.13.body': '강이 얼었어. 한눈에, 전부 길이야.\n그런데 네가 등불을 들면, 그림자 없는 곳은 녹아—\n돌 밑으로 숨어.\n한 권 내내 너를 막던 돌이, 이제는 우산이야.', 'letter.13.sign': '— 왼쪽 강가에서', 'letter.13.end': '제4권 《얼음》 1장 끝.\n다음 장, 돌이 멈추지 않아.',
+      'slip.ice.title': '얼음', 'slip.ice.body': '얼어붙은 강. 책이 평평할 때는 종이라서 걸을 수 있어요. 등불 창에서 책이 멈추면, 빛을 받는 페이지에서 그림자에 덮이지 않은 얼음은 물이 돼요—그 위에 서 있으면 빠져요. 눕히면 물은 다시 얼어요. 닫힐 때 돌과 마주 보는 얼음은 부서지고, 다시는 얼지 않아요.', 'slip.ice.pic': '그림: 평평한 채로 얼음 위로. 기울여 멈추면, 그림자 밖의 얼음이 녹아요. 눕히면 다시 얼어요.',
       'slip.trifold.title': '세 겹 접기', 'slip.trifold.body': '셋째 페이지는 오른쪽 페이지 바깥에 제 접는 선으로 이어져 있어요. 접는 선은 한 번에 하나만: 셋째 페이지는 책이 평평할 때만 접을 수 있어요. 그대로 책을 닫으면 셋째 페이지는 책상으로 넘어가요. 먼저 오른쪽 페이지 위로 접고 닫으면, 왼쪽 페이지가 만나는 건 셋째 페이지—셋째 페이지의 c열이 내 c열 위에 겹쳐요. 두 번 접으면 제자리 열. 셋째 페이지의 구멍으로는 오른쪽 페이지가 보여요.', 'slip.trifold.pic': '그림: 셋째 페이지를 접고, 책을 닫아요. 그녀는 셋째 페이지 2열, 내 열의 겹 위에.',
       'letter.6.title': '오른쪽 강가에서 온 편지', 'letter.6.body': '네가 넘겼구나.\n이 페이지에서 너무 오래 기다려서, 글이 뒷면까지 이어졌어.\n괜찮아—책이 닫혔을 때\n어느 면이 너를 향할지는 네가 정하는 거니까.', 'letter.6.sign': '— 오른쪽 강가에서', 'letter.6.end': '제2권 《책장 넘기기》 2장 끝.\n뒷면에 글이 더 있어.',
     },

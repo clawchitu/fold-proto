@@ -112,6 +112,9 @@
     // glue (vol. 2): a wet drop with a highlight; the amber smear itself is the tile background (style.css)
     h: '<svg viewBox="0 0 40 40"><path d="M6 25l10-4 4-13 4 13 10 4-12 2-2 7-2-7z" fill="none" stroke="#4a433b" stroke-width="2" stroke-linejoin="round"/><path d="M16 21l4 2 4-2" fill="none" stroke="#4a433b" stroke-width="1.4" stroke-linecap="round"/></svg>',   // vol. 3 ch. 10: the paper crane (an outline + one fold line; design-vol3.md §1.2)
     g: '<svg viewBox="0 0 40 40"><path d="M20 9c4 6 8 10 8 15a8 8 0 0 1-16 0c0-5 4-9 8-15z" fill="none" stroke="#8a5a14" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 24a4 4 0 0 0 3 4" fill="none" stroke="#8a5a14" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    // vol. 4 ch. 13 「冰」 (docs/design-ch13.md, design-vol4.md §3): ice = a pale translucent square with one slanting crack; water = three ripples in the gap
+    '~': '<svg viewBox="0 0 40 40"><path d="M9 31L31 9M20 20l4 7M20 20l-7-3" fill="none" stroke="#6f8fa6" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    u: '<svg viewBox="0 0 40 40"><path d="M7 15q4-4 8 0t8 0 8 0M7 22q4-4 8 0t8 0 8 0M7 29q4-4 8 0t8 0 8 0" fill="none" stroke="#6f8fa6" stroke-width="1.8" stroke-linecap="round"/></svg>',
   };
 
   function build() {
@@ -188,7 +191,7 @@
     paintTiles(); buildTabs(); applyAngle(); placeChar(true);
     bus.emit('view', { face: state.face });
   }
-  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane' };
+  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water' };   // vol. 4: ice (floor while frozen), water (a gap)
   function paintEl(el, t) {
     const kind = KIND[t];
     if (el.dataset.kind === kind) return;
@@ -204,7 +207,7 @@
     }
     cells.forEach((row, r) => row.forEach((el, c) => {
       const t = F.at(state, c, r);
-      const kind = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane' }[t];
+      const kind = KIND[t];
       if (el.dataset.kind === kind) return;
       el.dataset.kind = kind;
       el.innerHTML = kind === 'empty' ? '' : `<div class="tile">${SVG[t === 'S' ? '' : t === 'I' ? 'i' : t === 'A' ? 'o' : t === 'r' ? 'x' : t] || ''}</div>`;
@@ -330,13 +333,13 @@
     }
   }
 
-  function fall() {
+  function fall(melted = false) {
     stopWalk(); rideSrc = null;
     sound.fall();
     charEl.classList.remove('fall'); void charEl.offsetWidth; charEl.classList.add('fall');
     // say why: the glue pulled the stone onto you, a stone came down on you, or the shadow you stood on slid away
     // ch. 12: 'off' — the book closed with the third page lying open; it swung out past the left page, with you on it
-    const cause = F.crushCause(state, state.char, angle), text = t(cause === 'off' ? 'fellOff' : cause === 'glue' ? 'crushedGlue' : cause ? 'crushed' : 'fell');
+    const cause = melted ? 'melt' : F.crushCause(state, state.char, angle), text = t(cause === 'melt' ? 'melted' : cause === 'off' ? 'fellOff' : cause === 'glue' ? 'crushedGlue' : cause ? 'crushed' : 'fell');
     toast(text);
     bus.emit('crush', { cause: cause || 'fell', text });
     setTimeout(() => {
@@ -371,6 +374,22 @@
     if (next === 'fold' && !demo) document.body.classList.remove('coach-fold');
     applyAngle();
   }
+
+  // Ice (vol. 4 ch. 13 「冰」, docs/design-ch13.md): the hinge came to REST (the finger let go and the magnet settled, a button
+  // landed, the slider was released) — the same beat on every device; the hinge of a folding phone is not an input (design-duo.md).
+  // Leaning, the lit page's unshadowed ice melts (under your feet: you fall); laid flat, the water freezes back. Moving melts nothing.
+  function rest() {
+    if (!state || won || demo || (tri() && state.face === 2)) return;
+    if (F.lit(angle)) {
+      const melted = F.melt(state, angle);
+      if (melted.length) { paintTiles(); sound.slide(); melted.forEach(({ c, r }) => flash(cells[r][c])); toast(t('melted.n', { n: melted.length })); bus.emit('melt', melted); }
+      if (F.meltCause(state, state.char)) fall(true);
+    } else if (angle === 0) {
+      const froze = F.freeze(state);
+      if (froze.length) { paintTiles(); sound.tick(); toast(t('froze')); bus.emit('freeze', froze); }
+    }
+  }
+  bus.on('settle', rest);
 
   // Loose stones (vol. 3 ch. 9): the page passed upright. Roll them, repaint, say what moved.
   function rollStones() {
@@ -681,7 +700,8 @@
   const CHAPTERS = [{ at: 0, vol: 1, ch: 1 }, { at: 5, ch: 2 }, { at: 13, ch: 3 }, { at: 19, ch: 4 }, { at: 25, vol: 2, ch: 5 },
     { at: LEVELS.findIndex((l) => l.chapter === 6), ch: 6 }, { at: LEVELS.findIndex((l) => l.chapter === 7), ch: 7 }, { at: LEVELS.findIndex((l) => l.chapter === 8), ch: 8 },
     { at: LEVELS.findIndex((l) => l.chapter === 9), vol: 3, ch: 9 }, { at: LEVELS.findIndex((l) => l.chapter === 10), ch: 10 }, { at: LEVELS.findIndex((l) => l.chapter === 11), ch: 11 },
-    { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 }];
+    { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 },
+    { at: LEVELS.findIndex((l) => l.chapter === 13), vol: 4, ch: 13 }];
   function openLevels() {
     ui.levelGrid.innerHTML = '';
     const head = (cls, text) => { const h = document.createElement('h3'); h.className = cls; h.textContent = text; ui.levelGrid.appendChild(h); };

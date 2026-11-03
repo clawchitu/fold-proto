@@ -86,11 +86,31 @@ function leans(w, title) {
   return rows;
 }
 
+// vol. 4 ch. 13 「冰」 (docs/design-ch13.md): the REST in the lamp window melts every ice square on the lit page that no shadow
+// covers. One map per lean angle, as if you leaned there from the drawn board and stopped: ~ ice that stays (under a shadow),
+// u water (a gap; a shadow over it ░ carries you like any gap), ▒ shadow over paper.
+function restPage(w, c0) {
+  const rows = [];
+  const cells = (a) => { const s2 = { ...w, grid: w.grid.map((r) => r.slice()) }; L.melt(s2, 180 - a); const sh = L.shadows(s2, 180 - a); const out = []; for (let r = 0; r < w.h; r++) { let line = ''; for (let c = c0; c < c0 + L.N; c++) { const t = L.at(s2, c, r), k = c + ',' + r; line += (t === 'x' || t === 'r' ? t : t === 'A' ? (sh.has(k) ? 'o' : 'A') : sh.has(k) ? (L.isFloor(t) ? (t === '~' ? '~' : '▒') : '░') : tile(t)) + ' '; } out.push(line); } return out; };
+  const cols = LEANS.map((a) => ({ a, rows: cells(a) }));
+  rows.push('         ' + cols.map(({ a }) => `${String(a).padStart(3)}°     `).join(''));
+  rows.push('         ' + cols.map(() => [1, 2, 3, 4].map((k) => k + c0).join(' ') + '   ').join(''));
+  for (let r = 0; r < w.h; r++) rows.push(`row ${r + 1}    ` + cols.map(({ rows: rr }) => rr[r] + '  ').join(''));
+  return rows;
+}
+function rests(w, title) {
+  const lamp = L.lampOf(w), rows = [title];
+  if (lamp.includes('R')) rows.push('-- the LEFT page after a rest at each angle (lamp on the right bank: the left page is the lit one) --', ...restPage(w, 0));
+  if (lamp.includes('L')) rows.push('-- the LIFTED page after a rest at each angle (lamp on the left bank: the lifted page is the lit one) --', ...restPage(w, L.N));
+  rows.push('(~ = ice that STAYS at that rest: a shadow covers it, you can stand there and even move the hinge on — it is paper under you until the next rest without its shadow; u = water: a gap until the book lies flat or closes; ░ = a shadow over water: walkable, and it carries you when the hinge moves, like any shadow over a gap. What this sheet cannot show: the water from your LAST rest is still water at your next rest (only lying flat freezes it), and ice under your feet when you stop at the wrong angle is a fall)');
+  return rows;
+}
+
 function pressEvents(w) {
   const s = { ...w, grid: w.grid.map((r) => r.slice()) };
   const at = (p) => `col ${mcol(w, p.c, p.r) + 1},row ${p.r + 1}`;   // ch. 12: map columns, read on the board before the press
   const ev = L.stamp(s);
-  return ev.map((e) => e.type === 'bleed' ? `the wet ink bleeds one ring: ${e.cells.map(at).join(', ')} become wet ink (walkable; glue under it is spoiled)` : e.type === 'door' ? `the key at ${at(e.cells[0])} opens the door at ${at(e.cells[1])} (both squares become paper / open door)`
+  return ev.map((e) => e.type === 'crack' ? `the stones come down on the ice: ${e.cells.map(at).join(', ')} CRUSHED — gaps for good (they never freeze again)` : e.type === 'freeze' ? `closed, the water freezes back (${e.cells.length} squares)` : e.type === 'bleed' ? `the wet ink bleeds one ring: ${e.cells.map(at).join(', ')} become wet ink (walkable; glue under it is spoiled)` : e.type === 'door' ? `the key at ${at(e.cells[0])} opens the door at ${at(e.cells[1])} (both squares become paper / open door)`
     : e.type === 'ink' ? `the ${e.wet ? 'WET ' : ''}ink at ${at(e.cells[0])} prints onto the gap at ${at(e.cells[1])}: that gap becomes ${e.wet ? 'wet ink (walkable, and it will bleed at the next press)' : 'paper (ink)'}`
     : e.type === 'crane' ? (e.inked ? `the crane at ${at(e.cells[0])} faces wet ink: it is SOAKED — it stays where it is as wet ink and never flies again` : e.glued ? `the crane at ${at(e.cells[0])} flies onto the glue at ${at(e.cells[1])} and is STUCK: whoever stood on it is carried there, both squares are plain paper now` : `the crane at ${at(e.cells[0])} flies to ${at(e.cells[1])} on the other page (its old square is paper; whoever stood on it is carried there — same stack while closed, the other page when you open)`)
     : `the glue at ${at(e.cells[1])} pulls the stone from ${at(e.cells[0])} onto itself: the stone now stands on the glue square, and ${at(e.cells[0])} is paper`);
@@ -210,8 +230,9 @@ function sheet(lv) {
   out.push(`LEVEL ${levelNumber(i)} · ${lv.id} · 「${t.zh.name || ''}」 / ${t.en.name || ''} · tier ${lv.optional ? '暗信 (optional challenge)' : lv.tier}`);
   out.push(`line shown under the title: 「${t.zh.line || ''}」 / “${t.en.line || ''}”`);
   out.push(`board ${B.base.h} rows × 8 visible columns${three ? '. This letter has THREE pages: the third page is the back of the right leaf; it is not visible until you close the book and turn it over (view 5–6 below)' : ' (two pages)'}.`);
-  out.push('legend: @ you (start, paper)  . paper  - gap  x stone  r LOOSE stone (rolls one square towards the crease each time the lifted page passes upright)  h PAPER CRANE (floor; at every press it flies to its mirror square and carries whoever stands on it)  k key  D locked door  o open door  i ink  I WET ink (bleeds a ring at every press)  p pop-up tab (stands as a bridge across the crease at 60°–120°)  g glue  A angle gate (floor only while the page leans 26°–89°)  G the letter (goal)');
+  out.push('legend: @ you (start, paper)  . paper  - gap  x stone  r LOOSE stone (rolls one square towards the crease each time the lifted page passes upright)  h PAPER CRANE (floor; at every press it flies to its mirror square and carries whoever stands on it)  k key  D locked door  o open door  i ink  I WET ink (bleeds a ring at every press)  p pop-up tab (stands as a bridge across the crease at 60°–120°)  g glue  A angle gate (floor only while the page leans 26°–89°)  ~ ICE (paper while frozen; melts where no shadow covers it when the hinge comes to rest leaning)  G the letter (goal)');
   const lamp = L.lampOf(B.base);
+  const ice = lv.map.join('').includes('~');
   out.push(`LAMP: ${lamp === 'LR' ? 'TWO lamps, one on each bank — right-page stones shade the left page AND left-page stones shade the lifted page' : lamp === 'L' ? 'on the LEFT bank — the flat left page\'s stones throw their shadows up onto the lifted page (columns 5–8); no shadow falls on the left page' : 'on the right bank (as in every level so far)'}.`);
   out.push('');
   const w0 = worldOf(B, 0, 0);
@@ -235,6 +256,13 @@ function sheet(lv) {
     }
   } else {
     out.push(...leans(w0, '== VIEW 2 · leaning the right page (the page(s) the lamp shades). Reversible unless you are standing on a shadow or an open gate =='));
+    out.push('');
+  }
+  if (ice) {
+    const wr = worldOf(B, loose ? chain[Math.min(1, K)] : 0, 0);
+    out.push(`ICE: the river is frozen while the book lies flat — ice is paper, walk it. When the hinge comes to REST leaning (26°–89°, the lamp window; stopping, not passing through), every ice square on the LIT page that no shadow covers melts into water — a gap. Standing on it at that moment you fall (back to the start). Ice under a shadow stays ice. Lay the book flat again (or close it) and all the water freezes back. When the book closes, every ice square a stone (fixed or loose, as it lies after the roll) comes down on is CRUSHED: a gap for good.`);
+    out.push('');
+    out.push(...rests(wr, `== VIEW 5 · stopping at each lean angle from ${loose ? 'the board after one pass' : 'the drawn board'}: what is ice, what is water ==`));
     out.push('');
   }
   // closing: from flat the close is itself a pass (board after 1 pass is pressed); after a lean-and-back it is pass 3, …
@@ -326,6 +354,7 @@ RULES (everything you know)
 - PAPER CRANE (h, chapter 10 「鹤」): a square of paper folded into a crane — floor you can stand on. At EVERY press (a close, and a turn of the closed book) each crane flies to its MIRROR square on the facing page (col c → col 9−c, same row), and whoever stands on it flies with it: closed you are in the same stack, but when the book opens you are on the OTHER page. Its old square is paper. Landing on paper or on a gap it lands (a gap it sits in is floor as long as it stays — and paper once it leaves). Landing on WET INK it is soaked: it stays where it is as wet ink, never flies again, and bleeds like any wet ink from then on. Landing on GLUE it sticks: it carries you one last time and both squares are plain paper (the glue is used up). Landing on anything else — a stone, a loose stone, a door, a gate, a key, dry ink, her square, the start, another crane — it does NOT fly and stays. ORDER within one press: the roll of the sweep (a loose stone can roll onto the landing first) → the bleed (wet ink can fill the landing first) → keys / ink / glue → the cranes. Next press it flies back (its old square is paper, so the landing is free): the crane goes back and forth, whether you want it to or not. A crane under a stone's mirror is paper, not a stone's back: standing on it on the left page when the book closes, the stone comes down on you.
 - THREE-PAGE letters only: the third page is the back of the right leaf. With the book CLOSED and you standing on the LEFT page you may TURN the book over: the third page now faces the left page (columns 5–8 show the third page). Turning is a press too (keys/ink/glue between left and third page act; a third-page stone over your square crushes you — then the whole level restarts). Turn again to come back to the right page (another press). The letter may lie on the third page.
 - TRIFOLD letters only (chapter 12 「三折」): 12 columns — left page 1–4 | right page 5–8 | third page 9–12 — and TWO creases: the book's (4|5) and the third page's own (8|9). ONE crease moves at a time: the third page only while the book lies flat (180°); the book only while the third page lies flat or is folded all the way down. You can never cross the second crease on foot. (a) Book moving, third page FLAT: right + third page lift together as one stiff leaf (their loose stones roll towards the book's crease, across the flat second crease; their stones shade the left page); closed, the third page sticks out past the left page onto the table — standing on it then = off the book, back to the start. (b) Third page moving, book flat: an ordinary book of its own — right page flat, third page lifted; its loose stones roll towards cols 8|9, its stones shade the right page, and folding it down is a PRESS (right against third: glue, ink, keys, cranes; third col n meets right col 17 − n). You are frozen on the left page meanwhile. If you stand on the third page right over a right-page stone, the fold is refused (no death). After the fold you stand on the TOP layer of where you stood. (c) Book moving, third page FOLDED: the right leaf has two layers — each square is the third page's (col 17 − c) unless that is a HOLE, then the right page shows through; a stone in either layer is a stone. Its loose stones roll towards the book's crease — on the third page that is away from its own crease. Closed, left col q meets third col q + 8 (two mirrors = the same column) or, through a hole, right col 8 − q.
+- ICE (~, chapter 13 「冰」, Book Four): the river is frozen. While the book lies flat or is closed, ice is paper: walk it. When the hinge comes to REST in the lamp window (physical 26°–89°; the moment you stop, not the sweep through), every ice square on the LIT page that no shadow covers melts into WATER (u) — a gap in every rule: a shadow over it carries you like a shadow over any gap. Which page is lit: with the lamp on the right bank the flat LEFT page; with the lamp on the left bank the LIFTED page; two lamps, both. If you are standing on ice that melts, you fall (back to the start). Ice under a shadow at that rest STAYS ice — you can stand on it, and even move the hinge on while standing on it (ice is paper under you until a rest without its shadow). Water stays water from rest to rest; laying the book FLAT (or closing it) freezes all of it back. THE PRESS: every ice (or water) square that a stone — fixed, or loose as it lies after the roll of the same sweep — comes down on is CRUSHED: a gap for good, it never freezes again.
 - Undo exists in the game, but THIS test is one shot.
 
 ACTIONS (write the route in this grammar, one per line; coordinates are col,row as printed, 1-based; angles are physical):
