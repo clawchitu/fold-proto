@@ -816,6 +816,21 @@ const LEVELS = [
       '.S------',
     ],
   },
+  {
+    id: 'slide', tier: 'teach', chapter: 14, needs: ['needsFold', 'needsRoll', 'needsIce', 'needsSlide'],   // 14-1 · teach · on ice the loose stone does not stop. Close: on the pass the stone (7,0) rolls onto the ice (6,0) and slides on across (5,0) into the gap (4,0), which is paper now; the stacks 0 → 3 and one down lead to her (4,1). The chapter-9 reader has it stop at (6,0): stack 1 is then blocked by the stone and he needs three more passes (lean, flat, lean) to roll it home — the one-square model is dearer, not dead (needsSlide). Hand-drawn: par 1, len 5, wrong 2, dead 0, noise 0; the stone's shadow over the left gaps (2,0) / (3,0) is a ride to nowhere
+    map: [
+      'S.---~~r',
+      '----G---',
+    ],
+  },
+  {
+    id: 'aim', tier: 'mid', chapter: 14, lamp: 'L', needs: ['needsFold', 'needsRoll', 'needsIce', 'needsSlide', 'needsFro'],   // 14-2 · mid · rest first, pass second: the water is the brake, and it must be there BEFORE the pass. Walk to (1,2). Lean to 55° (pass 1: the stone (7,2) rolls onto the paper (6,2) and stays; the rest melts the unshaded ice (5,2) — the left lamp lights the lifted page). Lay flat (pass 2: the stone rolls into that water and sinks: (5,2) is paper for good; then the river freezes). Close: stack 1 → stack 2 switches you to the right page onto (5,2); open to 80° — paper under you, the gate (5,1) stands — through it to (5,0), (6,0) is her. The chapter-9 order (close first, open flat) passes with no water on the board: the stone slides over the ice and drops into the gap (4,2), (5,2) stays ice and melts under you at the rest the gate needs — DEAD (the stone is gone). Closing from the lean (no pass) puts the stone (6,2) over your square (1,2): crushed. Par 4 = lean, flat, close, lean (PAR_MAX_CH[14].mid = 4, the chapter's beat). Hand-drawn from the design-vol4 §1.2 sketch; the gate replaces 'aim by angle' (see design-ch14.md §3.2): len 11, wrong 4, dead 40%, noise 2 (the gate and the ice itself)
+    map: [
+      'Sx---.G-',
+      '.----A--',
+      '..---~.r',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

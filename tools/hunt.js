@@ -349,6 +349,7 @@ function hoversOf(st) { const out = []; for (let i = 1; i < st.length; i++) { if
     for (let j = i + 1; j < st.length; j++) { if (st[j].face !== st[i].face || !L.standing(st[j].a)) break; if (G_posture(st[j].a) === 'fold') { out.push([i, j]); break; } } } return out; }
 const G_posture = C.posture;
 const t = T[name]; if (!t) throw new Error('name');
+if (process.env.SEEDMAP) t.seed = process.env.SEEDMAP.split('|');   // ch. 14: redraw a predicate's seed from the shell without editing the table
 const opts = { ...t, iters: 1e9, restarts: 1, seed: seedN, nodead: false, noride: false, leftx: false, maxvoid: 0.62, maxlen: t.maxlen || 0, matched: false, goalT: false, minflips: 0, configs: 0, switches: 0, mincloses: 0, fros: t.fros || 0, shelters: t.shelters || 0, slides: t.slides || 0, sinks: t.sinks || 0, brakes: t.brakes || 0 };
 const mk = (map) => ({ map, ...(t.lamp ? { lamp: t.lamp } : {}), ...(t.trifold ? { trifold: true } : {}) });   // ch. 12: trifold boards
 function detail(level) { const B = G.prep(level); const g = G.explore(B); const bp = G.bestPath(g); if (!bp) return null; return { B, g, states: bp.path.map((k) => g.nodes.get(k)) }; }

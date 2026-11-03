@@ -73,6 +73,10 @@ what en already allows. One term per concept — never two words for one thing.
 | 伞 · 影子是伞 | umbrella · the shadow is an umbrella | 傘 · 影は傘 | 우산 · 그림자는 우산 | ch. 13 image |
 | 停住 · 停在 … 上 | stop · come to rest at … | 止まる · …で止める | 멈추다 · …에서 멈추다 | the rest beat (not the sweep) |
 | 皮纸 | vellum | 皮紙 | 가죽 종이 | vol. 4 paper |
+| 滑 | slide | 滑る | 미끄러지다 | ch. 14: a loose stone on ice |
+| 沉 · 沉下去 | sink | 沈む | 가라앉다 | the stone in water; the square is paper for good |
+| 破冰 | break through (the ice) | 氷を破る | 얼음을 깨다 | the slide ends against a block |
+| 刹车 · 你是刹车 | brake · you are the brake | ブレーキ | 브레이크 | ch. 14 image (14-3) |
 
 ## Verbs and states
 
@@ -125,6 +129,7 @@ what en already allows. One term per concept — never two words for one thing.
 | 11 | 来回 | To and Fro | 十一 · 往き来 | 11장 · 오가기 |
 | 12 | 三折 | Trifold | 十二 · 三つ折り | 12장 · 세 겹 |
 | 13 | 冰 | Ice | 十三 · 氷 | 13장 · 얼음 |
+| 14 | 滑 | Slide | 十四 · 滑る | 14장 · 미끄러짐 |
 
 ## Native notes (letterfold/tools/make-strings.js, not edited here)
 
