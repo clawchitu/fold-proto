@@ -24,7 +24,7 @@ const WET_CHAPTER = 7;   // final 2 → 3 (Chitu 10/25, difficulty-v3.md §6: th
 const CHAPTER_PAR_MAX = 24;
 const CHAPTER_START = [0, 5, 13, 19, 25];   // first level index of chapters 1–5 (levels.js comments); later levels may carry `chapter`
 const chapterOf = (lv, i) => lv.chapter || CHAPTER_START.filter((s) => s <= i).length;
-const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold'];
+const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter'];
 
 // One hinge move: the state after turning the hinge from s.a to a, or null if the figure falls or is crushed on the way.
 // The angle walks in 5° steps; a figure on a shadow rides it. Each time the lifted page passes upright (vol. 3: the
@@ -54,6 +54,9 @@ function sweep(B, s, a, opts = {}) {
     cur = to;
   }
   if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); }   // vol. 3 ch. 10: the crane you stand on carries you across
+  // vol. 4 ch. 13 「冰」: the hinge came to REST. In the lamp window the lit page's unshadowed ice melts — under your feet, you fall;
+  // laid flat, the water freezes back. (A close froze it in the press.)
+  if (B.ice) { if (L.lit(a)) { g = B.melt(g, s.face, a, !!opts.noShelter); if (L.at(worldOf(B, { ...s, g, face: s.face }), cur.c, cur.r) === 'u') return null; } else if (a === 0) g = B.freeze(g); }
   return { c: cur.c, r: cur.r, a, face: s.face, g };
 }
 
@@ -104,7 +107,7 @@ function grids(level) {
   const press = (g, face) => {
     const k = g + ',' + face;
     if (memo.has(k)) return memo.get(k);
-    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp };
+    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw };
     const ev = L.stamp(s);
     flights.set(k, new Map(ev.filter((e) => e.type === 'crane' && e.to).map((e) => [e.cells[0].c + ',' + e.cells[0].r, e.to])));
     return store(k, s.grid);
@@ -113,6 +116,24 @@ function grids(level) {
   // makes does not depend on where the figure stands, so the flights are memoised beside the grid.
   const flights = new Map();
   const carry = (g, face, fig) => { press(g, face); const to = flights.get(g + ',' + face).get(fig.c + ',' + fig.r); return to ? { c: to.c, r: to.r } : fig; };
+  // vol. 4 ch. 13: the rest in the lamp window melts the lit page's unshadowed ice (logic.js melt); flat, the water freezes back.
+  // A frozen board identical to the drawn one is grid 0 again (the melt is reversible, and the state space must not double).
+  const ice = level.map.join('').includes('~'), key0 = base.grid.flat().join('');
+  const melt = (g, face, a, noShelter) => {
+    const k = 'm' + g + ',' + face + ',' + a + (noShelter ? 'n' : '');
+    if (memo.has(k)) return memo.get(k);
+    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw };
+    if (!L.melt(s, a, { noShelter }).length) { memo.set(k, g); return g; }
+    return store(k, s.grid);
+  };
+  const freeze = (g) => {
+    const k = 'f' + g;
+    if (memo.has(k)) return memo.get(k);
+    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face: 0, lamp: base.lamp, thaw: base.thaw };
+    if (!L.freeze(s).length) { memo.set(k, g); return g; }
+    if (s.grid.flat().join('') === key0) { memo.set(k, 0); return 0; }
+    return store(k, s.grid);
+  };
   // the lifted page passed upright (vol. 3 ch. 9): the loose stones on the facing page roll, unless the figure (fig) holds
   // one. Keyed on the figure's cell only when it stands on the facing page — on the left page it is in nobody's way.
   const roll = (g, face, fig) => {
@@ -124,12 +145,12 @@ function grids(level) {
     if (!ev.length) { memo.set(k, g); return g; }
     return store(k, s.grid);
   };
-  return { base, grids: table, press, roll, carry, pages: base.pages };
+  return { base, grids: table, press, roll, carry, melt, freeze, ice, pages: base.pages };
 }
 const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join();
 // a press on the way from p to s: the book closing, a turn of the book, or (trifold) the flap folding onto the right page
 const pressed = (p, s) => (p.face === s.face ? L.modeOf(s.a) === 'fold' && L.modeOf(p.a) !== 'fold' : s.face === 1 || p.face === 1 || (s.face === 3 && p.face !== 3));
-const worldOf = (B, s) => ({ grid: B.grids[s.g], h: B.base.h, w: B.base.w, pages: B.pages, face: s.face, char: { c: s.c, r: s.r }, start: B.base.start, lamp: B.base.lamp });
+const worldOf = (B, s) => ({ grid: B.grids[s.g], h: B.base.h, w: B.base.w, pages: B.pages, face: s.face, char: { c: s.c, r: s.r }, start: B.base.start, lamp: B.base.lamp, thaw: B.base.thaw });
 const startOf = (B) => ({ c: B.base.char.c, r: B.base.char.r, a: 0, face: 0, g: 0 });
 // the goal in visible columns, with the face it lives on (null = left page)
 function goalOf(base) {
@@ -198,6 +219,31 @@ function solve(level, angles = ANGLES, from = null, opts = {}) {
     }
   }
   return null;
+}
+
+// Does a route found under another player's model (its path of states) survive on the real board? Hinge moves are replayed
+// with move() / flipOf(), steps must still be neighbours, and the end must still win. vol. 4 ch. 13: the "ice is paper" route
+// steps onto water, or the rest it ends on melts the ice under its feet.
+function survives(level, path) {
+  if (!path) return false;
+  const B = grids(level);
+  let cur = startOf(B);
+  for (let i = 1; i < path.length; i++) {
+    const p = path[i - 1], n = path[i];
+    if (n.a !== p.a || n.face !== p.face) {
+      let next;
+      if (n.face !== p.face && n.a === p.a && (n.face === 1 || p.face === 1)) next = flipOf(B, cur);
+      else if (p.face === 2 || n.face === 2 || (n.face !== p.face)) next = flapOf(B, cur, n.face === 2 ? n.a : n.face === 3 ? 180 : 0);
+      else next = move(B, cur, n.a);
+      if (!next) return false;
+      cur = next;
+    } else {
+      const w = worldOf(B, cur);
+      if (!L.neighbours(w, w.char, L.modeOf(cur.a), L.shadows(w, cur.a)).some((x) => x.c === n.c && x.r === n.r)) return false;
+      cur = { ...cur, c: n.c, r: n.r };
+    }
+  }
+  return L.isWin(worldOf(B, cur), L.modeOf(cur.a));
 }
 
 // Posture label for a sampled angle: what the player feels they did, not the exact degree.
@@ -418,6 +464,12 @@ function report(lv, withDifficulty = true) {
     out.needsGlue = !without('g');                                   // unsolvable with the glue wiped off
     const st = L.create(lv); out.glueFires = L.stamp(st).some((e) => e.type === 'glue');   // a stone really changes page
   }
+  if (all.includes('~')) {   // vol. 4 ch. 13 「冰」
+    const ni = solve({ ...lv, map: lv.map.map((row) => row.split('~').join('.')) });   // the ice as paper that never melts (the player who has not read it)
+    out.needsIce = !ni || (full && ni.cost > full.cost) || !survives(lv, ni.path);   // dearer, or that player's route drowns on the real board
+    const ns = solve(lv, ANGLES, null, { noShelter: true });   // shadows do not protect the ice: unsolvable, or dearer = the solution hides under a shadow
+    out.needsShelter = !ns || (full && ns.cost > full.cost);
+  }
   if (lv.trifold) out.needsTrifold = !solve(lv, ANGLES, null, { noFlap: true });   // vol. 3 ch. 12: unsolvable without turning the second crease
   else if (lv.map[0].length > 2 * L.N) out.needsFlip = !solve(lv, ANGLES, null, { noFlip: true });   // unsolvable without turning the page
   out.stepped15 = !!solve(lv, STEPPED);
@@ -429,7 +481,7 @@ function report(lv, withDifficulty = true) {
   return out;
 }
 
-module.exports = { solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, ANGLES, STEPPED, SHADE, TIERS };
+module.exports = { solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
 if (require.main !== module) return;
 require('./test.js');   // logic.js unit tests (crush causes, block reasons); throws on failure
 const GEN = require('./gen.js');   // metric v3 (difficulty-postmortem.md §3): solution length, decoys, wrong turns. Loaded here to avoid a require cycle.
@@ -472,7 +524,8 @@ LEVELS.forEach((lv, i) => {
     ('needsFro' in r ? `  needsFro=${r.needsFro}` : '') +
     ('needsHover' in r ? `  needsHover=${r.needsHover}` : '') +
     ('needsFlip' in r ? `  needsFlip=${r.needsFlip}` : '') +
-    ('needsTrifold' in r ? `  needsTrifold=${r.needsTrifold}` : ''));
+    ('needsTrifold' in r ? `  needsTrifold=${r.needsTrifold}` : '') +
+    ('needsIce' in r ? `  needsIce=${r.needsIce} needsShelter=${r.needsShelter}` : ''));
   if (!full) { fail('UNSOLVABLE'); return; }
   console.log('   ' + full.steps.join(' → '));
   const d = lv.optional ? { score: 99, tier: 'final', structure: '-', insight: '-', par: full.cost, walk: full.walk, forks: '-', window: '-', combo: '-', trap: false, greedy: '-', misdirect: false, undo: '-', away: '-', dead: '-', deadEnds: '-', before: false, made: false } : analyse(lv);   // v2 analyse is exponential in par; 暗信 levels are gated by v3 only

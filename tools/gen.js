@@ -37,6 +37,7 @@ const LEVELS = require('../levels.js');
 const ANGLES = C.ANGLES, STEPPED = C.STEPPED;
 const posture = C.posture;
 const ELEMENTS = 'xkDipgIArh';   // I = wet ink (ch. 7), A = angle gate (ch. 8), r = loose stone (ch. 9), h = paper crane (ch. 10)
+const ROLE_TILES = ELEMENTS + '~';   // ch. 13: an ice square is judged like an element in roles() (as paper: a decoy if nothing changes) but a river is not charged to the element budget
 const GEN_DEFAULTS = {};          // level fields every candidate carries (ch. 8: --lamp L | LR)
 
 // ---------- one level, prepared: both grids, memoised shadows ----------
@@ -44,9 +45,9 @@ const GEN_DEFAULTS = {};          // level fields every candidate carries (ch. 8
 // which page of the right leaf faces the left page (vol. 2 ch. 6). Two-page boards only ever see face 0.
 function prep(level) {
   level = { ...GEN_DEFAULTS, ...level };
-  const { base, grids: G, press, roll, carry, pages } = C.grids(level);
+  const { base, grids: G, press, roll, carry, melt, freeze, ice, pages } = C.grids(level);
   const memo = [];
-  const world = (g, face) => ({ grid: G[g], h: base.h, w: base.w, pages, face, start: base.start, lamp: base.lamp });
+  const world = (g, face) => ({ grid: G[g], h: base.h, w: base.w, pages, face, start: base.start, lamp: base.lamp, thaw: base.thaw });
   const shadowsAt = (g, face, a) => {
     const row = memo[g] || (memo[g] = [new Map(), new Map(), new Map(), new Map()]);   // faces 0–1 (ch. 6), 2–3 (trifold, ch. 12)
     let m = row[face].get(a);
@@ -55,7 +56,7 @@ function prep(level) {
   };
   const goal = C.goalOf(base);
   // events of the first close, plus anything a turn adds: used by roles() for the 'moved' stone role
-  return { level, base, G, press, roll, carry, pages, h: base.h, w: base.w, world, shadowsAt, goal,
+  return { level, base, G, press, roll, carry, melt, freeze, ice, pages, h: base.h, w: base.w, world, shadowsAt, goal,
     start: base.start ? C.startOf({ base }) : null };
 }
 const wof = (B, s) => B.world(s.g, s.face);
@@ -82,6 +83,7 @@ function sweep(B, s, a1, opts = {}) {
     cur = to;
   }
   if (a1 >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); }   // ch. 10: the crane carries you
+  if (B.ice) { if (L.lit(a1)) { g = B.melt(g, s.face, a1, !!opts.noShelter); if (L.at(B.world(g, s.face), cur.c, cur.r) === 'u') return null; } else if (a1 === 0) g = B.freeze(g); }   // ch. 13: the rest melts the lit page's unshadowed ice; flat, it freezes back
   return { c: cur.c, r: cur.r, a: a1, face: s.face, g };
 }
 // Trifold (ch. 12, docs/design-ch12.md §1): the second crease to b — only while the book lies flat (check.js flapOf).
@@ -187,6 +189,27 @@ function bestPath(g) {
 }
 
 const solvableFrom = (B, from, angles = ANGLES, opts = {}) => { if (!from) return false; const g = explore(B, angles, from, opts); return g.wins.size > 0; };
+// ch. 13: does a route found under another model survive on the real board B? (check.js survives, on gen's own move())
+function survives(B, path) {
+  if (!path || !B.start) return false;
+  let cur = B.start;
+  for (let i = 1; i < path.length; i++) {
+    const p = path[i - 1], n = path[i];
+    if (n.a !== p.a || n.face !== p.face) {
+      let next;
+      if (n.face !== p.face && n.a === p.a && (n.face === 1 || p.face === 1)) next = flipOf(B, cur);
+      else if (p.face === 2 || n.face === 2 || n.face !== p.face) next = flapOf(B, cur, n.face === 2 ? n.a : n.face === 3 ? 180 : 0);
+      else next = move(B, cur, n.a);
+      if (!next) return false;
+      cur = next;
+    } else {
+      const w = { ...wof(B, cur), char: { c: cur.c, r: cur.r } };
+      if (!L.neighbours(w, w.char, L.modeOf(cur.a), B.shadowsAt(cur.g, cur.face, cur.a)).some((x) => x.c === n.c && x.r === n.r)) return false;
+      cur = { ...cur, c: n.c, r: n.r };
+    }
+  }
+  return L.isWin({ ...wof(B, cur), char: { c: cur.c, r: cur.r } }, L.modeOf(cur.a));
+}
 const collapse = (s) => [s.c, s.r, posture(s.a), s.face, s.g].join();
 
 // walking closure of a node (same angle, same st)
@@ -258,14 +281,16 @@ function measure(level) {
     const hereCells = new Set(here.map((k) => { const s = g.nodes.get(k); return s.c + ',' + s.r; }));
     // a hinge move only counts as a plausible alternative when it does something: reaches a cell you could not
     // walk to already, or fires the stamp. Idle leans and a close that lands you where you stood are not moves.
-    const doesSomething = (nk) => { const n = g.nodes.get(nk); if (n.g !== a0.g || n.face !== a0.face) return true; return closure(g, nk).some((k) => { const s = g.nodes.get(k); return !hereCells.has(s.c + ',' + s.r); }); };
+    const dry = (gi) => B.G[gi].flat().join('').replace(/u/g, '~');   // ch. 13: melted water is not a board the player made — a lean that only melted ice is the same idea as any lean
+    const doesSomething = (nk) => { const n = g.nodes.get(nk); if ((n.g !== a0.g && dry(n.g) !== dry(a0.g)) || n.face !== a0.face) return true; return closure(g, nk).some((k) => { const s = g.nodes.get(k); return !hereCells.has(s.c + ',' + s.r); }); };
     for (const x of here) {
       const kk = g.kills.get(x); if (kk) kill += kk.paper;
       for (const [nk, h] of g.fwd.get(x) || []) {
         if (!h) continue;
         const n = g.nodes.get(nk), cls = !d.has(nk) ? 'dead' : d.get(nk) === dmin - 1 ? 'good' : doesSomething(nk) ? 'wrong' : 'idle';
         // one idea = one option: "close while standing here" per landing stack; "lean" / "stand" regardless of angle; "turn"
-        const cc = n.face !== a0.face ? `flip,${n.face},${n.g}` : posture(n.a) === 'fold' ? `fold,${L.proj(n.c)},${n.r},${n.g}` : `${posture(n.a)},${n.g}`;
+        const gg = B.ice ? dry(n.g) : n.g;
+        const cc = n.face !== a0.face ? `flip,${n.face},${gg}` : posture(n.a) === 'fold' ? `fold,${L.proj(n.c)},${n.r},${gg}` : `${posture(n.a)},${gg}`;
         if (!opts.has(cc) || cls === 'good') opts.set(cc, cls);
       }
     }
@@ -302,6 +327,26 @@ function measure(level) {
   out.needsGate = all.includes('A') && !solvableFrom(prep({ ...level, map: level.map.map((r) => r.split('A').join('.')) }), B.start);   // ch. 8: the gate laid down as paper
   out.needsRoll = all.includes('r') && !solvableFrom(prep({ ...level, map: level.map.map((r) => r.split('r').join('x')) }), B.start);   // ch. 9: the loose stones glued down
   out.needsCrane = all.includes('h') && !solvableFrom(prep({ ...level, map: level.map.map((r) => r.split('h').join('.')) }), B.start);   // ch. 10: the cranes unfolded into paper
+  // vol. 4 ch. 13 「冰」 (docs/design-ch13.md): needsIce — the player who reads ice as paper (it never melts) finds no route, a dearer
+  // one, or one that drowns on the real board; needsShelter — the player for whom shadows do not protect the ice finds none or a dearer one
+  if (all.includes('~')) {
+    const Bp = prep({ ...level, map: level.map.map((r) => r.split('~').join('.')) }), gp = explore(Bp), bpp = bestPath(gp);
+    out.needsIce = !bpp || bpp.par > bp.par || !survives(B, bpp.path.map((k) => gp.nodes.get(k)));
+    const bs = bestPath(explore(B, ANGLES, B.start, { noShelter: true })); out.needsShelter = !bs || bs.par > bp.par;
+    //   rests    – hinge moves of the solution that come to rest in the lamp window (each one melts)
+    //   melts    – ice squares the solution's rests melted (water made on purpose)
+    //   shelters – rests at which the figure stands on ICE that a shadow covers (the umbrella)
+    out.rests = 0; out.melts = 0; out.shelters = 0;
+    for (let i = 1; i < states.length; i++) {
+      const p = states[i - 1], s = states[i];
+      if (p.a === s.a || p.face !== s.face || !L.lit(s.a)) continue;
+      out.rests++;
+      const w = wof(B, s), gA = B.G[s.g], gB = B.G[B.melt(p.g, p.face, s.a, false)];   // the melt alone (without the roll) would under-count; count water that is new in s.g
+      let n = 0; for (let r = 0; r < B.h; r++) for (let c = 0; c < gA[r].length; c++) if (gA[r][c] === 'u' && B.G[p.g][r][c] !== 'u') n++;
+      out.melts += n;
+      if (L.at(w, s.c, s.r) === '~' && B.shadowsAt(s.g, s.face, s.a).has(s.c + ',' + s.r)) out.shelters++;
+    }
+  }
   // ch. 10: presses in the solution that carried the figure to the other page on a crane (a close or a turn after which it stands on the other page)
   out.carries = states.filter((s, i) => i > 0 && (s.a !== states[i - 1].a || s.face !== states[i - 1].face) && posture(s.a) === 'fold' && L.isRight(s.c) !== L.isRight(states[i - 1].c)).length;
   // ch. 9: hinge moves in the solution that rolled a stone (the grid changed before any press), and those that dropped one into a gap
@@ -340,7 +385,7 @@ function measure(level) {
   //   backs   – closes made standing on the facing page directly over a left-page stone (a stone's back): the stack is
   //             marked blocked on every map, yet you are inside it. The rule consequence that stopped the owner (暗一, 暗三).
   const presses = states.map((s, i) => i > 0 && C.pressed(states[i - 1], s) ? i : -1).filter((i) => i > 0);   // closes, turns, trifold flap folds
-  const gridSig = (g) => B.G[g].flat().join('');   // grid 1 may equal grid 0 in content (check.js keeps "has been closed" apart)
+  const gridSig = (g) => B.G[g].flat().join('').replace(/u/g, '~');   // grid 1 may equal grid 0 in content (check.js keeps "has been closed" apart); ch. 13: water is not a phase
   // a press changed the grid: judged against the board after the roll of the same sweep (ch. 9), so a roll alone is not a phase
   const rolledBefore = (i) => { const p = states[i - 1], s = states[i]; return s.face === p.face && p.a !== s.a && L.passes(p.a, s.a) ? B.roll(p.g, p.face, { c: p.c, r: p.r }) : p.g; };
   out.phases = presses.filter((i) => gridSig(states[i].g) !== gridSig(rolledBefore(i))).length;
@@ -364,7 +409,7 @@ function roles(level, m) {
   const seenP = new Set();
   for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) {
     const t = rows[r][c];
-    if (!ELEMENTS.includes(t)) continue;
+    if (!ROLE_TILES.includes(t)) continue;
     let edits = [[c, r, '.']];
     if (t === 'p') { if (seenP.has(r)) continue; seenP.add(r); edits = [[L.N - 1, r, '.'], [L.N, r, '.']]; }
     const v = same(variant(edits));
@@ -420,7 +465,7 @@ function fitness(level, opts, m) {
   m = m || measure(level);
   if (!m.solvable) return -1000 + (m.states || 0) * 0.05;
   const needOne = (n) => n === 'glue' ? m.glueFires || m.needsGlue : n === 'shade' ? m.needsShade : n === 'ride' ? m.ride : n === 'made' ? m.made : n === 'roll' ? m.needsRoll : n === 'crane' ? m.needsCrane
-    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : true;
+    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : true;
   const need = String(opts.need).split('+').every(needOne);
   // vol. 1 constraints (postmortem §6): --nodead no dead state anywhere; --noride the minimal solution never rides a shadow
   // (3-3 comes before the ride is taught); --minlen reject short boards early
@@ -428,7 +473,8 @@ function fitness(level, opts, m) {
     || (opts.goalT && m.goalFace !== 1) || (opts.minflips && (m.flips || 0) < opts.minflips);
   // v3 floors (difficulty-v3.md): --phases N grid-changing presses, --backs N closes from a stone's back, --configs N closed configurations
   const v3 = (opts.phases && m.phases < opts.phases) || (opts.backs && m.backs < opts.backs) || (opts.configs && m.configs < opts.configs) || (opts.switches && m.stackSwitches < opts.switches) || (opts.mincloses && m.closes < opts.mincloses)
-    || (opts.rolls && (m.rolls || 0) < opts.rolls) || (opts.fills && (m.fills || 0) < opts.fills) || (opts.carries && (m.carries || 0) < opts.carries) || (opts.fros && (m.fros || 0) < opts.fros);   // ch. 11: --fros N leans that come back without a press
+    || (opts.rolls && (m.rolls || 0) < opts.rolls) || (opts.fills && (m.fills || 0) < opts.fills) || (opts.carries && (m.carries || 0) < opts.carries) || (opts.fros && (m.fros || 0) < opts.fros)   // ch. 11: --fros N leans that come back without a press
+    || (opts.shelters && (m.shelters || 0) < opts.shelters);   // ch. 13: --shelters N rests on ice under a shadow
   if (m.par > opts.par || m.closes > opts.closes || !m.stepped15 || !need || m.par < opts.minpar || vol1 || v3) return -500 + m.par * 10 + Math.min(m.steps, 10) + 5 * (m.phases || 0) + 5 * (m.backs || 0);
   let f = 12 * m.par + 2 * Math.min(m.steps, 14) - 1.5 * Math.max(0, m.steps - 16);
   f += 8 * Math.min(m.phases, 3) + 8 * Math.min(m.backs, 2) + 3 * Math.min(m.configs, 3) + 4 * Math.min(m.stackSwitches, 4);   // v3: imagined boards, stone's backs, held configurations
@@ -437,6 +483,7 @@ function fitness(level, opts, m) {
   f += 8 * (m.before ? 1 : 0) + 6 * (m.made ? 1 : 0) + 3 * (m.ride ? 1 : 0) + 3 * Math.min(m.fatal, 2) + 3 * Math.min(m.pageSwitches, 2);
   f += 4 * Math.min(m.rolls || 0, 3) + 3 * Math.min(m.fills || 0, 2);   // ch. 9: rolls the player must count, stones that became bridges
   f += 5 * Math.min(m.fros || 0, 2);   // ch. 11: a lean that comes back is the cheapest way to buy two passes — and looks like nothing
+  f += 5 * Math.min(m.shelters || 0, 2) + 2 * Math.min(m.rests || 0, 3);   // ch. 13: rests under an umbrella; rests the player must choose
   f += 4 * m.narrow;
   f -= 3 * Math.max(0, m.elements - opts.elements) + 0.6 * m.elements + 0.3 * Math.max(0, m.paper - 12);
   if (opts.maxvoid) f -= 60 * Math.max(0, m.voids / (m.rows * m.cols) - opts.maxvoid);   // a board that is mostly gap reads in a glance (§1.1)
@@ -567,7 +614,7 @@ function fmt(level, m, r, F) {
   lines.push(`  { id: 'TODO', tier: 'TODO', ${level.lamp || GEN_DEFAULTS.lamp ? `lamp: '${level.lamp || GEN_DEFAULTS.lamp}', ` : ''}map: [`);
   for (const row of level.map) lines.push(`      '${row}',`);
   lines.push('  ] },');
-  lines.push(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes}${m.flips ? ' flips ' + m.flips : ''} | wrong ${m.wrong} (first ${m.firstWrong}) narrow ${m.narrow}/${m.par} fatal ${m.fatal} | dead ${m.dead} (${m.deadFrac}) basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} pageSwitch ${m.pageSwitches} | v3 phases ${m.phases} configs ${m.configs} backs ${m.backs} switches ${m.stackSwitches} | elements ${m.elements} voids ${m.voids} needs ${['Fold','Pop','Shade','Key','Ink','Glue','Flip','Wet','Lamp','Gate','Roll','Crane','Trifold'].filter((k) => m['needs' + k]).join('+') || '-'}${m.ride ? '+ride' : ''}${m.rolls ? ' | rolls ' + m.rolls + ' fills ' + m.fills : ''}${m.carries ? ' | carries ' + m.carries : ''}${m.passes ? ' | passes ' + m.passes + ' fros ' + m.fros : ''}` +
+  lines.push(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes}${m.flips ? ' flips ' + m.flips : ''} | wrong ${m.wrong} (first ${m.firstWrong}) narrow ${m.narrow}/${m.par} fatal ${m.fatal} | dead ${m.dead} (${m.deadFrac}) basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} pageSwitch ${m.pageSwitches} | v3 phases ${m.phases} configs ${m.configs} backs ${m.backs} switches ${m.stackSwitches} | elements ${m.elements} voids ${m.voids} needs ${['Fold','Pop','Shade','Key','Ink','Glue','Flip','Wet','Lamp','Gate','Roll','Crane','Trifold','Ice','Shelter'].filter((k) => m['needs' + k]).join('+') || '-'}${m.ride ? '+ride' : ''}${m.rolls ? ' | rolls ' + m.rolls + ' fills ' + m.fills : ''}${m.rests ? ' | rests ' + m.rests + ' melts ' + m.melts + ' shelters ' + m.shelters : ''}${m.carries ? ' | carries ' + m.carries : ''}${m.passes ? ' | passes ' + m.passes + ' fros ' + m.fros : ''}` +
     (r ? ` | noise ${r.noise} blockers ${r.blockers} load ${r.loadBearing} irrelevant ${r.irrelevant} reuse ${r.reuse}` : '') + (F != null ? ` | F ${F.toFixed(1)}` : ''));
   lines.push(`  // ${m.solution}`);
   if (r && r.decoys && r.decoys.length) lines.push(`  // decoys: ${r.decoys.join(' ')}`);
@@ -588,7 +635,7 @@ function stats() {
 }
 
 function args() {
-  const a = process.argv.slice(2), o = { cmd: a[0] || 'stats', rows: 5, iters: 4000, restarts: 12, seed: 1, par: 4, closes: 2, minpar: 2, tiles: '.-xg', need: 'glue', from: null, top: 8, elements: 9, nodead: false, noride: false, leftx: false, maxvoid: 0, minlen: 0, maxlen: 0, matched: false, pages: 2, goalT: false, minflips: 0, phases: 0, backs: 0, configs: 0, switches: 0, mincloses: 0, lamp: null, rolls: 0, fills: 0, carries: 0, fros: 0 };
+  const a = process.argv.slice(2), o = { cmd: a[0] || 'stats', rows: 5, iters: 4000, restarts: 12, seed: 1, par: 4, closes: 2, minpar: 2, tiles: '.-xg', need: 'glue', from: null, top: 8, elements: 9, nodead: false, noride: false, leftx: false, maxvoid: 0, minlen: 0, maxlen: 0, matched: false, pages: 2, goalT: false, minflips: 0, phases: 0, backs: 0, configs: 0, switches: 0, mincloses: 0, lamp: null, rolls: 0, fills: 0, carries: 0, fros: 0, shelters: 0 };
   for (let i = 1; i < a.length; i++) {
     if (a[i].startsWith('--') && !a[i].includes(',')) { const k = a[i].slice(2); const v = a[i + 1]; const isFlag = v === undefined || (v.startsWith('--') && !v.includes(','));   // a map row may begin with '--' (gaps): a comma marks it as a value
       o[k] = isFlag ? true : isNaN(+v) ? v : +v; if (!isFlag) i++; }

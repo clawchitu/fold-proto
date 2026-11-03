@@ -16,6 +16,12 @@
 //            the crease — see roll(). Glue that pulls it holds it: it arrives as a stone (x).
 //         h  paper crane (vol. 3 ch. 10 「鹤」, docs/design-ch10.md): a square of paper folded into a crane, floor you can stand
 //            on. At every press it flies to its mirror cell and carries whoever stands on it — see fly().
+//         ~  ice (vol. 4 ch. 13 「冰」, docs/design-ch13.md): the frozen river. Flat or closed it is paper you can walk. When the
+//            hinge comes to REST in the lamp window (lit(), the lean window), every ice square on the lit page that no shadow
+//            covers melts into water — see melt(); standing on it then, you fall ('melt'). Laid flat again (and at every
+//            press) the water freezes back — see freeze(). A stone facing ice when the book closes crushes it: a gap for good
+//            (crushIce(), in the press before the stamp). Ice lets the light through and blocks nothing.
+//         u  water (runtime only, never drawn in a level): melted ice. A gap in every rule — a shadow over it carries you.
 //
 // Lamp (vol. 2 ch. 8): level.lamp = 'R' (default, vol. 1 ch. 3 on: the lamp on the right bank, the lifted page's stones
 // shade the flat left page), 'L' (the lamp on the left bank: the flat left page's stones throw their shadows UP onto the
@@ -57,7 +63,7 @@
     return 'open';
   }
 
-  const isFloor = (t) => '.SGkiopgIh'.includes(t);
+  const isFloor = (t) => '.SGkiopgIh~'.includes(t);   // vol. 4: ice is floor while it is ice; water (u) is a gap
   const isBlock = (t) => t === 'x' || t === 'r' || t === 'D';
   const isOpaque = (t) => t === 'x' || t === 'r';   // stones (fixed or loose) block the light; paper and ink let it through
   const standing = (a) => a >= STAND;               // vol. 3: which side of upright the lifted page is on
@@ -99,7 +105,7 @@
     let start = null;
     grid.forEach((row, r) => row.forEach((t, c) => { if (t === 'S') start = { c, r }; }));
     // pages: 2 (left | right) or 3 (left | right | third, the back of the right leaf). The start is on the first spread.
-    return { grid, h: grid.length, w: level.trifold ? 3 * N : 2 * N, pages: grid[0].length / N, face: 0, char: { ...start }, start, init: level.map, lamp: level.lamp || 'R' };
+    return { grid, h: grid.length, w: level.trifold ? 3 * N : 2 * N, pages: grid[0].length / N, face: 0, char: { ...start }, start, init: level.map, lamp: level.lamp || 'R', thaw: !!level.thaw };
   }
 
   // Back to how the level began: the grids as drawn, the right page facing the left page again, the figure on the start.
@@ -304,6 +310,8 @@
     const events = [];
     const bled = bleed(s);
     if (bled.length) events.push({ type: 'bleed', cells: bled });
+    const cracked = crushIce(s);   // vol. 4 ch. 13: the stones come down on the ice before anything is glued or printed
+    if (cracked.length) events.push({ type: 'crack', cells: cracked });
     for (let r = 0; r < s.h; r++) {
       for (let q = 0; q < N; q++) {
         const m = mirror(q);
@@ -324,8 +332,51 @@
       }
     }
     events.push(...fly(s));   // vol. 3 ch. 10: last of all, the cranes fly (after the roll of the sweep, the bleed, the keys, the ink, the glue)
+    const froze = freeze(s);   // vol. 4 ch. 13: closed, the river is frozen (the lamp is shut out) — unless it is spring (thaw)
+    if (froze.length) events.push({ type: 'freeze', cells: froze });
     return events;
   }
+
+  // Ice (vol. 4 ch. 13 「冰」, docs/design-ch13.md). The lit page: under the right-bank lamp the flat LEFT page is lit (the
+  // lifted page's stones shade it); under the left-bank lamp the LIFTED page is lit (the left page's stones shade it); two
+  // lamps light both. The page that faces away from its lamp stays frozen in the window: under the right-bank lamp the
+  // right page's ice never melts.
+  const litCols = (s) => { const lamp = lampOf(s), out = []; if (lamp.includes('R')) for (let c = 0; c < N; c++) out.push(c); if (lamp.includes('L')) for (let c = N; c < vw(s); c++) out.push(c); return out; };
+  // The hinge came to rest at angle a (the finger let go and the page settled; the solver: a sampled angle was reached).
+  // In the lamp window every ice square on the lit page that no shadow covers melts: '~' → 'u'. Moving through the window
+  // melts nothing — only the rest does. opts.noShelter is the player model in which shadows do not protect the ice
+  // (check.js needsShelter). Returns the melted cells.
+  function melt(s, a, opts = {}) {
+    const out = [];
+    if (!lit(a)) return out;
+    const sh = opts.noShelter ? null : shadows(s, a);
+    for (let r = 0; r < s.h; r++) for (const c of litCols(s)) {
+      if (at(s, c, r) !== '~') continue;
+      if (sh && sh.has(c + ',' + r)) continue;
+      put(s, c, r, 'u'); out.push({ c, r });
+    }
+    return out;
+  }
+  // Laid flat (or pressed), the water freezes back into ice: 'u' → '~' everywhere. Spring (level.thaw) skips it.
+  function freeze(s) {
+    const out = [];
+    if (s.thaw) return out;
+    for (let r = 0; r < s.h; r++) for (let c = 0; c < s.grid[r].length; c++) if (s.grid[r][c] === 'u') { s.grid[r][c] = '~'; out.push({ c, r }); }
+    return out;
+  }
+  // The press: every stone (fixed or loose) facing ice or water crushes it — the square is a gap from then on (as drawn: '-').
+  // Read through the visible columns, so after a turn it is the third page's stones that crush. Returns the crushed cells.
+  function crushIce(s) {
+    const out = [];
+    for (let r = 0; r < s.h; r++) for (let q = 0; q < N; q++) {
+      const m = mirror(q), L = at(s, q, r), R = at(s, m, r);
+      if (isOpaque(R) && (L === '~' || L === 'u')) { put(s, q, r, '-'); out.push({ c: q, r }); }
+      else if (isOpaque(L) && (R === '~' || R === 'u')) { put(s, m, r, '-'); out.push({ c: m, r }); }
+    }
+    return out;
+  }
+  // After a melt: did the figure's own square turn to water? 'melt' when it did, null when it stands.
+  const meltCause = (s, from) => (at(s, from.c, from.r) === 'u' ? 'melt' : null);
 
   // Paper crane (vol. 3 ch. 10 「鹤」, docs/design-ch10.md): 'h' is paper folded into a crane — floor, like any paper. At EVERY
   // press (a close, a turn of the closed book) — after the roll of the same sweep, the bleed, the keys, the ink and the glue —
@@ -443,6 +494,6 @@
 
   const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
     isOpaque, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
-    bleed, roll, fly, carried, flipBlock, flip, isWin };
+    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;
 })(this);

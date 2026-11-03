@@ -269,3 +269,51 @@ console.log('to-and-fro tests passed');
   const aside = L.create({ trifold: true, map: ['S.......G...'] }); aside.face = 2; aside.char = { c: -1, r: 0 };
   assert.strictEqual(L.neighbours(aside, aside.char, 'open', new Map()).length, 0, 'aside: no step onto the right page across the open crease');
 console.log('trifold tests passed');
+
+// vol. 4 ch. 13 「冰」 (docs/design-ch13.md): ice is paper while frozen; the REST in the lamp window melts the lit page's
+// unshadowed ice; flat or pressed it freezes back; a stone facing it at the press crushes it for good.
+{
+  const C = require('./check.js');
+  const s = mk(['S~~~.-.x',     // row 0: the stone at (7,0) shades column 1 at fold 130 (physical 50°): that ice stays, the rest melts
+                '.~~~....',     // row 1: no stone in the row: every ice square melts
+                '-~.-....']);   // row 2
+  assert.ok(L.isFloor('~') && !L.isFloor('u') && !L.isBlock('~') && !L.isOpaque('~'), 'ice is floor, lets the light through, blocks nothing');
+  assert.deepStrictEqual(L.melt(s, 60), [], 'standing (fold 60) is not the lamp window: nothing melts');
+  const ev = L.melt(s, 130);
+  assert.strictEqual(s.grid.map((r) => r.join('')).join('/'), 'S~uu.-.x/.uuu..../-u.-....', 'the shaded square (1,0) is still ice; every other ice square on the lit (left) page is water');
+  assert.strictEqual(ev.length, 6);
+  assert.strictEqual(L.cellBlock(s, 2, 0, 'open'), 'gap', 'water is a gap');
+  assert.strictEqual(L.meltCause(s, { c: 2, r: 0 }), 'melt'); assert.strictEqual(L.meltCause(s, { c: 1, r: 0 }), null);
+  assert.deepStrictEqual(L.melt(s, 100), [{ c: 1, r: 0 }], 'resting at another angle the shadow has moved: the ice it left melts; water does not freeze between rests');
+  assert.strictEqual(L.freeze(s).length, 7, 'laid flat, all of it freezes back');
+  assert.strictEqual(s.grid.map((r) => r.join('')).join('/'), 'S~~~.-.x/.~~~..../-~.-....');
+  // the player model without shelter: shadows protect nothing
+  const n = mk(['S~~~.-.x']); L.melt(n, 130, { noShelter: true }); assert.strictEqual(n.grid[0].join(''), 'Suuu.-.x');
+  // lamp L: the LIFTED page is the lit one; the left page's stones shade it. Under the right-bank lamp the right page never melts.
+  const l = L.create({ map: ['x...~~~S'], lamp: 'L' }); L.melt(l, 130);   // x at (0,0): shadowColumnL d=4 → e=3 → col 6 shaded
+  assert.strictEqual(l.grid[0].join(''), 'x...uu~S', 'left lamp: the lifted page melts except under the left stone\'s shadow');
+  const rr = mk(['x...~~~S']); L.melt(rr, 130); assert.strictEqual(rr.grid[0].join(''), 'x...~~~S', 'right lamp: the right page faces away from it — frozen');
+  // the press: a stone (fixed or loose) facing ice or water crushes it into a gap for good; then the water freezes
+  const p = mk(['~~~.x..r',     // (0,0) faces the loose stone (7,0), (3,0) faces the stone (4,0): no — (3,0) is paper; (0,0) crushed
+                'u~.-.-x.',     // (1,1) faces the stone (6,1): crushed; the water at (0,1) faces paper: it freezes back
+                '~..-..g.']);   // glue at (6,2) faces (1,2) paper: nothing; ice (0,2) faces (7,2) paper: stays
+  const pe = L.stamp(p);
+  assert.strictEqual(p.grid.map((r) => r.join('')).join('/'), '-~~.x..r/~-.-.-x./~..-..g.', 'crushed squares are gaps; the other water froze');
+  assert.ok(pe.some((e) => e.type === 'crack' && e.cells.length === 2) && pe.some((e) => e.type === 'freeze'), 'crack and freeze events');
+  const q = mk(['-~~.x..r']); L.freeze(q); L.melt(q, 130); L.stamp(q); L.stamp(q);
+  assert.strictEqual(q.grid[0].join(''), '-~~.x..r', 'a second press crushes nothing new (idempotent); the gap stays a gap');
+  // spring (thaw): water never freezes
+  const t = L.create({ map: ['S~~~.-.x'], thaw: true }); L.melt(t, 130); assert.strictEqual(L.freeze(t).length, 0); assert.strictEqual(t.grid[0].join(''), 'S~uu.-.x');
+  // the solver: the rest melts — standing on unshadowed ice at the rest = the move is a death; under the shadow it stands
+  // the gate (2,0) wants a lean; the ice (1,0) before it is under the (7,0) stone's shadow at fold 130 (physical 50°), the ice (3,0)
+  // beyond it under the (5,0) stone's; the ice (3,1) has no shadow and is water until the book lies flat again. So the lean must
+  // be RESTED ON while standing on sheltered ice, and then laid flat with you still on the river: that is the umbrella.
+  const lv1 = { map: ['S~A~.x.x', '---~----', '---G----'] };
+  const B = C.grids(lv1), st = { c: 1, r: 0, a: 0, face: 0, g: 0 };
+  assert.strictEqual(C.move(B, st, 100), null, 'resting at fold 100 the shadows are on column 3 only: the ice under you melts, you fall');
+  const ok = C.move(B, st, 130); assert.ok(ok && B.grids[ok.g][0][1] === '~' && B.grids[ok.g][0][3] === '~' && B.grids[ok.g][1][3] === 'u', 'resting at fold 130 the shadows cover (1,0) and (3,0): they stay; (3,1) is water');
+  const back = C.move(B, { ...ok, c: 3 }, 0); assert.ok(back && back.g === 0, 'flat again, still on the river: frozen back, the drawn board (grid 0)');
+  const r = C.report(lv1, false); assert.ok(r.needsIce && r.needsShelter, 'needs the ice (the paper-reader drowns) and the shelter (a shadow over water carries, but you cannot lay the book flat on it)');
+  assert.strictEqual(C.solve(lv1).cost, 2);
+}
+console.log('ice tests passed');
