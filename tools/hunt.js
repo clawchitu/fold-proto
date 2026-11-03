@@ -273,7 +273,7 @@ const T = {
         if (shaded(p) && onIce(s)) { two = true; const kk = X.g.kills.get(X.g.key(p)); if (kk && kk.n) kill = true; } }
       return [two, kill, m.needsShelter, m.needsIce]; } },
   crack: { rows: 4, pages: 2, lamp: null, tiles: '.-xr~g', par: 4, closes: 1, minpar: 3, need: 'ice', elements: 8, minlen: 15, phases: 1, backs: 0,
-    seed: ['G~~...r.', '---xg---', '---S----'],
+    seed: ['G~~...r.', '---xg---', '---S----'],   // the hand board (design-ch13.md): par 4, len 9 — the direct close crushes (2,0) and the river is cut; as paper the same close is harmless
     pred: (m, X) => { // 13-5: the press crushes the ice under the stones AS THEY LIE AFTER THE ROLL of the same sweep. A close from the start crushes an ice square the solution needs; the solution rolls the loose stone first (two passes before its close) so that its own close crushes nothing it still has to walk
       const st = X.states, b = X.B.base.grid, g1 = X.B.G[X.B.press(X.B.roll(0, 0, null), 0)], path = new Set(st.map((s) => s.c + ',' + s.r)); let direct = false;
       for (let r = 0; r < b.length; r++) for (let c = 0; c < 8; c++) if (b[r][c] === '~' && g1[r][c] === '-' && path.has(c + ',' + r)) direct = true;
@@ -281,7 +281,8 @@ const T = {
       for (let i = 1; i < st.length; i++) { const p = st[i - 1], s = st[i]; if (s.face !== p.face || s.a === p.a) continue; if (L.passes(p.a, s.a)) passes++;
         if (G_posture(s.a) === 'fold' && G_posture(p.a) !== 'fold' && !closed) { closed = true; const ga = X.B.G[s.g], after = new Set(st.slice(i).map((x) => x.c + ',' + x.r)); let hit = false;
           for (let r = 0; r < b.length; r++) for (let c = 0; c < 8; c++) if (ga[r][c] === '-' && b[r][c] === '~' && after.has(c + ',' + r)) hit = true; closeOk = passes >= 2 && !hit; } }
-      return [direct, closeOk, (m.rolls || 0) >= 1, m.needsIce, m.closes >= 1]; } },
+      const pv = G.measure(mk(X.B.base.grid.map((r) => r.join('').replace(/~/g, '.')))); const iceCauses = pv.solvable && !pv.before;   // with the river as paper the first close is NOT a dead end: the ice is what the press breaks
+      return [direct, closeOk, iceCauses, (m.rolls || 0) >= 1, m.needsIce, m.before, m.closes >= 1]; } },
   take: { rows: 4, pages: 2, lamp: null, tiles: '.-x~g', par: 4, closes: 2, minpar: 4, need: 'ice+shelter', elements: 8, minlen: 15, phases: 1, backs: 0, shelters: 1,
     seed: ['g~-~-x.x', '..--.---', 'S--.-G--', '--------'],   // hunt take seed 1 #1 (len 10), to be lengthened to hard (len ≥ 15)
     pred: (m, X) => { // 13-6: glue takes the umbrella — the stone whose shadow shelters the figure at a rest of the solution faces GLUE on the drawn board, so the first press takes it to the other page; the solution shelters under it BEFORE it presses (close first to look, the habit since vol. 2, and the umbrella is gone: before)
