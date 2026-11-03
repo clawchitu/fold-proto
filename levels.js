@@ -840,6 +840,15 @@ const LEVELS = [
       '----S-.G',
     ],
   },
+  {
+    id: 'pave', tier: 'hard', chapter: 14, fros: 1, needs: ['needsFold', 'needsRoll', 'needsIce', 'needsSlide', 'needsFro'],   // 14-4 · hard · the stone must pave the square before the press comes down. The left stone (3,0) faces the ice (4,0), the glue (1,0) faces the paper (6,0), and the loose stone (7,0) is one square short of the ice. Close at once (the habit since ch. 9) and the first pass rolls it only to (6,0): the press crushes (4,0) and the glue takes the stone — nothing can ever fill that gap (finding A needs the stone; the glue removes it): DEAD. The way: a lean that comes back first (11-1: two passes, no press) — the stone rolls to (6,0), then onto the ice, slides across (5,0) and breaks through at (4,0) against the crease: paper for good, in front of the crusher; THEN close (nothing crushed, the glue faces nothing), walk stack 1 → stack 0 at row 1 (left gap, right paper) onto the right page, open flat and walk the river and column 4 to her (7,3). Closing from the lean (no flat between) is the same as closing at once. Lamp on the right bank: the right page never melts and no shadow helps (finding C: under a left lamp the crusher (3,0) would bridge its own crushed square at 55–30°, and (4,1) had to be ice to kill that). Hand-drawn from lead B2/B3 (design-ch14.md §3.2): par 4 (lean, flat, close, open), len 17, wrong 24, dead 32%, basins 1, noise 1 (the ice (5,0): the slide's second square; as paper the stone would rest there)
+    map: [
+      '.g.x~~.r',
+      '-....--.',
+      '.....---',
+      'xS.....G',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

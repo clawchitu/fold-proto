@@ -77,6 +77,7 @@ what en already allows. One term per concept — never two words for one thing.
 | 沉 · 沉下去 | sink | 沈む | 가라앉다 | the stone in water; the square is paper for good |
 | 破冰 | break through (the ice) | 氷を破る | 얼음을 깨다 | the slide ends against a block |
 | 刹车 · 你是刹车 | brake · you are the brake | ブレーキ | 브레이크 | ch. 14 image (14-3) |
+| 铺 · 石头铺到那格 | pave · the stone paves the square | 敷く | 깔다 | ch. 14 image (14-4): the sunk stone is paper the press cannot crush |
 
 ## Verbs and states
 

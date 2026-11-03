@@ -321,6 +321,22 @@ const T = {
     seed: ['-gx-.~r-', '-g--.-x-', '----.-.-', '----S-.G'],
     pred: (m, X) => { // 14-5 (vol. 3 timing + slide): the body brakes a stone on a pass of a lean that comes back (no press: 11-1), a close follows and the solution walks the sunk square; the ch. 9/13 reader who closes instead of leaning loses the square
       return [sunk(X, { brake: true, closed: true, walked: true }), (m.fros || 0) >= 1, m.needsFro, m.needsSlide, m.closes >= 1, m.before || m.deadEnds >= 1]; } },
+  shelter14: { rows: 4, pages: 2, lamp: 'L', tiles: '.-xr~g', par: 4, closes: 1, minpar: 3, need: 'roll+slide+lamp+shelter', elements: 9, minlen: 15, phases: 0, backs: 0, sinks: 1, shelters: 1,
+    seed: ['xg.x~~.r', '-...~--.', '.....---', 'xS.....G'],
+    pred: (m, X) => { // 14-4 (13-3's umbrella on the river): a rest of the solution keeps right-page ice frozen under a shadow, and a later pass slides a stone ACROSS that sheltered square to sink / fill beyond it — a rest without the umbrella melts the river and brakes the stone too early; a close follows; the solution walks the sunk square
+      let across = false; const st = X.states;
+      for (const [p, , i] of passesOf(st)) for (const e of rollEv(X, p)) { if (!e.filled || e.slid < 1) continue; const { c, r } = e.cells[1];
+        for (let j = i - 1; j > 0; j--) { const q = st[j]; if (q.a === st[j - 1].a) continue; if (G_posture(q.a) !== 'lean' || !L.lit(q.a)) break;   // the hinge move before the pass came to rest in the lamp window
+          const w = X.B.world(q.g, q.face); for (let k = c + 1; k < c + 1 + e.slid; k++) if (L.at(w, k, r) === '~' && X.B.shadowsAt(q.g, q.face, q.a).has(k + ',' + r)) across = true; break; }
+        if (across && st.slice(i).some((x) => x.c === c && x.r === r)) return [true, m.needsShelter, m.needsSlide, m.needsLamp, m.closes >= 1, (m.rests || 0) >= 1]; }
+      return [false, m.needsShelter, m.needsSlide, m.needsLamp, m.closes >= 1, (m.rests || 0) >= 1]; } },
+  hold14: { rows: 4, pages: 2, lamp: 'L', tiles: '.-xr~', par: 4, closes: 1, minpar: 3, need: 'roll+slide', elements: 8, minlen: 15, phases: 0, backs: 0, sinks: 1,
+    seed: ['x.x.-~~r', '....S...', 'G.......', '-----.--'],
+    pred: (m, X) => { // 14-5 (ch. 9 hold + 14-2): on one pass the figure stands in front of the stone and holds it (the roll with her differs from the roll without her); the rest that follows melts the water; she steps aside and the next pass slides the stone into that water; the solution walks the sunk square
+      const st = X.states; let heldAt = -1;
+      for (const [p, , i] of passesOf(st)) { if (heldAt < 0 && L.isRight(p.c) && X.B.roll(p.g, p.face, { c: p.c, r: p.r }) !== X.B.roll(p.g, p.face, null)) heldAt = i; }
+      const later = heldAt > 0 && passesOf(st).some(([p, , i]) => i > heldAt && rollEv(X, p).some((e) => e.sank === 'water' && e.slid >= 1 && st.slice(i).some((x) => x.c === e.cells[1].c && x.r === e.cells[1].r)));
+      return [heldAt > 0, later, m.needsSlide, m.needsIce, (m.rests || 0) >= 1, m.closes >= 1]; } },
 };
 // ch. 14: the passes of a path — [p, s, i] for every hinge move that takes the lifted page through upright
 function passesOf(st) { const out = []; for (let i = 1; i < st.length; i++) { const p = st[i - 1], s = st[i]; if (p.face === s.face && p.a !== s.a && L.passes(p.a, s.a)) out.push([p, s, i]); } return out; }
