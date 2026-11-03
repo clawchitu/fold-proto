@@ -282,7 +282,8 @@ function measure(level) {
     // a hinge move only counts as a plausible alternative when it does something: reaches a cell you could not
     // walk to already, or fires the stamp. Idle leans and a close that lands you where you stood are not moves.
     const dry = (gi) => B.G[gi].flat().join('').replace(/u/g, '~');   // ch. 13: melted water is not a board the player made — a lean that only melted ice is the same idea as any lean
-    const doesSomething = (nk) => { const n = g.nodes.get(nk); if ((n.g !== a0.g && dry(n.g) !== dry(a0.g)) || n.face !== a0.face) return true; return closure(g, nk).some((k) => { const s = g.nodes.get(k); return !hereCells.has(s.c + ',' + s.r); }); };
+    const waterOnly = (g1, g2) => B.ice && g1 !== g2 && dry(g1) === dry(g2);   // the two boards differ only in what is water right now
+    const doesSomething = (nk) => { const n = g.nodes.get(nk); if ((n.g !== a0.g && !waterOnly(n.g, a0.g)) || n.face !== a0.face) return true; return closure(g, nk).some((k) => { const s = g.nodes.get(k); return !hereCells.has(s.c + ',' + s.r); }); };
     for (const x of here) {
       const kk = g.kills.get(x); if (kk) kill += kk.paper;
       for (const [nk, h] of g.fwd.get(x) || []) {
