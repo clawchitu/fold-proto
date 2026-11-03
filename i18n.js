@@ -116,7 +116,7 @@
       'chHead.12': '十二 · 三折', 'ch.12.line': '信太长了，折两次才够小。', 'paper.ch12': '硬卡纸，右页外沿接了第三页。它有自己的折痕。',
       'letter.12.title': '右岸来信', 'letter.12.body': '信太长了，我折了两次，又摊开一次。\n石头滚过去，鹤飞过来，书立起又放下——\n最后那一合，碰到你的是我这一页。\n书立够了。放平吧。', 'letter.12.sign': '——右岸', 'letter.12.end': '卷三《倾》完。\n卷四，冰。',
       // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md) ----
-      'vol.4': '卷四', 'chHead.13': '十三 · 冰', 'ch.13.line': '河结冰了。灯一亮，没有影子的地方就化。', 'paper.ch13': '皮纸，透光。河面结了一层冰。',
+      'vol.4': '卷四', credit: 'Haoqiang Lyu 作品 · 合作 Chitu、Shuai Yuan', 'chHead.13': '十三 · 冰', 'ch.13.line': '河结冰了。灯一亮，没有影子的地方就化。', 'paper.ch13': '皮纸，透光。河面结了一层冰。',
       'kind.~': '冰', 'noun.~': '冰', 'kind.u': '水', 'noun.u': '水', melted: '脚下的冰化了，纸人落进了水里，回到起点', 'melted.n': '停住了：{n} 格冰化成了水', froze: '摊平了，河又冻上',
       'letter.13.title': '左岸来信', 'letter.13.body': '河结冰了，一眼全是路。\n可你一举灯，没有影子的地方就化——\n躲到石头底下去。\n它挡了你一卷，现在它是伞。', 'letter.13.sign': '——左岸', 'letter.13.end': '卷四《冰》第一章完。\n下一章，石头停不下来。',
       'slip.ice.title': '冰', 'slip.ice.body': '结了冰的河，摊平时是纸，能走。书停在灯窗里，受光那页上没有影子罩着的冰就化成水——站在上面就落水。摊平，水又冻回去。合上时石头正对的冰会被压碎，碎了就不再冻。', 'slip.ice.pic': '图：摊平走上冰；斜起停住，影子外的冰化了；放平又冻上。',
@@ -227,7 +227,7 @@
       'chHead.12': '12 · Trifold', 'ch.12.line': 'The letter was too long; folded twice it is small enough.', 'paper.ch12': 'Card, with a third page on the right page\'s outer edge. It has a crease of its own.',
       'letter.12.title': 'A Letter from the Right Bank', 'letter.12.body': 'The letter was too long; I folded it twice, and opened it once.\nStones rolled over, cranes flew across, the book stood up and lay down again —\nand at the last close, the page that met you was mine.\nThe book has stood long enough. Lay it flat.', 'letter.12.sign': '— the Right Bank', 'letter.12.end': 'End of Book Three.\nBook Four: ice.',
       // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md) ----
-      'vol.4': 'Book Four', 'chHead.13': '13 · Ice', 'ch.13.line': 'The river froze. Lift the lamp, and whatever has no shadow melts.', 'paper.ch13': 'Vellum; the light comes through. A skin of ice on the river.',
+      'vol.4': 'Book Four', credit: 'By Haoqiang Lyu · with Chitu and Shuai Yuan', 'chHead.13': '13 · Ice', 'ch.13.line': 'The river froze. Lift the lamp, and whatever has no shadow melts.', 'paper.ch13': 'Vellum; the light comes through. A skin of ice on the river.',
       'kind.~': 'ice', 'noun.~': 'ice', 'kind.u': 'water', 'noun.u': 'water', melted: 'The ice under your feet melted; the paper figure fell into the river. Back to the start.', 'melted.n': 'At rest: {n} squares of ice melted', froze: 'Laid flat: the river froze again',
       'letter.13.title': 'A Letter from the Left Bank', 'letter.13.body': 'The river froze: one look, and it is all road.\nBut raise the lamp and whatever has no shadow melts —\nget under the stone.\nIt stood in your way for a whole book. Now it is your umbrella.', 'letter.13.sign': '— the Left Bank', 'letter.13.end': 'End of Book Four, chapter one.\nNext, the stone will not stop.',
       'slip.ice.title': 'Ice', 'slip.ice.body': 'The frozen river is paper while the book lies flat: you can walk it. When the hinge comes to rest in the lamp window, every ice square on the lit page that no shadow covers melts into water — stand on it and you fall. Lay the book flat and the water freezes back. Ice that a stone comes down on when the book closes is crushed, and never freezes again.', 'slip.ice.pic': 'Picture: walk out on the ice; lean and stop — the ice outside the shadow melts; lay it flat and it freezes.',
@@ -347,7 +347,7 @@
       'chHead.12': '十二 · 三つ折り', 'ch.12.line': '手紙が長すぎた。二度折れば、小さくなる。', 'paper.ch12': '厚紙。右ページの外側に三枚目がつづく。自分の折り目を持っている。',
       'letter.12.title': '右岸からの手紙', 'letter.12.body': '手紙が長すぎて、二度折った。そして一度、ひらいた。\n石は転がり、鶴は飛び、本は立って、また寝た——\n最後に閉じたとき、きみに触れたのはわたしのページ。\n本はもう十分に立った。寝かせて。', 'letter.12.sign': '——右岸より', 'letter.12.end': '第三巻『傾く』、完。\n第四巻は、氷。',
       // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md) ----
-      'vol.4': '第四巻', 'chHead.13': '十三 · 氷', 'ch.13.line': '川が凍った。灯りを上げると、影のないところから溶ける。', 'paper.ch13': '薄い皮紙。光が透ける。川に氷が張っている。',
+      'vol.4': '第四巻', credit: 'Haoqiang Lyu 作品 · 協力 Chitu、Shuai Yuan', 'chHead.13': '十三 · 氷', 'ch.13.line': '川が凍った。灯りを上げると、影のないところから溶ける。', 'paper.ch13': '薄い皮紙。光が透ける。川に氷が張っている。',
       'kind.~': '氷', 'noun.~': '氷', 'kind.u': '水', 'noun.u': '水', melted: '足もとの氷が溶けて、紙の人形は川に落ちた。最初から', 'melted.n': '止まった：氷が{n}マス、水になった', froze: '寝かせた。川がまた凍った',
       'letter.13.title': '左岸からの手紙', 'letter.13.body': '川が凍った。ひと目で、ぜんぶ道。\nでもきみが灯りを上げると、影のないところは溶ける——\n石の下に隠れて。\n一巻のあいだ、きみをふさいだ石。いまは傘。', 'letter.13.sign': '——左岸より', 'letter.13.end': '第四巻『氷』第一章、完。\n次の章、石は止まらない。',
       'slip.ice.title': '氷', 'slip.ice.body': '凍った川。本が平らなあいだは紙で、歩ける。灯りの窓で本が止まると、光の当たるページの、影に覆われていない氷は水になる——上に立っていれば落ちる。寝かせれば、水はまた凍る。閉じたとき石の向かいにある氷は砕けて、二度と凍らない。', 'slip.ice.pic': '図：平らなまま氷の上へ。傾けて止めると、影の外の氷が溶ける。寝かせると、また凍る。',
@@ -467,7 +467,7 @@
       'chHead.12': '12장 · 세 겹', 'ch.12.line': '편지가 너무 길다. 두 번 접어야 작아진다.', 'paper.ch12': '두꺼운 종이. 오른쪽 페이지 바깥에 셋째 페이지가 이어진다. 제 접는 선을 가졌다.',
       'letter.12.title': '오른쪽 강가에서 온 편지', 'letter.12.body': '편지가 너무 길어서, 두 번 접었어. 그리고 한 번, 펼쳤어.\n돌은 굴러오고, 학은 날아가고, 책은 섰다가 다시 누웠어—\n마지막으로 닫혔을 때, 너에게 닿은 건 내 페이지였어.\n책은 충분히 섰어. 눕혀 줘.', 'letter.12.sign': '— 오른쪽 강가에서', 'letter.12.end': '제3권 《기울기》 끝.\n제4권, 얼음.',
       // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md) ----
-      'vol.4': '제4권', 'chHead.13': '13장 · 얼음', 'ch.13.line': '강이 얼었다. 등불을 들면, 그림자 없는 곳부터 녹는다.', 'paper.ch13': '얇은 가죽 종이. 빛이 비친다. 강에 얼음이 얼었다.',
+      'vol.4': '제4권', credit: 'Haoqiang Lyu 작품 · 함께 Chitu, Shuai Yuan', 'chHead.13': '13장 · 얼음', 'ch.13.line': '강이 얼었다. 등불을 들면, 그림자 없는 곳부터 녹는다.', 'paper.ch13': '얇은 가죽 종이. 빛이 비친다. 강에 얼음이 얼었다.',
       'kind.~': '얼음', 'noun.~': '얼음', 'kind.u': '물', 'noun.u': '물', melted: '발밑의 얼음이 녹아, 종이 인형이 강에 빠졌어요. 처음부터', 'melted.n': '멈췄어요: 얼음 {n}칸이 물이 됐어요', froze: '눕혔어요. 강이 다시 얼었어요',
       'letter.13.title': '왼쪽 강가에서 온 편지', 'letter.13.body': '강이 얼었어. 한눈에, 전부 길이야.\n그런데 네가 등불을 들면, 그림자 없는 곳은 녹아—\n돌 밑으로 숨어.\n한 권 내내 너를 막던 돌이, 이제는 우산이야.', 'letter.13.sign': '— 왼쪽 강가에서', 'letter.13.end': '제4권 《얼음》 1장 끝.\n다음 장, 돌이 멈추지 않아.',
       'slip.ice.title': '얼음', 'slip.ice.body': '얼어붙은 강. 책이 평평할 때는 종이라서 걸을 수 있어요. 등불 창에서 책이 멈추면, 빛을 받는 페이지에서 그림자에 덮이지 않은 얼음은 물이 돼요—그 위에 서 있으면 빠져요. 눕히면 물은 다시 얼어요. 닫힐 때 돌과 마주 보는 얼음은 부서지고, 다시는 얼지 않아요.', 'slip.ice.pic': '그림: 평평한 채로 얼음 위로. 기울여 멈추면, 그림자 밖의 얼음이 녹아요. 눕히면 다시 얼어요.',
