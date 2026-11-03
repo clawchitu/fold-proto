@@ -265,12 +265,12 @@ const T = {
         if (L.at(X.B.world(s.g, s.face), s.c, s.r) !== '~' || !X.B.shadowsAt(s.g, s.face, s.a).has(s.c + ',' + s.r)) continue;
         for (let j = i + 1; j < st.length; j++) if (st[j].a !== st[j - 1].a || st[j].face !== st[j - 1].face) { if (!L.lit(st[j].a) && X.B.base.grid[st[j - 1].r][st[j - 1].c] === '~') umbrella = true; break; } }
       return [umbrella, m.needsShelter, m.needsIce, (m.shelters || 0) >= 1]; } },
-  slip: { rows: 4, pages: 2, lamp: null, tiles: '.-x~', par: 3, closes: 1, minpar: 2, need: 'ice+shelter', elements: 7, minlen: 12, phases: 0, backs: 0, shelters: 2,
-    seed: ['S-~~.x.x', '---G----', '--------', '--------'],
-    pred: (m, X) => { // 13-4: the umbrella slides — two rests in the window in a row (a lean, then another lean, no flat between), the figure on ice under a shadow at both; and at the first rest some other hinge move kills (the ice under your feet melts when you stop at the wrong angle)
-      const st = X.states; let two = false, kill = false; const onIce = (x) => L.at(X.B.world(x.g, x.face), x.c, x.r) === '~' && X.B.shadowsAt(x.g, x.face, x.a).has(x.c + ',' + x.r);
+  slip: { rows: 4, pages: 2, lamp: null, tiles: '.-xr~', par: 3, closes: 1, minpar: 2, need: 'ice+shelter', elements: 7, minlen: 12, phases: 0, backs: 0, shelters: 2,
+    seed: ['S-~-.x.r', '---G----', '--------', '--------'],
+    pred: (m, X) => { // 13-4: the umbrella slides — two rests in the window in a row (a lean, then another lean, no flat between): at the first the figure is on the river under a shadow (on sheltered ice, or on the shadow itself), at the second it stands on ICE that the moved shadow still covers; and at the first rest some other hinge move kills (stop at the wrong angle and the ice under you melts)
+      const st = X.states; let two = false, kill = false; const shaded = (x) => X.B.shadowsAt(x.g, x.face, x.a).has(x.c + ',' + x.r), onIce = (x) => L.at(X.B.world(x.g, x.face), x.c, x.r) === '~' && shaded(x);
       for (let i = 1; i < st.length; i++) { const s = st[i], p = st[i - 1]; if (s.a === p.a || s.face !== p.face || !L.lit(s.a) || !L.lit(p.a)) continue;
-        if (onIce(p) && onIce(s)) { two = true; const kk = X.g.kills.get(X.g.key(p)); if (kk && kk.paper) kill = true; } }
+        if (shaded(p) && onIce(s)) { two = true; const kk = X.g.kills.get(X.g.key(p)); if (kk && kk.n) kill = true; } }
       return [two, kill, m.needsShelter, m.needsIce]; } },
   crack: { rows: 4, pages: 2, lamp: null, tiles: '.-xr~g', par: 4, closes: 1, minpar: 3, need: 'ice', elements: 8, minlen: 15, phases: 1, backs: 0,
     seed: ['G~~...r.', '---xg---', '---S----'],

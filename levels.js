@@ -768,6 +768,17 @@ const LEVELS = [
       'xS.....G----',
     ],
   },
+  // ---- vol. 4 《冰》 chapter 13 「冰」 (docs/design-ch13.md): the frozen river. Ice ~ is paper while the book lies flat or is closed;
+  // when the hinge comes to REST in the lamp window every ice square on the lit page (right-bank lamp: the left page) that no
+  // shadow covers melts into water (a gap; standing on it you fall); laid flat again it all freezes back; a stone that comes
+  // down on ice when the book closes crushes it: a gap for good. The shadow that blocked you for three books is an umbrella now.
+  {
+    id: 'ice', tier: 'teach', chapter: 13, needs: ['needsShade'],   // 13-1 · teach · lying flat, ice is paper: walk (1,0) to (2,0). The gap (3,0) wants the (7,0) stone's shadow (70°); lean standing on the paper and the ice behind you melts — harmless; lean standing ON the ice and it melts under you (back to the start, the book as it is: lay it flat and the river is ice again). Hand-drawn: par 1, len 5, dead 0; the (4,1) stone only walls the stacks so that closing does nothing
+    map: [
+      'S~.--..x',
+      '---Gx---',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

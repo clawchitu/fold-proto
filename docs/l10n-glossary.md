@@ -65,6 +65,14 @@ what en already allows. One term per concept — never two words for one thing.
 | 纸人 | paper figure | 紙の人形 | 종이 인형 | |
 | 她 · 那个人 | her · the other one | 彼女 · その人 | 그녀 · 그 사람 | the figure on the far bank |
 | 终点 | goal | 終点 | 도착점 | |
+| 冰 | ice | 氷 | 얼음 | vol. 4; the volume's name too (`letter.12.end`) |
+| 水 | water | 水 | 물 | melted ice; a gap |
+| 化 · 化成水 | melt | 溶ける | 녹다 | the rest in the lamp window |
+| 冻 · 冻回去 | freeze (back) | 凍る · また凍る | 얼다 · 다시 얼다 | lying flat |
+| 压碎 | crush (the ice) | 砕ける | 부서지다 | the press; a gap for good |
+| 伞 · 影子是伞 | umbrella · the shadow is an umbrella | 傘 · 影は傘 | 우산 · 그림자는 우산 | ch. 13 image |
+| 停住 · 停在 … 上 | stop · come to rest at … | 止まる · …で止める | 멈추다 · …에서 멈추다 | the rest beat (not the sweep) |
+| 皮纸 | vellum | 皮紙 | 가죽 종이 | vol. 4 paper |
 
 ## Verbs and states
 
@@ -94,6 +102,7 @@ what en already allows. One term per concept — never two words for one thing.
 | 卷一《两岸》 | Book One, The Two Banks | 第一巻『両岸』 | 제1권 《양안》 |
 | 卷二《翻页》 | Book Two, Turning the Page | 第二巻『ページをめくる』 | 제2권 《책장 넘기기》 |
 | 卷三《倾》 | Book Three, Tilt | 第三巻『傾く』 | 제3권 《기울기》 |
+| 卷四《冰》 | Book Four, Ice | 第四巻『氷』 | 제4권 《얼음》 |
 | 第 n 章 | Chapter n | 第n章 | n장 |
 | 第三章完。 | End of Chapter Three. | 第三章、完。 | 제3장 끝. |
 | 暗信 | hidden letter | 隠し手紙（タグ 隠し） | 숨은 편지 (태그 숨은) |
@@ -115,6 +124,7 @@ what en already allows. One term per concept — never two words for one thing.
 | 10 | 鹤 | Crane | 十 · 鶴 | 10장 · 학 |
 | 11 | 来回 | To and Fro | 十一 · 往き来 | 11장 · 오가기 |
 | 12 | 三折 | Trifold | 十二 · 三つ折り | 12장 · 세 겹 |
+| 13 | 冰 | Ice | 十三 · 氷 | 13장 · 얼음 |
 
 ## Native notes (letterfold/tools/make-strings.js, not edited here)
 
