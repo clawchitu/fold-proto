@@ -291,7 +291,52 @@ const T = {
       for (let i = 1; i < pressAt; i++) { const s = st[i]; if (!L.lit(s.a)) continue; const w = X.B.world(s.g, s.face); if (L.at(w, s.c, s.r) !== '~') continue;
         const src = X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r); if (src == null || src === 'A') continue; if (L.at(w, L.mirror(src), s.r) === 'g') glued = true; }
       return [glued, m.before, m.needsShelter, m.needsIce, m.closes >= 1]; } },
+  // ---- vol. 4 ch. 14 「滑」 (docs/design-ch14.md): on ice a loose stone slides to the first square that is not ice; water sinks it into paper for good ----
+  slide: { rows: 3, pages: 2, lamp: null, tiles: '.-xr~', par: 2, closes: 1, minpar: 1, need: 'roll+slide', elements: 6, minlen: 6, maxlen: 10, phases: 0, backs: 0, slides: 1,
+    seed: ['S.-.~~~r', '...G----', '--------'],
+    pred: (m, X) => { // 14-1: a pass of the solution slides a stone two or more ice squares; the one-square reader (ch. 9) is wrong about where it lies
+      let far = false; for (const [p] of passesOf(X.states)) if (rollEv(X, p).some((e) => e.slid >= 2)) far = true;
+      return [far, m.needsSlide, m.needsRoll]; } },
+  aim: { rows: 4, pages: 2, lamp: 'L', tiles: '.-xr~A', par: 3, closes: 1, minpar: 2, need: 'roll+slide+lamp', elements: 8, minlen: 11, phases: 0, backs: 0, sinks: 1,
+    seed: ['..x.-.G-', '.---A~~r', 'S.x.....', '--------'],
+    pred: (m, X) => { // 14-2: rest first, pass second — a stone sinks in WATER that a rest of the solution melted (ice on the drawn board) and the solution walks that square afterwards: the rest chose where the stone stops
+      return [sunk(X, { water: true, walked: true }), (m.rests || 0) >= 1, m.needsSlide, m.needsLamp, m.needsIce]; } },
+  plug: { rows: 4, pages: 2, lamp: 'L', tiles: '.-xr~', par: 4, closes: 1, minpar: 3, need: 'roll+slide+lamp', elements: 8, minlen: 15, phases: 0, backs: 0, sinks: 1,
+    seed: ['G.x..~~r', '..-.-...', 'S.x.~~~r', '--------'],
+    pred: (m, X) => { // 14-3: the sunk stone is paper the press cannot crush — it sinks (in water a rest made) in a square that faces a stone; a close follows; the solution walks that square after the close
+      return [sunk(X, { water: true, faces: true, closed: true, walked: true }), (m.rests || 0) >= 1, m.needsSlide, m.needsLamp, m.closes >= 1]; } },
+  hover14: { rows: 4, pages: 2, lamp: null, tiles: '.-xr~g', par: 4, closes: 2, minpar: 3, need: 'roll+slide', elements: 9, minlen: 15, phases: 1, backs: 0, slides: 1,
+    seed: ['S.g.-~~r', '.x--.-..', '..-..~r.', '---.-..G'],
+    pred: (m, X) => { // 14-4: open a little and close again — no pass, the stone at the ice's edge does not slide: two presses with the stone still. Open flat between them (the ch. 9 habit) and it slides
+      return [hoversOf(X.states).length >= 1, m.needsHover, (m.slides || 0) >= 1, m.needsSlide]; } },
+  brake: { rows: 4, pages: 2, lamp: null, tiles: '.-xr~', par: 4, closes: 1, minpar: 3, need: 'roll+slide+brake', elements: 8, minlen: 15, phases: 0, backs: 0, brakes: 1,
+    seed: ['G-......', '..x.S~~r', '--.-....', '........'],
+    pred: (m, X) => { // 14-5: the body is the brake — the stone sinks before her feet, in a square a left stone faces; a close follows and crushes nothing there; the solution walks it after the close
+      return [sunk(X, { brake: true, faces: true, closed: true, walked: true }), (m.brakes || 0) >= 1, m.needsSlide, m.closes >= 1]; } },
 };
+// ch. 14: the passes of a path — [p, s, i] for every hinge move that takes the lifted page through upright
+function passesOf(st) { const out = []; for (let i = 1; i < st.length; i++) { const p = st[i - 1], s = st[i]; if (p.face === s.face && p.a !== s.a && L.passes(p.a, s.a)) out.push([p, s, i]); } return out; }
+// ch. 14: the roll events of the pass from state p (the figure where she stands), on a copy of the board
+const rollEv = (X, p, fig = { c: p.c, r: p.r }) => L.roll({ ...X.B.world(p.g, p.face), grid: X.B.G[p.g].map((r) => r.slice()) }, fig);
+// ch. 14: does some pass of the solution sink a stone that qualifies? water: it sank in water that a rest made (ice on the drawn board);
+// brake: it sank there only because the figure stood in its way; faces: the square faces a stone (the press would crush ice there);
+// closed: a press follows; walked: the solution stands on that square afterwards (after the press, when closed is asked)
+function sunk(X, q) {
+  const st = X.states;
+  for (const [p, , i] of passesOf(st)) {
+    const w = X.B.world(p.g, p.face), free = q.brake ? rollEv(X, p, null) : null;
+    for (const e of rollEv(X, p)) {
+      if (!e.sank) continue; const { c, r } = e.cells[1];
+      if (q.water && (e.sank !== 'water' || X.B.base.grid[r][L.colOf(w, c, r)] !== '~')) continue;
+      if (q.brake && free.some((f) => f.sank && f.cells[1].c === c && f.cells[1].r === r)) continue;
+      if (q.faces && !L.isOpaque(L.at(w, L.mirror(c), r))) continue;
+      let from = i; if (q.closed) { from = -1; for (let j = i + 1; j < st.length; j++) if (C.pressed(st[j - 1], st[j])) { from = j; break; } if (from < 0) continue; }
+      if (q.walked && !st.slice(from).some((x) => x.c === c && x.r === r)) continue;
+      return true;
+    }
+  }
+  return false;
+}
 // ch. 12: the MAP column / page (0 left, 1 right, 2 third) of a state on a trifold board — face 2 shifts one page, face 3 reads the top layer
 const mc = (X, s) => (s.face === 2 ? s.c + 4 : L.colOf(X.B.world(s.g, s.face), s.c, s.r));
 const pg = (X, s) => Math.floor(mc(X, s) / 4);
@@ -304,7 +349,7 @@ function hoversOf(st) { const out = []; for (let i = 1; i < st.length; i++) { if
     for (let j = i + 1; j < st.length; j++) { if (st[j].face !== st[i].face || !L.standing(st[j].a)) break; if (G_posture(st[j].a) === 'fold') { out.push([i, j]); break; } } } return out; }
 const G_posture = C.posture;
 const t = T[name]; if (!t) throw new Error('name');
-const opts = { ...t, iters: 1e9, restarts: 1, seed: seedN, nodead: false, noride: false, leftx: false, maxvoid: 0.62, maxlen: 0, matched: false, goalT: false, minflips: 0, configs: 0, switches: 0, mincloses: 0, fros: t.fros || 0, shelters: t.shelters || 0 };
+const opts = { ...t, iters: 1e9, restarts: 1, seed: seedN, nodead: false, noride: false, leftx: false, maxvoid: 0.62, maxlen: t.maxlen || 0, matched: false, goalT: false, minflips: 0, configs: 0, switches: 0, mincloses: 0, fros: t.fros || 0, shelters: t.shelters || 0, slides: t.slides || 0, sinks: t.sinks || 0, brakes: t.brakes || 0 };
 const mk = (map) => ({ map, ...(t.lamp ? { lamp: t.lamp } : {}), ...(t.trifold ? { trifold: true } : {}) });   // ch. 12: trifold boards
 function detail(level) { const B = G.prep(level); const g = G.explore(B); const bp = G.bestPath(g); if (!bp) return null; return { B, g, states: bp.path.map((k) => g.nodes.get(k)) }; }
 function score(level) {

@@ -398,7 +398,7 @@
     paintTiles(); sound.slide();
     events.forEach((e) => flash(cells[e.cells[1].r][e.cells[1].c]));
     const last = events[events.length - 1];
-    toast(t(last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: mapCol(last.cells[1].c, last.cells[1].r) + 1 }) }));
+    toast(t(last.sank ? 'rolledSank' : last.slid ? 'rolledSlid' : last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: mapCol(last.cells[1].c, last.cells[1].r) + 1 }) }));   // vol. 4 ch. 14: on ice it slid, or sank
     bus.emit('roll', events);
   }
 

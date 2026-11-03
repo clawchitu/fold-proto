@@ -24,7 +24,7 @@ const WET_CHAPTER = 7;   // final 2 → 3 (Chitu 10/25, difficulty-v3.md §6: th
 const CHAPTER_PAR_MAX = 24;
 const CHAPTER_START = [0, 5, 13, 19, 25];   // first level index of chapters 1–5 (levels.js comments); later levels may carry `chapter`
 const chapterOf = (lv, i) => lv.chapter || CHAPTER_START.filter((s) => s <= i).length;
-const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter'];
+const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide'];
 
 // One hinge move: the state after turning the hinge from s.a to a, or null if the figure falls or is crushed on the way.
 // The angle walks in 5° steps; a figure on a shadow rides it. Each time the lifted page passes upright (vol. 3: the
@@ -45,7 +45,7 @@ function sweep(B, s, a, opts = {}) {
   // went flat. A level that needs a re-close from a lean (two presses, no pass between: needsHover) is unsolvable, or dearer, in it.
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a < L.FOLD_MIN && !L.passes(s.a, a);
   for (let x = s.a + step; step > 0 ? x <= a : x >= a; x += step) {
-    if ((rolls && L.passes(x - step, x)) || (forced && x === s.a + step)) { g = B.roll(g, s.face, cur); w = worldOf(B, { ...s, g }); src = null; }
+    if ((rolls && L.passes(x - step, x)) || (forced && x === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide); w = worldOf(B, { ...s, g }); src = null; }
     w.char = cur;
     const onShadow = !L.isFloor(L.at(w, cur.c, cur.r));   // a shadow on either page (ch. 8 lamp), or an open angle gate
     if (onShadow) { if (src == null) src = L.shadows(w, x - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
@@ -136,12 +136,13 @@ function grids(level) {
   };
   // the lifted page passed upright (vol. 3 ch. 9): the loose stones on the facing page roll, unless the figure (fig) holds
   // one. Keyed on the figure's cell only when it stands on the facing page — on the left page it is in nobody's way.
-  const roll = (g, face, fig) => {
+  // vol. 4 ch. 14 「滑」: on ice the stone slides (logic.js roll); noSlide is the ch. 9 player's model (ice is paper: one square and stop).
+  const roll = (g, face, fig, noSlide) => {
     const held = fig && L.isRight(fig.c) ? fig.c + ',' + fig.r : '-';
-    const k = 'r' + g + ',' + face + ',' + held;
+    const k = 'r' + g + ',' + face + ',' + held + (noSlide ? 'n' : '');
     if (memo.has(k)) return memo.get(k);
     const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp };
-    const ev = L.roll(s, held === '-' ? null : fig);
+    const ev = L.roll(s, held === '-' ? null : fig, { noSlide });
     if (!ev.length) { memo.set(k, g); return g; }
     return store(k, s.grid);
   };
@@ -469,6 +470,10 @@ function report(lv, withDifficulty = true) {
     out.needsIce = !ni || (full && ni.cost > full.cost) || !survives(lv, ni.path);   // dearer, or that player's route drowns on the real board
     const ns = solve(lv, ANGLES, null, { noShelter: true });   // shadows do not protect the ice: unsolvable, or dearer = the solution hides under a shadow
     out.needsShelter = !ns || (full && ns.cost > full.cost);
+    if (all.includes('r')) {   // vol. 4 ch. 14 「滑」: the ch. 9 reader — on ice a loose stone rolls one square and stops — finds no route, a dearer one, or one that fails on the real board
+      const nsl = solve(lv, ANGLES, null, { noSlide: true });
+      out.needsSlide = !nsl || (full && nsl.cost > full.cost) || !survives(lv, nsl.path);
+    }
   }
   if (lv.trifold) out.needsTrifold = !solve(lv, ANGLES, null, { noFlap: true });   // vol. 3 ch. 12: unsolvable without turning the second crease
   else if (lv.map[0].length > 2 * L.N) out.needsFlip = !solve(lv, ANGLES, null, { noFlip: true });   // unsolvable without turning the page
@@ -525,7 +530,8 @@ LEVELS.forEach((lv, i) => {
     ('needsHover' in r ? `  needsHover=${r.needsHover}` : '') +
     ('needsFlip' in r ? `  needsFlip=${r.needsFlip}` : '') +
     ('needsTrifold' in r ? `  needsTrifold=${r.needsTrifold}` : '') +
-    ('needsIce' in r ? `  needsIce=${r.needsIce} needsShelter=${r.needsShelter}` : ''));
+    ('needsIce' in r ? `  needsIce=${r.needsIce} needsShelter=${r.needsShelter}` : '') +
+    ('needsSlide' in r ? `  needsSlide=${r.needsSlide}` : ''));
   if (!full) { fail('UNSOLVABLE'); return; }
   console.log('   ' + full.steps.join(' → '));
   const d = lv.optional ? { score: 99, tier: 'final', structure: '-', insight: '-', par: full.cost, walk: full.walk, forks: '-', window: '-', combo: '-', trap: false, greedy: '-', misdirect: false, undo: '-', away: '-', dead: '-', deadEnds: '-', before: false, made: false } : analyse(lv);   // v2 analyse is exponential in par; 暗信 levels are gated by v3 only

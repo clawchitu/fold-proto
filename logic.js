@@ -415,15 +415,34 @@
   // figure standing in front of it — it stays. The stone nearest the crease rolls first, so a line of them rolls together;
   // one that stands beside the crease has nowhere lower to go. Stones on the flat left page never roll. Returns the events,
   // nearest the crease first; `fig` is the figure's cell (default s.char), the one thing on the page that can hold a stone.
-  function roll(s, fig = s.char) {
+  //
+  // Ice (vol. 4 ch. 14 「滑」, docs/design-ch14.md): a loose stone that rolls onto ICE does not stop. It slides along the
+  // continuous ice to the first square that is not ice: paper stops it (it rests there), a gap it drops into and fills,
+  // WATER it sinks in — that square is paper from then on. Anything else ahead of the ice it slides on — a stone, a door,
+  // ink, glue, a key, her square, the start, the figure, the crease — and it breaks through the LAST ice square and sinks:
+  // that square is paper too. A loose stone never comes to rest on ice. Rolling straight into water (no ice first) sinks
+  // it the same way. opts.noSlide is the ch. 9 player's model (check.js needsSlide): ice is paper — one square and stop.
+  // Event: { type: 'roll', cells: [from, to], filled, slid, sank } — slid = ice squares it crossed, sank = 'water' (sank
+  // in water) | 'ice' (broke through the last ice) | null; filled = the stone is gone and `to` is paper now.
+  function roll(s, fig = s.char, opts = {}) {
     const events = [];
+    const held = (c, r) => fig && fig.c === c && fig.r === r;
     for (let r = 0; r < s.h; r++) for (let c = N + 1; c < vw(s); c++) {   // trifold face 0: the third page rolls with the right page
       if (at(s, c, r) !== 'r') continue;
-      if (fig && fig.c === c - 1 && fig.r === r) continue;
-      const ahead = at(s, c - 1, r);
-      if (ahead !== '.' && ahead !== '-') continue;
-      put(s, c - 1, r, ahead === '-' ? '.' : 'r'); put(s, c, r, '.');
-      events.push({ type: 'roll', cells: [{ c, r }, { c: c - 1, r }], filled: ahead === '-' });
+      if (held(c - 1, r)) continue;
+      let ahead = at(s, c - 1, r);
+      if (opts.noSlide) { if (ahead === '~') ahead = '.'; else if (ahead === 'u') ahead = '-'; }
+      if (ahead !== '.' && ahead !== '-' && ahead !== '~' && ahead !== 'u') continue;
+      put(s, c, r, '.');
+      let d = c - 1, slid = 0, sank = null;
+      while (ahead === '~') {   // sliding: the next square is ice too, or something that stops the stone on this ice
+        const next = d - 1 >= N && !held(d - 1, r) ? at(s, d - 1, r) : null;
+        if (next === '.' || next === '-' || next === '~' || next === 'u') { d--; slid++; ahead = next; }
+        else { sank = 'ice'; break; }
+      }
+      if (ahead === 'u') sank = 'water';
+      put(s, d, r, ahead === '.' ? 'r' : '.');
+      events.push({ type: 'roll', cells: [{ c, r }, { c: d, r }], filled: ahead !== '.', slid, sank });
     }
     return events;
   }

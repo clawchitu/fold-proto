@@ -103,7 +103,7 @@
       'slip.gate.title': '活页门', 'slip.gate.body': '一片纸折的门。页斜起来它才立着，能走；放平或合上，它就趴回缺口里。站在上面的时候别让它趴下。', 'slip.gate.pic': '图：斜起，门立起来；站在门上放平，人掉下去；再斜起，走过门到她。',
       // vol. 3 「倾」 · chapter 9 「滚」 (docs/design-vol3.md, docs/design-ch9.md): card paper, the loose stone, the ninth letter
       'vol.3': '卷三', 'chHead.9': '九 · 滚', 'ch.9.line': '书立起来，什么都往折痕滚。', 'paper.ch9': '硬卡纸。立得住。', 'pre.roll': '松石',
-      'kind.r': '松石', 'noun.r': '松石', rolled: '松石滚到了{col}', rolledIn: '松石掉进缺口，那里是纸了', rollHeld: '你挡住了松石',
+      'kind.r': '松石', 'noun.r': '松石', rolled: '松石滚到了{col}', rolledIn: '松石掉进缺口，那里是纸了', rolledSlid: '松石在冰上滑到了{col}', rolledSank: '松石在冰上滑着，沉到了{col}，那里是纸了', rollHeld: '你挡住了松石',
       'letter.9.title': '左岸来信', 'letter.9.body': '我过不去，就把东西送过去。\n书立起来的时候，什么都往低处滚——\n低处是折痕，折痕是你。\n别接，让它滚到底。', 'letter.9.sign': '——左岸', 'letter.9.end': '卷三《倾》第一章完。\n下一章，石头太重了。',
       'slip.roll.title': '松石', 'slip.roll.body': '一颗没粘住的石头。书每立起来一次——经过 90°，不用合上——它就往折痕滚一格；滚进缺口，缺口就成了纸。它不会滚回来。', 'slip.roll.pic': '图：斜起，石头滚了一格；放平，它掉进缺口，缺口成了桥。',
       'chHead.10': '十 · 鹤', 'ch.10.line': '每合一次书，鹤就飞到对页。', 'paper.ch10': '硬卡纸。角上折了只鹤。', 'pre.crane': '纸鹤',
@@ -214,7 +214,7 @@
       'slip.gate.title': 'Paper Gate', 'slip.gate.body': 'A door folded from paper. It stands only while the page leans — then it is floor. Flat or closed, it lies back down into the gap. Do not be standing on it when it does.', 'slip.gate.pic': 'Picture: leaning, the gate stands; flattening while standing on it, she falls; leaning again, she walks through to the letter.',
       // vol. 3 「倾」 · chapter 9 「滚」 (docs/design-vol3.md, docs/design-ch9.md)
       'vol.3': 'Book Three', 'chHead.9': '9 · Roll', 'ch.9.line': 'Stand the book up and everything rolls to the crease.', 'paper.ch9': 'Card. It stands on its own.', 'pre.roll': 'loose stone',
-      'kind.r': 'loose stone', 'noun.r': 'loose stone', rolled: 'the loose stone rolled to {col}', rolledIn: 'the loose stone dropped into the gap: paper now', rollHeld: 'you are holding the loose stone',
+      'kind.r': 'loose stone', 'noun.r': 'loose stone', rolled: 'the loose stone rolled to {col}', rolledIn: 'the loose stone dropped into the gap: paper now', rolledSlid: 'the loose stone slid over the ice to {col}', rolledSank: 'the loose stone slid over the ice and sank at {col}: paper now', rollHeld: 'you are holding the loose stone',
       'letter.9.title': 'A Letter from the Left Bank', 'letter.9.body': 'I cannot cross, so I send things over.\nWhen the book stands, everything rolls to the low place —\nthe low place is the crease, and the crease is you.\nDon’t catch it. Let it roll all the way.', 'letter.9.sign': '— the Left Bank', 'letter.9.end': 'End of Book Three, chapter one.\nNext, the stones are too heavy.',
       'slip.roll.title': 'Loose Stone', 'slip.roll.body': 'A stone that is not glued down. Each time the book stands up — past 90°, no need to close — it rolls one square towards the crease; into a gap, and the gap is paper. It never rolls back.', 'slip.roll.pic': 'Picture: leaning, the stone rolls one square; flat again, it drops into the gap and the gap is a bridge.',
       'chHead.10': '10 · Crane', 'ch.10.line': 'Each time the book closes, the crane flies to the other page.', 'paper.ch10': 'Card. A crane folded from the corner.', 'pre.crane': 'paper crane',
@@ -331,7 +331,7 @@
       'slip.gate.title': '紙の扉', 'slip.gate.body': '紙を折った扉。ページが傾いているあいだだけ立ち、そのあいだだけ歩ける。平らにするか閉じると、すき間へ倒れる。その上に立ったまま倒さないこと。', 'slip.gate.pic': '図：傾けると扉が立つ。扉の上で平らにすると落ちる。もう一度傾けて、扉を抜けて彼女へ。',
       // vol. 3 「傾く」 · chapter 9 「転石」
       'vol.3': '第三巻', 'chHead.9': '九 · 転石', 'ch.9.line': '本を立てると、なにもかも折り目へ転がる。', 'paper.ch9': '厚紙。ひとりで立つ。', 'pre.roll': '転がる石',
-      'kind.r': '転がる石', 'noun.r': '転がる石', rolled: '転がる石が{col}へ転がった', rolledIn: '転がる石がすき間に落ちて、そこは紙になった', rollHeld: 'あなたが転がる石を止めている',
+      'kind.r': '転がる石', 'noun.r': '転がる石', rolled: '転がる石が{col}へ転がった', rolledIn: '転がる石がすき間に落ちて、そこは紙になった', rolledSlid: '転がる石が氷の上を{col}まで滑った', rolledSank: '転がる石が氷の上を滑って{col}で沈み、そこは紙になった', rollHeld: 'あなたが転がる石を止めている',
       'letter.9.title': '左岸からの手紙', 'letter.9.body': '渡れないなら、ものを送る。\n本を立てると、なにもかも低いほうへ転がる——\n低いほうは折り目で、折り目はきみ。\n受け止めないで。最後まで転がして。', 'letter.9.sign': '——左岸より', 'letter.9.end': '第三巻『傾く』第一章、完。\n次の章、石は重すぎる。',
       'slip.roll.title': '転がる石', 'slip.roll.body': '糊づけされていない石。本が立つたび——90°を越えれば、閉じなくても——折り目へ一マス転がる。すき間に落ちれば、そこは紙になる。戻ってはこない。', 'slip.roll.pic': '図：傾けると石が一マス転がる。寝かせるとすき間に落ちて、すき間は橋になる。',
       // chapter 10 「鶴」
@@ -451,7 +451,7 @@
       'slip.gate.title': '종이 문', 'slip.gate.body': '종이를 접어 만든 문. 페이지가 기울어 있는 동안에만 서 있고, 그때만 걸을 수 있어요. 평평하게 펴거나 닫으면 틈으로 도로 누워요. 그 위에 선 채로 눕히지 마세요.', 'slip.gate.pic': '그림: 기울이면 문이 서요. 문 위에서 펴면 떨어져요. 다시 기울여, 문을 지나 그녀에게.',
       // vol. 3 「기울기」 · chapter 9 「구르기」
       'vol.3': '제3권', 'chHead.9': '9장 · 구르기', 'ch.9.line': '책을 세우면, 모든 것이 접는 선으로 굴러간다.', 'paper.ch9': '두꺼운 종이. 혼자 선다.', 'pre.roll': '구르는 돌',
-      'kind.r': '구르는 돌', 'noun.r': '구르는 돌', rolled: '구르는 돌이 {col:으로} 굴러갔어요', rolledIn: '구르는 돌이 틈에 빠져, 거기는 종이가 됐어요', rollHeld: '내가 구르는 돌을 막고 있어요',
+      'kind.r': '구르는 돌', 'noun.r': '구르는 돌', rolled: '구르는 돌이 {col:으로} 굴러갔어요', rolledIn: '구르는 돌이 틈에 빠져, 거기는 종이가 됐어요', rolledSlid: '구르는 돌이 얼음 위를 미끄러져 {col:으로} 갔어요', rolledSank: '구르는 돌이 얼음 위를 미끄러지다 {col:에서} 가라앉아, 거기는 종이가 됐어요', rollHeld: '내가 구르는 돌을 막고 있어요',
       'letter.9.title': '왼쪽 강가에서 온 편지', 'letter.9.body': '건널 수 없으니, 물건을 보낼게.\n책을 세우면 모든 것이 낮은 곳으로 굴러가—\n낮은 곳은 접는 선, 접는 선은 너야.\n받지 마. 끝까지 구르게 둬.', 'letter.9.sign': '— 왼쪽 강가에서', 'letter.9.end': '제3권 《기울기》 1장 끝.\n다음 장, 돌이 너무 무거워.',
       'slip.roll.title': '구르는 돌', 'slip.roll.body': '풀로 붙이지 않은 돌. 책이 설 때마다—90°를 넘으면, 닫지 않아도—접는 선 쪽으로 한 칸 굴러요. 틈에 빠지면 거기는 종이가 돼요. 되돌아오지 않아요.', 'slip.roll.pic': '그림: 기울이면 돌이 한 칸 굴러요. 눕히면 틈에 빠지고, 틈은 다리가 돼요.',
       // chapter 10 「학」

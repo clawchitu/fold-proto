@@ -75,7 +75,7 @@ function sweep(B, s, a1, opts = {}) {
   const rolls = !opts.noFro || a1 >= L.FOLD_MIN || s.a >= L.FOLD_MIN;   // ch. 11: opts.noFro = passes count only with a press (check.js move)
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a1 < L.FOLD_MIN && !L.passes(s.a, a1);   // ch. 11: opts.openPass = every opening rolls
   for (let a = s.a + step; step > 0 ? a <= a1 : a >= a1; a += step) {
-    if ((rolls && L.passes(a - step, a)) || (forced && a === s.a + step)) { g = B.roll(g, s.face, cur); w = B.world(g, s.face); src = null; }
+    if ((rolls && L.passes(a - step, a)) || (forced && a === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide); w = B.world(g, s.face); src = null; }   // ch. 14: opts.noSlide = ice is paper to the stone (one square and stop)
     const onShadow = !L.isFloor(L.at(w, cur.c, cur.r));
     if (onShadow) { if (src == null) src = B.shadowsAt(g, s.face, a - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
     const to = L.ride({ ...w, char: cur }, cur, src, a);
@@ -347,6 +347,27 @@ function measure(level) {
       out.melts += n;
       if (L.at(w, s.c, s.r) === '~' && B.shadowsAt(s.g, s.face, s.a).has(s.c + ',' + s.r)) out.shelters++;
     }
+    // vol. 4 ch. 14 「滑」 (docs/design-ch14.md): needsSlide — the ch. 9 reader (on ice a loose stone rolls one square and stops)
+    // finds no route, a dearer one, or one that fails on the real board.
+    //   slides – hinge moves of the solution in which a loose stone slid across ice (one or more ice squares)
+    //   sinks  – hinge moves of the solution in which a loose stone sank (in water, or through the last ice before a block)
+    //   brakes – hinge moves of the solution in which the figure's body decided where a stone sank (the roll with her there sinks a stone the roll without her would not sink there)
+    if (all.includes('r')) {
+      const gs = explore(B, ANGLES, B.start, { noSlide: true }), bs2 = bestPath(gs);
+      out.needsSlide = !bs2 || bs2.par > bp.par || !survives(B, bs2.path.map((k) => gs.nodes.get(k)));
+      out.slides = 0; out.sinks = 0; out.brakes = 0;
+      for (let i = 1; i < states.length; i++) {
+        const p = states[i - 1], s = states[i];
+        if (p.face !== s.face || p.a === s.a || !L.passes(p.a, s.a)) continue;
+        const w0 = { ...B.world(p.g, p.face), grid: B.G[p.g].map((row) => row.slice()) };
+        const ev = L.roll(w0, { c: p.c, r: p.r });
+        if (ev.some((e) => e.slid > 0)) out.slides++;
+        if (ev.some((e) => e.sank)) out.sinks++;
+        const w1 = { ...B.world(p.g, p.face), grid: B.G[p.g].map((row) => row.slice()) };
+        const free = L.roll(w1, null);
+        if (ev.some((e) => e.sank && !free.some((f) => f.sank && f.cells[1].c === e.cells[1].c && f.cells[1].r === e.cells[1].r))) out.brakes++;
+      }
+    }
   }
   // ch. 10: presses in the solution that carried the figure to the other page on a crane (a close or a turn after which it stands on the other page)
   out.carries = states.filter((s, i) => i > 0 && (s.a !== states[i - 1].a || s.face !== states[i - 1].face) && posture(s.a) === 'fold' && L.isRight(s.c) !== L.isRight(states[i - 1].c)).length;
@@ -466,7 +487,7 @@ function fitness(level, opts, m) {
   m = m || measure(level);
   if (!m.solvable) return -1000 + (m.states || 0) * 0.05;
   const needOne = (n) => n === 'glue' ? m.glueFires || m.needsGlue : n === 'shade' ? m.needsShade : n === 'ride' ? m.ride : n === 'made' ? m.made : n === 'roll' ? m.needsRoll : n === 'crane' ? m.needsCrane
-    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : true;
+    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : true;
   const need = String(opts.need).split('+').every(needOne);
   // vol. 1 constraints (postmortem §6): --nodead no dead state anywhere; --noride the minimal solution never rides a shadow
   // (3-3 comes before the ride is taught); --minlen reject short boards early
@@ -475,7 +496,8 @@ function fitness(level, opts, m) {
   // v3 floors (difficulty-v3.md): --phases N grid-changing presses, --backs N closes from a stone's back, --configs N closed configurations
   const v3 = (opts.phases && m.phases < opts.phases) || (opts.backs && m.backs < opts.backs) || (opts.configs && m.configs < opts.configs) || (opts.switches && m.stackSwitches < opts.switches) || (opts.mincloses && m.closes < opts.mincloses)
     || (opts.rolls && (m.rolls || 0) < opts.rolls) || (opts.fills && (m.fills || 0) < opts.fills) || (opts.carries && (m.carries || 0) < opts.carries) || (opts.fros && (m.fros || 0) < opts.fros)   // ch. 11: --fros N leans that come back without a press
-    || (opts.shelters && (m.shelters || 0) < opts.shelters);   // ch. 13: --shelters N rests on ice under a shadow
+    || (opts.shelters && (m.shelters || 0) < opts.shelters)   // ch. 13: --shelters N rests on ice under a shadow
+    || (opts.slides && (m.slides || 0) < opts.slides) || (opts.sinks && (m.sinks || 0) < opts.sinks) || (opts.brakes && (m.brakes || 0) < opts.brakes);   // ch. 14: --slides / --sinks / --brakes N
   if (m.par > opts.par || m.closes > opts.closes || !m.stepped15 || !need || m.par < opts.minpar || vol1 || v3) return -500 + m.par * 10 + Math.min(m.steps, 10) + 5 * (m.phases || 0) + 5 * (m.backs || 0);
   let f = 12 * m.par + 2 * Math.min(m.steps, 14) - 1.5 * Math.max(0, m.steps - 16);
   f += 8 * Math.min(m.phases, 3) + 8 * Math.min(m.backs, 2) + 3 * Math.min(m.configs, 3) + 4 * Math.min(m.stackSwitches, 4);   // v3: imagined boards, stone's backs, held configurations
@@ -485,6 +507,7 @@ function fitness(level, opts, m) {
   f += 4 * Math.min(m.rolls || 0, 3) + 3 * Math.min(m.fills || 0, 2);   // ch. 9: rolls the player must count, stones that became bridges
   f += 5 * Math.min(m.fros || 0, 2);   // ch. 11: a lean that comes back is the cheapest way to buy two passes — and looks like nothing
   f += 5 * Math.min(m.shelters || 0, 2) + 2 * Math.min(m.rests || 0, 3);   // ch. 13: rests under an umbrella; rests the player must choose
+  f += 3 * Math.min(m.slides || 0, 2) + 4 * Math.min(m.sinks || 0, 2) + 5 * Math.min(m.brakes || 0, 1);   // ch. 14: slides the player must follow to the end; stones sunk into paper; the body as the brake
   f += 4 * m.narrow;
   f -= 3 * Math.max(0, m.elements - opts.elements) + 0.6 * m.elements + 0.3 * Math.max(0, m.paper - 12);
   if (opts.maxvoid) f -= 60 * Math.max(0, m.voids / (m.rows * m.cols) - opts.maxvoid);   // a board that is mostly gap reads in a glance (§1.1)
@@ -615,7 +638,7 @@ function fmt(level, m, r, F) {
   lines.push(`  { id: 'TODO', tier: 'TODO', ${level.lamp || GEN_DEFAULTS.lamp ? `lamp: '${level.lamp || GEN_DEFAULTS.lamp}', ` : ''}map: [`);
   for (const row of level.map) lines.push(`      '${row}',`);
   lines.push('  ] },');
-  lines.push(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes}${m.flips ? ' flips ' + m.flips : ''} | wrong ${m.wrong} (first ${m.firstWrong}) narrow ${m.narrow}/${m.par} fatal ${m.fatal} | dead ${m.dead} (${m.deadFrac}) basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} pageSwitch ${m.pageSwitches} | v3 phases ${m.phases} configs ${m.configs} backs ${m.backs} switches ${m.stackSwitches} | elements ${m.elements} voids ${m.voids} needs ${['Fold','Pop','Shade','Key','Ink','Glue','Flip','Wet','Lamp','Gate','Roll','Crane','Trifold','Ice','Shelter'].filter((k) => m['needs' + k]).join('+') || '-'}${m.ride ? '+ride' : ''}${m.rolls ? ' | rolls ' + m.rolls + ' fills ' + m.fills : ''}${m.rests ? ' | rests ' + m.rests + ' melts ' + m.melts + ' shelters ' + m.shelters : ''}${m.carries ? ' | carries ' + m.carries : ''}${m.passes ? ' | passes ' + m.passes + ' fros ' + m.fros : ''}` +
+  lines.push(`  // par ${m.par} steps ${m.steps} len ${m.len} closes ${m.closes}${m.flips ? ' flips ' + m.flips : ''} | wrong ${m.wrong} (first ${m.firstWrong}) narrow ${m.narrow}/${m.par} fatal ${m.fatal} | dead ${m.dead} (${m.deadFrac}) basins ${m.deadEnds} | before ${+m.before} made ${+m.made} ride ${+m.ride} pageSwitch ${m.pageSwitches} | v3 phases ${m.phases} configs ${m.configs} backs ${m.backs} switches ${m.stackSwitches} | elements ${m.elements} voids ${m.voids} needs ${['Fold','Pop','Shade','Key','Ink','Glue','Flip','Wet','Lamp','Gate','Roll','Crane','Trifold','Ice','Shelter','Slide'].filter((k) => m['needs' + k]).join('+') || '-'}${m.ride ? '+ride' : ''}${m.rolls ? ' | rolls ' + m.rolls + ' fills ' + m.fills : ''}${m.rests ? ' | rests ' + m.rests + ' melts ' + m.melts + ' shelters ' + m.shelters : ''}${m.slides || m.sinks ? ' | slides ' + m.slides + ' sinks ' + m.sinks + ' brakes ' + m.brakes : ''}${m.carries ? ' | carries ' + m.carries : ''}${m.passes ? ' | passes ' + m.passes + ' fros ' + m.fros : ''}` +
     (r ? ` | noise ${r.noise} blockers ${r.blockers} load ${r.loadBearing} irrelevant ${r.irrelevant} reuse ${r.reuse}` : '') + (F != null ? ` | F ${F.toFixed(1)}` : ''));
   lines.push(`  // ${m.solution}`);
   if (r && r.decoys && r.decoys.length) lines.push(`  // decoys: ${r.decoys.join(' ')}`);

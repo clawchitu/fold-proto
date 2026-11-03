@@ -317,3 +317,52 @@ console.log('trifold tests passed');
   assert.strictEqual(C.solve(lv1).cost, 2);
 }
 console.log('ice tests passed');
+
+// vol. 4 ch. 14 「滑」 (docs/design-ch14.md): a loose stone that rolls onto ice does not stop — it slides along the ice to the
+// first square that is not ice: paper stops it, a gap it fills, water sinks it (paper for good); blocked on the ice, it breaks
+// through the last ice square (paper too). A loose stone never rests on ice.
+{
+  const C = require('./check.js');
+  const roll = (map, fig = null, opts = {}) => { const s = mk(map); const ev = L.roll(s, fig, opts); return { s, ev, row: s.grid.map((r) => r.join('')).join('/') }; };
+  // onto paper beyond the ice: it rests there, the ice it crossed is still ice
+  let x = roll(['S...~.~r']);
+  assert.strictEqual(x.row, 'S...~r~.', 'one ice square, then paper: slides over the ice and rests on the paper (the ice stays ice)');
+  assert.deepStrictEqual(x.ev[0], { type: 'roll', cells: [{ c: 7, r: 0 }, { c: 5, r: 0 }], filled: false, slid: 1, sank: null });
+  x = roll(['S...-~~r']);
+  assert.strictEqual(x.row, 'S....~~.', 'two ice squares, then a gap: slides over both and drops in — the gap is paper, the stone is gone');
+  assert.deepStrictEqual(x.ev[0], { type: 'roll', cells: [{ c: 7, r: 0 }, { c: 4, r: 0 }], filled: true, slid: 2, sank: null });
+  x = roll(['S...~~~r']);
+  assert.strictEqual(x.row, 'S....~~.', 'ice to the crease: it breaks through the last ice square beside the crease and sinks — paper there');
+  assert.deepStrictEqual(x.ev[0].cells[1], { c: 4, r: 0 }); assert.strictEqual(x.ev[0].sank, 'ice'); assert.strictEqual(x.ev[0].slid, 2); assert.ok(x.ev[0].filled);
+  x = roll(['S...x~~r']);
+  assert.strictEqual(x.row, 'S...x.~.', 'a stone ahead of the ice: it breaks through the ice square before the stone');
+  x = roll(['S..~u~~r']);
+  assert.strictEqual(x.row, 'S..~.~~.', 'water in the ice: it sinks in the first water — that square is paper for good');
+  assert.strictEqual(x.ev[0].sank, 'water'); assert.strictEqual(x.ev[0].slid, 2);
+  x = roll(['S.....ur']);
+  assert.strictEqual(x.row, 'S.......', 'rolling straight into water (no ice first) sinks it too');
+  assert.strictEqual(x.ev[0].sank, 'water'); assert.strictEqual(x.ev[0].slid, 0);
+  // the body is the brake: the figure on the ice stops the slide — the stone breaks through the square before her
+  x = roll(['S...~~~r'], { c: 4, r: 0 });
+  assert.strictEqual(x.row, 'S...~.~.', 'the figure on (4,0): the stone sinks in (5,0), the ice square before her');
+  x = roll(['S...~~~r'], { c: 6, r: 0 });
+  assert.strictEqual(x.row, 'S...~~~r', 'the figure right in front of it: it does not roll at all (ch. 9)');
+  // a line of stones: the nearer one slides first, the next rolls onto the paper it left and stops there (ch. 9: a line rolls together)
+  x = roll(['S...-~rr']);
+  assert.strictEqual(x.row, 'S....~r.', 'the first drops into the gap through the ice; the second rolls one square onto paper');
+  // the ch. 9 model (noSlide): ice is paper to the stone — one square and stop
+  x = roll(['S...~~~r'], null, { noSlide: true });
+  assert.strictEqual(x.row, 'S...~~r.');
+  // a sunk stone is paper: the press crushes nothing there; the water around it freezes back
+  const p = mk(['x...~u~r']); L.roll(p); assert.strictEqual(p.grid[0].join(''), 'x...~.~.'); L.stamp(p);
+  assert.strictEqual(p.grid[0].join(''), 'x...~.~.', 'the sunk square faces nothing (the stone x at (0,0) faces (7,0), paper): nothing crushed');
+  const q = mk(['...x~~~r']); L.roll(q); assert.strictEqual(q.grid[0].join(''), '...x.~~.', 'ice to the crease: breaks through at (4,0)');
+  L.stamp(q); assert.strictEqual(q.grid[0].join(''), '...x.~~.', 'the left stone (3,0) faces the sunk square (4,0): it is paper now, nothing to crush');
+  const q2 = mk(['...x~~~.']); L.stamp(q2); assert.strictEqual(q2.grid[0].join(''), '...x-~~.', 'without the sunk stone the same press crushes (4,0)');
+  // solver: the slide happens in the sweep (the stone rolls one square onto paper on the first pass; on the second it slides)
+  const lv = { map: ['S..-~~.r', 'G-------'] };
+  const B = C.grids(lv), st = { c: 0, r: 0, a: 0, face: 0, g: 0 };
+  const n1 = C.move(B, st, 130); assert.strictEqual(B.grids[n1.g][0].join(''), 'S..-~~r.', 'first pass: onto paper, one square');
+  const n2 = C.move(B, n1, 0); assert.strictEqual(B.grids[n2.g][0].join(''), 'S..-.~..', 'second pass: onto the ice, slides to the crease and breaks through at (4,0)');
+}
+console.log('slide tests passed');
