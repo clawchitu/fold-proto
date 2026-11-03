@@ -51,7 +51,55 @@
 
 ### 3.3 候选板（hunt 第一轮，540 s × 2 种子）
 
-（本轮结束后由脚本追加；见 HANDOFF）
+每个谓词每个种子的第一名（完整榜单在 `/tmp/vol4hunt/ch14/<pred>-<seed>.txt`；`kept 0` = 这个种子没有一张板满足谓词，要重画种子）：
+
+```
+== aim-1.txt
+// hunt aim seed 1: 15477 evals, 1883 kept
+      'S.r-~.~r',
+      'x~~-Gx-A',
+      '-x~-r.--',
+      '~.-.~..r',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 5 | dead 0.22 basins 2 | before 1 made 1 ride 0 | phases 1 backs 0 switches 1 | noise 0 irrelevant 0 decoys  | F 233.2
+  // open0@0,0 → open0@2,2 → fold180@2,2 → fold180@5,2 → lean150@5,2 → lean150@7,0 → open0@7,0 → open0@4,1
+
+      'S.r-~.~r',
+== aim-2.txt
+// hunt aim seed 2: 21730 evals, 0 kept
+== brake-1.txt
+// hunt brake seed 1: 13535 evals, 0 kept
+== brake-2.txt
+// hunt brake seed 2: 9554 evals, 0 kept
+== hover14-1.txt
+// hunt hover14 seed 1: 9295 evals, 1432 kept
+      '-.-G---~',
+      '--.x-r.r',
+      '-g...~rr',
+      '--.S----',
+  // par 4 steps 13 len 17 closes 2 flips 0 | wrong 18 first 5 | dead 0.69 basins 2 | before 1 made 1 ride 0 | phases 1 backs 1 switches 2 | noise 2 irrelevant 4 decoys ~@7,0 r@6,2 | F 245.2
+  // open0@3,3 → open0@1,2 → lean150@1,2 → lean150@1,0 → fold180@1,0 → fold180@7,2 → lean110@7,2 → lean110@4,1 → fold180@4,1 → fold180@3,0
+
+      '-.-G---~',
+== hover14-2.txt
+// hunt hover14 seed 2: 14549 evals, 1659 kept
+== plug-1.txt
+// hunt plug seed 1: 14328 evals, 905 kept
+      '.-~.~..r',
+      '.-r~.~rr',
+      '.~~.-rx-',
+      'x--S.-.G',
+  // par 4 steps 11 len 15 closes 1 flips 0 | wrong 18 first 3 | dead 0.12 basins 1 | before 0 made 0 ride 0 | phases 1 backs 0 switches 1 | noise 0 irrelevant 0 decoys  | F 224.8
+  // open0@3,3 → open0@2,0 → lean100@2,0 → open0@2,0 → fold180@2,0 → fold180@6,1 → lean125@6,1 → lean125@7,3
+
+      '.-~.~..r',
+== plug-2.txt
+// hunt plug seed 2: 17612 evals, 0 kept
+== slide-1.txt
+// hunt slide seed 1: 17847 evals, 4061 kept
+== slide-2.txt
+// hunt slide seed 2: 24983 evals, 3155 kept
+```
+
 
 ## 4. 文案
 
