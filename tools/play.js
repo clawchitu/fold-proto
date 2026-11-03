@@ -83,7 +83,7 @@ function render() {
     }
     rows.push(line);
   }
-  rows.push('legend: @ you  . paper  - gap  ░ shadow over a gap (walkable while it lasts; it carries you when the hinge moves)  ▒ shadow over paper (a shadow over paper is just paper: it does not carry you)  x stone  r LOOSE stone (rolls one square towards the crease each time the lifted page passes upright; into a gap it drops and fills it)  k key  D locked door  o open door  i ink  p tab  g glue  G the letter');
+  rows.push('legend: @ you  . paper  - gap  ░ shadow over a gap (walkable while it lasts; it carries you when the hinge moves)  ▒ shadow over paper (a shadow over paper is just paper: it does not carry you)  x stone  r LOOSE stone (rolls one square towards the crease each time the lifted page passes upright; into a gap it drops and fills it)  k key  D locked door  o open door  i ink  p tab  g glue  ~ ICE (paper while frozen; when the hinge comes to REST leaning, every ice square on the lit page that no shadow covers melts)  u WATER (a gap; it freezes back when the book lies flat or closes)  G the letter');
   if (mode() === 'fold') {
     rows.push(`closed: the ${s.face ? 'third' : 'right'} page lies ON TOP of the left page (the 8-column print above is only the unfolded map). Stacks (walk and step by STACK column 1–4; each cell = upper page / left page):`);
     rows.push('        1       2       3       4');
@@ -130,9 +130,16 @@ function setAngle(target, isFlap) {
     const ev = L.stamp(s);
     const was = s.char; s.char = L.carried(ev, s.char);   // ch. 10: the crane under you flew to the other page, with you
     say((s.face === 2 ? 'the third page pressed down onto the right page' : 'book closed') + (ev.length ? ': ' + ev.map((e) => ({ door: 'the key opened the door', ink: 'the ink printed onto the facing page', glue: 'the glue pulled a stone across', bleed: 'the wet ink bled one ring outward (' + e.cells.length + ' squares)',
+      crack: 'the stones came down on the ice: ' + e.cells.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ') + ' CRUSHED — a gap for good', freeze: 'closed, the water froze back (' + e.cells.length + ' squares)',
       crane: e.inked ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} faced wet ink: it is soaked and will not fly again` : e.glued ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} flew onto the glue at col ${e.cells[1].c + 1}: stuck there, plain paper now` : `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} flew to col ${e.cells[1].c + 1} on the other page` })[e.type]).join(', ') : '') +
       (s.char !== was ? ` — it carried you: you are on col ${s.char.c + 1}, row ${s.char.r + 1} (the other page) now` : ''));
   } else say(s.face === 2 ? `third page at ${flapA}°` : `book at ${angle}°`);
+  // vol. 4 ch. 13: the hinge came to rest. Leaning, the lit page's unshadowed ice melts (under your feet: you fall); flat, the water freezes back.
+  if (mode() !== 'fold' && L.lit(fold())) {
+    const melted = L.melt(s, fold());
+    if (melted.length) say(`at rest at ${s.face === 2 ? flapA : angle}°: the ice at ${melted.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ')} melted (no shadow covered it)` + (L.litCols(s).length < 2 * L.N ? '' : ''));
+    if (L.meltCause(s, s.char)) { die('The ice under your feet melted: you fell into the river.'); return; }
+  } else if (fold() === 0) { const froze = L.freeze(s); if (froze.length) say(`laid flat: the river froze back (${froze.length} squares of water are ice again)`); }
   if (TRI && s.face === 2 && (flapA === 180 || flapA === 0)) {   // the flap reached flat or folded: back to the book's view
     const out = L.flapOut(s, s.char, flapA === 0);
     if (!out) { die('Folded onto a stone under your feet.'); return; }
