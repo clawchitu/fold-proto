@@ -859,6 +859,44 @@ const LEVELS = [
       '-G------',
     ],
   },
+  {
+    id: 'bend', tier: 'mid', chapter: 15, needs: ['needsFold', 'needsShade', 'needsIce', 'needsShelter', 'needsMirror'],   // 15-2 · mid · the bent shadow is a ladder: you arrive UNDER the mirror's column by the stacks and climb it. Walk to the right-page ice (5,3) and close: the left stone (2,3) comes down on it (crushed, a gap for good) but you are on the stacks — walk them to (3,3) on the left page, the foot of column 3. Lean to 60°: the stone (5,0)'s shadow lands on the mirror (3,0) and runs down over the gaps (3,2) (3,1) to your square: climb it to the ice (2,1) (the mirror (7,1), a stone on the lifted page, shades it; the bare ice (1,1) melts). Lean on to 30°: the stone's shadow moves to the next mirror (2,0), whose column keeps your ice, and (7,1)'s shadow now lies on the water (1,1) — cross it to (0,1), down to the gate (0,3) (open while you lean) and her (0,4). Stop between (50°–40°) and neither mirror is hit: (2,1) melts under you. hunt `bend` seed 1 #1, one decoy ice stripped: par 3, len 17, wrong 11, dead 34%, basins 1, before, made, bends 2, noise 1 (the ice (5,3): as paper the press crushes nothing and the route is the same)
+    map: [
+      '--mm.x.-',
+      '.~~-S..m',
+      '.-----..',
+      'A-x.-~.-',
+      'G---.---',
+    ],
+  },
+  {
+    id: 'glued', tier: 'mid', chapter: 15, needs: ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsGlue', 'needsIce', 'needsMirror'],   // 15-3 · mid · the glue delivers the umbrella (the reverse of 13-5 / 13-6, where the glue took it). The mirror (6,0) sits on the lifted page, where under the right-bank lamp it is only a stone; the glue (1,0) faces it. Walk to (7,2) and close: the glue takes the mirror — it arrives as a MIRROR at (1,0). Walk the stacks to (1,1). Lean to 50°: the stone (7,0)'s shadow lands on the mirror that was not there and runs down column 1 over the gap (1,2): walk down to (1,3) (the ice (2,3) melts). Lay flat (it freezes), cross it to (3,3). Lean to 70°: the same stone's shadow lands on the other mirror (3,0) and runs down over the gap (3,2) to you: climb to her (3,1). Lean before the close (the habit: look first) and nothing lands anywhere — the mirror is on the wrong page. hunt `glued` seed 1 #1, two decoy ice and two decoy stones stripped: par 4 (close, lean, flat, lean — PAR_MAX_CH[15].mid = 4), len 17, wrong 7, bends 2, noise 0
+    map: [
+      '.g-m--mx',
+      '..-Gx---',
+      '----S.-.',
+      '-.~.....',
+    ],
+  },
+  {
+    id: 'slide15', tier: 'mid', chapter: 15, needs: ['needsFold', 'needsShade', 'needsRoll', 'needsFro', 'needsIce', 'needsSlide', 'needsMirror'],   // 15-4 · mid · roll the lamp into place: on the drawn board no stone's shadow reaches the mirror (3,0) at any angle. Walk to the ice (3,3). Lean to 55°: on the pass the loose stone (6,0) rolls onto the right-page ice (5,0) (lamp R: it never melts) and slides on to (4,0) at the crease — and from THERE its shadow lands on the mirror in the same sweep (roll before shadow, ch. 9): the column runs down over the gaps (3,1) (3,2) to your ice. Climb it to (1,1). Lay flat and close (two more passes: the other loose stone (7,1) rolls to (6,1), then (5,1)), walk the stacks to (6,1) on the right page, open to 40° and step to her (7,2). The ch. 9 reader has the stone stop on the ice (5,0): its shadow hits the mirror too, but on the real board a stone never rests on ice (needsSlide: his route fails in replay). hunt `slide15` seed 2 #1, one decoy ice and one decoy loose stone stripped: par 4 (lean, flat, close, lean), len 13, wrong 7, bends 1, fros 1, noise 2 (the ice (5,0) the stone slides over; the ice (3,3) under your feet)
+    map: [
+      '-..m.~r-',
+      '-......r',
+      'x------G',
+      'S..~-.--',
+    ],
+  },
+  {
+    id: 'take15', tier: 'mid', chapter: 15, needs: ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsGlue', 'needsIce', 'needsMirror'],   // 15-5 · mid · let the glue take the mirror: on the left bank nothing shines on it (no stone at (7,0)); on the lifted page it is the lamp's stone, three times. Cross the ice (0,4) to (2,4) BEFORE the press (the stone (7,4) crushes it). Close: the glue (6,0) takes the mirror (1,0). Open to 50°: the right-page mirror (6,1) — a stone there — shades the left mirror (2,1); its column shelters your ice (2,4) and bridges (2,2) (2,3): climb to (3,2). Lean back to 60°: the taken mirror (6,0)'s ordinary shadow lies on the gate (3,0) and (6,1)'s on the water (3,1): up to the gate. Lean to 50° again: (6,0)'s shadow moves onto the gap (2,0): cross to where the mirror stood (1,0), down to her (1,1). Lean first (keep the mirror) and (3,1) and (0,4) melt for nothing — the left mirror is never hit; close from the start and the crushed ice (0,4) cuts you off from the river (before). hunt `take15` seed 1 #1, one decoy ice stripped: par 4 (close, lean, lean, lean), len 16, wrong 5, dead 11%, basins 1, before, made, bends 1, noise 2 (the ice (0,4): the before twist's lock, idle to the shortest route; the stone (7,4): the crusher)
+    map: [
+      '-m-A--g-',
+      '-Gm~--m-',
+      'S--.----',
+      '.--.----',
+      '~.~----x',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;
