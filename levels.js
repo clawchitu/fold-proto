@@ -797,11 +797,13 @@ const LEVELS = [
     ],
   },
   {
-    id: 'crack', tier: 'hard', chapter: 13, needs: ['needsFold', 'needsShade', 'needsRoll', 'needsIce'],   // 13-4 · hard · the press crushes the ice under the stones AS THEY LIE AFTER THE ROLL — and the ice on the page the lamp never melts. From the start the only way off (7,2) is the right-page ice (5,1): under the right-bank lamp it never melts, so it feels safe; but the left stone (2,1) faces it, and the first close crushes it — close first (or lean once and close) and you are cut off: dead. The way: walk onto (5,1), stand the book up (90°: the (6,0) stone drops into the gap (5,0) — paper — and (7,0) rolls to (6,0)); step onto (5,0) and lay the book flat: you are holding the (6,0) stone, it does not roll; down through the ice to (5,2) and close from there (the stone rolls to (5,0), the glue (1,0) faces nothing, the ice (5,1) is crushed behind you); the stacks walk you onto the left page's ice (3,2); lean to 70° and the rolled stone's shadow bridges (3,0) — along row 0 past the unused glue, down to her. Close with the stone still at (6,0) and the glue takes it: (1,0) is a stone, the row is shut. hunt.js crack seed 1 #1 (left-page loose stone drawn as x): len 19, wrong 25, dead 38%, basins 4, noise 1
+    id: 'crack', tier: 'hard', chapter: 13, needs: ['needsFold', 'needsGlue', 'needsIce'],   // 13-4 · hard · the press crushes the ice under the stones AS THEY LIE AFTER THE ROLL — and for good. The stone (3,1) walls your column; the glue (4,1) will take it at the first close, so a close is the way out. But the loose stone (6,0) rolls to (5,0) on that same sweep, and the press crushes the ice it then faces, (2,0): the only road to her is a gap for good (close first: DEAD END; the roll of the opening leaves it at (4,0), facing paper, no shadow helps). The way: a lean that comes back first (11-1: two passes, no press — the stone rolls (6,0) → (5,0) → (4,0), facing your paper, not the river), THEN close: the glue takes the wall, nothing is crushed; open, up the column, across the ice to (0,0), down to her. Drawn from the design-vol4 §1.1 sketch, lengthened by hand (hunts from it found only glue traps): par 4 (lean, flat, close, open), len 15, wrong 13, dead 38%, noise 0, fros 1
     map: [
-      '.g.-.-rr',
-      '.-x.x~..',
-      '.Gx~-.xS',
+      '.~~...r.',
+      'G--xg---',
+      '---.----',
+      '-...----',
+      'S.------',
     ],
   },
   {
