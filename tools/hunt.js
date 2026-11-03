@@ -282,8 +282,8 @@ const T = {
         if (G_posture(s.a) === 'fold' && G_posture(p.a) !== 'fold' && !closed) { closed = true; const ga = X.B.G[s.g], after = new Set(st.slice(i).map((x) => x.c + ',' + x.r)); let hit = false;
           for (let r = 0; r < b.length; r++) for (let c = 0; c < 8; c++) if (ga[r][c] === '-' && b[r][c] === '~' && after.has(c + ',' + r)) hit = true; closeOk = passes >= 2 && !hit; } }
       return [direct, closeOk, (m.rolls || 0) >= 1, m.needsIce, m.closes >= 1]; } },
-  take: { rows: 4, pages: 2, lamp: null, tiles: '.-x~g', par: 4, closes: 2, minpar: 3, need: 'ice+shelter', elements: 8, minlen: 15, phases: 1, backs: 0, shelters: 1,
-    seed: ['g~A~.x.x', 'S--~.--.', '---.G---'],
+  take: { rows: 4, pages: 2, lamp: null, tiles: '.-x~g', par: 4, closes: 2, minpar: 4, need: 'ice+shelter', elements: 8, minlen: 15, phases: 1, backs: 0, shelters: 1,
+    seed: ['g~-~-x.x', '..--.---', 'S--.-G--', '--------'],   // hunt take seed 1 #1 (len 10), to be lengthened to hard (len ≥ 15)
     pred: (m, X) => { // 13-6: glue takes the umbrella — the stone whose shadow shelters the figure at a rest of the solution faces GLUE on the drawn board, so the first press takes it to the other page; the solution shelters under it BEFORE it presses (close first to look, the habit since vol. 2, and the umbrella is gone: before)
       const st = X.states; let glued = false, pressAt = st.length;
       for (let i = 1; i < st.length; i++) if (C.pressed(st[i - 1], st[i])) { pressAt = i; break; }

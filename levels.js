@@ -779,6 +779,31 @@ const LEVELS = [
       '---Gx---',
     ],
   },
+  {
+    id: 'thaw', tier: 'mid', chapter: 13, needs: ['needsFold', 'needsShade', 'needsIce'],   // 13-2 · mid · melt it on purpose: a shadow over ICE carries no one (ice is paper), a shadow over the WATER it became does. Walk flat to (3,2); stop at 55°: the (4,2) stone covers you, the (5,1) stone's shadow bridges the gap (3,1), and the ice (3,0) — no shadow on it at 55° — melts. Up to (3,1); stop at 70°: the (7,0) stone's shadow now lies on that water: step on, close the book, and the shadow carries you down the row to (1,0) as the page comes down; the stacks lead to her (4,1). The reader who takes ice for paper stops at 70° first: (3,0) stays ice, nothing carries, and the close from (1,2) is a dead end. hunt.js thaw seed 1 #1: len 12, wrong 6, dead 23%, noise 0
+    map: [
+      '-.-~-..x',
+      'S---Gx-.',
+      '..~~x---',
+    ],
+  },
+  {
+    id: 'shade', tier: 'mid', chapter: 13, needs: ['needsFold', 'needsShade', 'needsIce', 'needsShelter'],   // 13-3 · mid · the umbrella: stand on the ice (1,0) and stop at 50° — the (7,0) stone's shadow covers you, the (4,0) stone's covers (3,0) beyond the gate; the ice (3,1) has no shadow and is water. Through the gate to (3,0), then LAY THE BOOK FLAT with the river under you: on sheltered ice you stand, on a shadow over water you would drop; flat, (3,1) is ice again — walk it, close, the stacks lead to (1,3). Stop at 80°–60° instead and the ice under you melts (the (7,0) shadow is on column 3 or 2 then). hunt.js shade seed 1 #1: len 13, wrong 9, dead 31%; the two 'decoys' are the sheltered squares themselves (as paper they would never bite — ice-as-paper is always easier, roles() cannot tell a trap from a decoy here)
+    map: [
+      '.~A~x--x',
+      '..-~.--.',
+      'S---.--.',
+      '-G-.-.--',
+    ],
+  },
+  {
+    id: 'crack', tier: 'hard', chapter: 13, needs: ['needsFold', 'needsShade', 'needsRoll', 'needsIce'],   // 13-4 · hard · the press crushes the ice under the stones AS THEY LIE AFTER THE ROLL — and the ice on the page the lamp never melts. From the start the only way off (7,2) is the right-page ice (5,1): under the right-bank lamp it never melts, so it feels safe; but the left stone (2,1) faces it, and the first close crushes it — close first (or lean once and close) and you are cut off: dead. The way: walk onto (5,1), stand the book up (90°: the (6,0) stone drops into the gap (5,0) — paper — and (7,0) rolls to (6,0)); step onto (5,0) and lay the book flat: you are holding the (6,0) stone, it does not roll; down through the ice to (5,2) and close from there (the stone rolls to (5,0), the glue (1,0) faces nothing, the ice (5,1) is crushed behind you); the stacks walk you onto the left page's ice (3,2); lean to 70° and the rolled stone's shadow bridges (3,0) — along row 0 past the unused glue, down to her. Close with the stone still at (6,0) and the glue takes it: (1,0) is a stone, the row is shut. hunt.js crack seed 1 #1 (left-page loose stone drawn as x): len 19, wrong 25, dead 38%, basins 4, noise 1
+    map: [
+      '.g.-.-rr',
+      '.-x.x~..',
+      '.Gx~-.xS',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;
