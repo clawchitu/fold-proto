@@ -389,6 +389,7 @@
     } else if (angle === 0) {
       const froze = F.freeze(state);
       if (froze.length) { paintTiles(); sound.tick(); toast(t('froze')); bus.emit('freeze', froze); }
+      else if (state.thaw && state.grid.some((row) => row.includes('u'))) toast(t('thawed'));   // vol. 4 ch. 16: spring — the water stays
     }
   }
   bus.on('settle', rest);
@@ -703,7 +704,7 @@
     { at: LEVELS.findIndex((l) => l.chapter === 6), ch: 6 }, { at: LEVELS.findIndex((l) => l.chapter === 7), ch: 7 }, { at: LEVELS.findIndex((l) => l.chapter === 8), ch: 8 },
     { at: LEVELS.findIndex((l) => l.chapter === 9), vol: 3, ch: 9 }, { at: LEVELS.findIndex((l) => l.chapter === 10), ch: 10 }, { at: LEVELS.findIndex((l) => l.chapter === 11), ch: 11 },
     { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 },
-    { at: LEVELS.findIndex((l) => l.chapter === 13), vol: 4, ch: 13 }, { at: LEVELS.findIndex((l) => l.chapter === 14), ch: 14 }, { at: LEVELS.findIndex((l) => l.chapter === 15), ch: 15 }];
+    { at: LEVELS.findIndex((l) => l.chapter === 13), vol: 4, ch: 13 }, { at: LEVELS.findIndex((l) => l.chapter === 14), ch: 14 }, { at: LEVELS.findIndex((l) => l.chapter === 15), ch: 15 }, { at: LEVELS.findIndex((l) => l.chapter === 16), ch: 16 }];
   function openLevels() {
     ui.levelGrid.innerHTML = '';
     const head = (cls, text) => { const h = document.createElement('h3'); h.className = cls; h.textContent = text; ui.levelGrid.appendChild(h); };

@@ -897,6 +897,54 @@ const LEVELS = [
       '~.~----x',
     ],
   },
+  // ---- vol. 4 ch. 16 「融」 (docs/design-ch16.md): spring — `thaw: true`. Melted water never freezes back (not flat, not at a press);
+  // crushed stays crushed, sunk stays paper. Every rest in the lamp window is spent. The whole volume returns (ice, slide, mirror) and the turn (ch. 6). ----
+  {
+    id: 'spring', tier: 'easy', chapter: 16, thaw: true, needs: ['needsFold', 'needsShade', 'needsIce', 'needsThaw'],   // 16-1 · easy (hand-drawn; scores 4 — par 3 is the floor of the idea: lean, close, open) · spring: what melts stays melted — and a melted square is a HOLE in the closed stacks (ch. 6: a stack whose square under you is a gap drops you onto the facing page). Her stack (3,1)|(4,1) is blocked by the left stone, so the right page can only be reached through a hole. Walk to (3,0) and lean to 80° (or 30°): the (6,0) stone's shadow is NOT on the ice (2,0), so both squares melt; lay the book flat if you like — the water stays. Close: stack 3 is paper over paper (you stay left), stack 2 is water over paper — you land on (5,0), the right page; open and step to her. The ch. 13 reader rests at 60°–40° to keep the ice under the umbrella: (2,0) stays ice, every stack is floor over floor, and no close ever changes page (the umbrella is in the way this time); closing on (1,0) under the (6,0) stone is a crush. In ch. 13 the press froze everything back: no way across at all.
+    map: [
+      'S~~...x.',
+      '---xG---',
+    ],
+  },
+  {
+    id: 'hole16', tier: 'mid', chapter: 16, thaw: true, rests: 1, needs: ['needsFold', 'needsShade', 'needsIce', 'needsShelter', 'needsThaw'],   // 16-2 · mid · the umbrella chooses the door. Her stack (3,2)|(4,2) is blocked by the left stone; the only way onto the right page is a hole in the stacks — the ice (2,1), melted, over the paper (5,1). To melt it you must rest, and the rest melts (3,1) too, the only square from which the water stack can be entered — unless you are standing on it under the one shadow that reaches row 1 (the (7,1) stone's, at 80°–70°). Walk (0,0) (0,1) (0,2) (1,2) (2,2) (2,1) (3,1); rest at 80°: (2,1) (2,2) melt, (3,1) under you stays. Close: stack 3 is ice over a gap (you stay), stack 2 is water over paper — you land on (5,1). Open and walk (6,1) (6,2) (6,3) (5,3) (4,3) to her (4,2). A rest from ANY other square (or at 60°–30° on (3,1): the shadow is on (2,1) or (1,1), the ice under you melts) is dead: the hole exists, but nothing can ever stand beside it. hunt.js hole16 seed 1 #1 with (0,0) (0,1) ice → paper: len 17, wrong 12, noise 1
+    map: [
+      '.S------',
+      '.x~~-..x',
+      '..~xG-.-',
+      '-......-',
+    ],
+  },
+  {
+    id: 'look', tier: 'hard', chapter: 16, thaw: true, rests: 3, needs: ['needsFold', 'needsShade', 'needsRide', 'needsIce', 'needsShelter', 'needsThaw'],   // 16-3 · hard · the first look must be aimed for the last. Three rests, and the first one — from the start, before anything — has exactly one good angle: 50°, where the (7,1) stone shades the ice (1,1) and the (5,3) stone shades the ice (3,3), the two squares you will be standing on at rests two and three, while (2,0) (2,1) — the squares that must become water — melt. Walk (1,0) (a shadow over the gap) to (1,1); close (the (5,0) stone crushes the water (2,0): a gap for good); open to 50° again, step back to (1,0), and move to 60°: the (7,0) shadow slides to (2,0) and carries you; its rest melts (1,1) behind you, but (2,1) is water under the (7,1) shadow — floor — so walk (2,1) (2,2) (2,3) (3,3), still ice under the (5,3) shadow; close there and walk the stacks (3,2)→(4,2), (5,2), (4,4), (5,4), (1,4), (6,3), (7,3), (0,2) to her. Every OTHER first angle is dead on the spot (play.js: 80°–55° and 40°–30° from the start all leave no route): in ch. 13 a look cost nothing — lie flat and it froze back — here the first rest is the whole plan. hunt.js look seed 2 #1 with the gate (2,2) → paper: len 18, wrong 11, noise 0
+    map: [
+      'S-~x-x-x',
+      '-~~----x',
+      'G-.-..--',
+      '.-.~-x..',
+      '-.--..--',
+    ],
+  },
+  {
+    id: 'take16', tier: 'hard', chapter: 16, thaw: true, rests: 3, needs: ['needsFold', 'needsShade', 'needsRide', 'needsGlue', 'needsIce', 'needsMirror', 'needsThaw'],   // 16-4 · hard · (ch. 15 §3.2's lead, under spring) the water you spill at the first rest is the door at the end. Walk (2,4) (2,3). Rest at 40°: the (6,1) shadow lands on the mirror (2,1) and bends down the column — the ice (2,3) under you stays, the gap (2,2) is floor — while the ice (0,1) and (3,3) melt, far from anything. Up to (2,2) (the (5,2) shadow lies there too); move to 70° and that ordinary shadow carries you to (3,2); its rest melts (2,3) behind you. Walk (3,1) (3,0); close: the glue (5,1) takes the mirror (the press, 15-5). Open to 70°: the moved mirror is a plain stone on the lifted page now, its shadow and the (6,1) shadow on (3,1), the (5,2) shadow on (3,2): walk (3,1) (2,1) — the mirror's old square, paper — (1,1), the gate (1,0), (0,0). Close: stack 0 zigzags down to her — (0,1) is WATER over paper (7,1), (0,2) paper over a gap, (0,3) a gap over paper (7,3), (0,4) her. Close first (the vol. 2 habit; before) and the glue takes the mirror before it ever bent a shadow: the ice (2,3) has no umbrella, no rest can be taken on the river, dead. hunt.js take16 round 2 seed 2 #1 with (7,3) ice → paper: len 19, wrong 10, noise 0
+    map: [
+      '.A-...--',
+      '~.m--gx.',
+      '.----x--',
+      '--~~---.',
+      'G-.S..--',
+    ],
+  },
+  {
+    id: 'river', tier: 'final', chapter: 16, thaw: true, lamp: 'LR', rests: 2, needs: ['needsFold', 'needsShade', 'needsRoll', 'needsIce', 'needsSlide', 'needsMirror', 'needsThaw'],   // 16-5 · final · 卷四 finale · let the river go. Two lamps: both pages melt. Her stack (3,0)|(4,0) is reached only from a square you can stand on when the book closes, and (4,0) is ice that every rest on this page melts. Walk (5,4); close at once: the loose stone (7,0) slides across the ice (6,0) and stops on the paper (5,0); the press crushes (6,0) under the left loose stone (1,0) and (5,4) under you. Walk the stacks (3,4) (3,3) (2,3) onto the left river. Rest at 30°: the stone you parked at (5,0) throws its shadow onto the mirror (2,0), and the bent column keeps the ice (2,3) under you while the right river (4,0) (4,1) melts; cross (2,2) (the gap, in the bent shade) (1,2) (0,2) (0,1). Close: stack 0 drops you onto (7,0); open flat: the pass rolls the (5,0) stone into the water (4,0) — it SINKS: the one square of paper the river will ever have again, beside her. Rest at 30° once more (the mirror's stone is gone, so (2,3) melts now — you are not there) and walk (6,0) (the crushed gap, under the (1,0) stone's shadow), (5,0), (4,0); close: her stack. Nothing can be sheltered on her page — the two lamps see to that — so the only floor is the one you sink. hunt.js river seed 2 #1: len 18, wrong 17, noise 0, closes 3
+    map: [
+      '-rmG~.~r',
+      '.-.-~.-.',
+      '..----..',
+      '.-~...--',
+      '--x.-~Sr',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;
