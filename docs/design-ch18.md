@@ -44,9 +44,34 @@
 - 和十七章同一套：她的 sprite、toast、a11y `herHere`；新 toast `herRode`（影子载着她滑到了第 n 列）。
 - 纸：`paper.ch18`。章印「随」。
 
-## 3. 关卡
+## 3. 关卡（反转链 `design-vol5.md` §1.2；session 2 建到 2 关，其余见 §3.2）
 
-（建造中：§6。）
+坐标 0 基 (col,row)，和 `levels.js` 注释一致（文案里是 1 基）。章 par 到目前 3 + 3 = 6（上限 24）。
+
+| # | id | tier | 板 | aha | 反转一句 | 显眼的路为什么死 | par / len / wrong / waits |
+|---|---|---|---|---|---|---|---|
+| 18-1 | ferry18 | easy（手画；斜一次 v2 就 ≥ 5，和 ch17 的 ride17 一样进不了 teach 的 ≤ 2） | 手画 4×8，灯 L。你 (0,3)，她 (7,1) 被石头 (7,0) (7,2) (6,0) (6,2) 和缺口 (5,1) (6,1) 围死；左页只有 (1,1) 一块石头投影 | 灯在你这岸，影子落在她那页：斜到 30° 影子罩住 (6,1)，她踏上去；再斜到 50° 影子往折痕滑一格，**她**被送到 (5,1)——你自己一格影子也没有 | 卷三"乘影的是我" + 十七章"影子也载她" → 这里**只有她**能被载：你站的那岸没有影子 | 她自己一步走不出；斜一次只让她站上影子，(5,1) 在别的角度全是缺口；从 30° 直接合书影子在 25° 熄掉她就掉下去（`play.js` 实走：「The shadow under HER slid away and she fell」） | 3 / 8 / 12 / 3（`needsHerRide` `needsLamp` 真；noise 0） |
+| 18-4 | swap18 | mid（hunt 当 hard 找的；一眼 2/2 解出 → 按 §0 门禁老实标 mid） | hunt swap seed 1 #2（noise 0）。你 (5,0) 右页，她 (0,2) 左页 | 单面的叠换的是走过它的人——**她也一样**：合着她往上一步，第 1 叠上 (7,0) 是纸下 (0,0) 是缺口，她落到你这页；之后面对面走，再一次合她又被 (5,2) 的缺口换回左页 (2,2) | 十七章"合着走差一叠永远差一叠" → 合着走还会**换岸**；开书时谁在哪岸是两条叠路各踩了哪些单面叠的函数 | 开着追她同速走开；一开局就合、不先让她在 (0,1) 等一次，她那步落在 (7,1)/(0,1) 不是 (7,0)，行永远对不齐 | 3 / 19 / 9 / 10（`needsSwap` 真；swaps 2） |
+
+### 3.1 门禁
+
+- `check.js`：easy len ≥ 6 noise ≤ 2 v2 ≤ 6；mid len ≥ 11 wrong ≥ 3 noise ≤ 2；hard len ≥ 15 wrong ≥ 6 noise ≤ 1 + **两次 sonnet 一眼至少挂一次**（§0）。`PAR_MAX_CH[18]` mid 4 / hard 5。
+- teach 层的 v2 上限 2 装不下任何一次斜（最简单的"影子是她的桥"板 `xS....xx / -x....-G / ......xx` 也是 5）。十八章因此没有 teach：18-1 以 easy 开章（十七章的 turn17 是零机制的手画关才进得了 teach；本章"灯在你这岸"没有零机制的讲法）。
+- 2 关都 `play.js` 逐步实走过（hint 按步写：`walk` 寻路会改她的应答，文案用"上 / 右 / 下"单步）。
+
+### 3.2 砍掉的 / 换掉的 / 待决的
+
+- **swap18 降 mid**：§0 说 hard 的反转得是"她在哪"的函数——它是（开书时她在哪岸取决于她踩过的单面叠）——可一眼纸 VIEW 3 把每叠两面逐格印了，读者数得出她每一步落哪面（两次 sampler 的 trick 句都写对了"合着走让她换页"）。结论：**单靠换页不够**，换页得和"她在哪"的第二个不可打印量叠起来（§0 第 3 条：换页之后再停一次化她脚下的冰；或换页之后一次松石以她为刹车）。
+- **ferry 的 hunt 两次 0 kept**（seed 1 92 kept 但 S 在右页；加 `!L.isRight(st[0].c)` 后 seed 2 5439 评估 0 kept，谓词四条里 `herRides ≥ 1` 永远不真）：退火从"她走影子桥"出发永远找不到"她必须被载"——必须把她**围死**（四面石头 / 缺口，叠也被石头堵住）让影子滑动成为她唯一的出路。手画 §3 的板就是这个形。以后 `ferry` 谓词的 seed 应直接用围死形。
+- **brake / odd / look 第二轮单跑仍 0 kept**（540 s 各只有 889 / 586 / 1664 次评估——4 行 reply 板每次评估 0.3–1 s，退火根本没跑开；`look` 到 5/6：只差 `deadRests ≥ 4`，`odd` 卡在"飞之后同页奇数距离"，`brake` 卡在 `L.roll` 有她 / 没她不同）。下一步不是再跑 540 s，而是：(a) `look` 放宽 `deadRests ≥ 3` 或把 seed 画成"她先被载到冰上"的形；(b) `odd` / `brake` 用 `SEEDMAP` 手画起点（她被围死 + 鹤 / 松石在她那页），或像 ferry 一样直接手画再用 `gen.full` 验 `needsHerFly` / `needsRoll`；(c) 跑 ≥ 1800 s。
+- 待决（主人）：章里现在 easy + mid 两关，hard 空着；18-2 brake、18-3 odd、18-5 look 待建；`main.js` 新 toast（herRode / herBrake / herFlew / herSwapped）的触发点未接（`play.js` 已经打印 "the shadow carried HER"）。
+
+### 3.3 一眼测试（`glance.js --prompt <id>` 给没有上下文的 sonnet，`--verify` 核；每关最多 2 次）
+
+| id | 第 1 次 | 第 2 次 | 结论 |
+|---|---|---|---|
+| swap18 | SOLVED（`walk 5,3 · walk 5,2 · fold 0 · walk 4,1 · fold 180 · walk 6,4 · fold 0 · walk 4,1 · walk 3,1 · walk 3,3`，信心 7；trick：「站在左石背上合书能离开被堵的叠，她就被带到右页」） | SOLVED（`walk 5,3 · walk 5,2 · fold 0 · walk 4,1 · fold 180 · walk 6,4 · fold 0 · walk 4,4 · fold 180 · walk 5,1 · fold 0 · walk 3,1`，信心 6；多了一次合开） | **2/2 一眼解出** → 标 mid（§0 门禁）。两条路都和正解同形（先三次等、合、她换页、70° 面对面、再合）。纸为什么印得出它：VIEW 3 的叠表把"第 1 叠上纸下缺口"直接印了，她的位置 = 她走过的叠号，读者一叠一叠数就行。 |
+| ferry18 | —（easy 不进门禁） | — | — |
 
 ## 4. 文案
 
@@ -63,4 +88,5 @@
 
 - 11/04 session 1: §0 写完；引擎（她是刹车、`needsHerRide` / `needsHerFly` / `needsSwap`）、`hunt.js` 五个谓词、章文案 ×4、glance FERRY 段、`main.js CHAPTERS` 18 全部提交；**`check.js` 绿：101 关（老关零变化）**。
 - hunt seed 1（五个并行 480 s，评估数被并行压低）：`ferry` 92 kept（第一名 `..x---.. / .-.x.--S / --...G-.`，par 2 len 10 wrong 6——但 S、G 都在右页：谓词要补「你在左页」`!L.isRight(start.c)`，否则"灯在你这岸"不成立）· `swap` **697 kept**（第一名 `--...S-. / Gx.x.-.. / .-...--- / -.x...--`，par 3 len 17 wrong 10 dead 27% basins 7 noise 1 decoy x@2,3，解 `open@5,0 → @4,1 → fold → @4,0 → lean120 → @5,3 → fold → @2,0`：合着走一叠她换到左页，开书后同页，再合）· `brake` 0 / 1061 evals · `odd` 0 / 396 evals · `look` 0 / 1241 evals——三者要单独再跑（seed 2，不并行，或放宽一条：`odd` 去掉开着同格的收尾条件，`look` deadRests ≥ 3，`brake` 先只要 `braked`）。原始输出存 `docs/hunts/<pred>.1.txt`。
-- 未做：levels.js ×5、play.js 实走、一眼 sampler（hard 门禁）、关卡文案 ×4、§3 表、main.js 新 toast 的触发点。见 `~/.tomo/workspace/tmp/vol5/HANDOFF.md`。
+- 11/04 session 2: `ferry` 谓词加「S 在左页」；四个 hunt 单跑 seed 2 全 0 kept（`docs/hunts/<pred>.2.txt`）；swap18 入库（hunt swap #2，noise 0）→ 一眼 2/2 → **mid**；ferry18 手画（围死形）→ **easy**，`needsHerRide`；两关 `play.js` 实走、文案 ×4；§3 表 / §3.1–3.3。`check.js`：见 HANDOFF 的 Results。
+- 未做：18-2 brake、18-3 odd、18-5 look（hunt 跑不开，见 §3.2 的三条路）；本章还没有 hard；`main.js` 新 toast 触发点。见 `~/.tomo/workspace/tmp/vol5/HANDOFF.md`。
