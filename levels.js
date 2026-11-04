@@ -1047,6 +1047,41 @@ const LEVELS = [
       '.x.s..G.',
     ],
   },
+  {
+    id: 'pass19', tier: 'mid', chapter: 19, reply: true, waits: 6, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait', 'needsSeal', 'needsPass'],   // 19-2 · mid · the wax takes ONE of you at a time: stepping into the two halves of the sealed pair on the same beat is refused — one of you must be there first, and only a wait of hers makes the distance odd. You (5,2) on the right page, she (4,1) beside the crease; the wax (3,0) faces (4,0). Right (the crease: she waits), up (she to (4,0)), up (the edge: she waits). Close: the wax seals onto (4,0) — she is standing on it. One closed step away from the crease: stack 0 is a gap above (7,0) and paper below (0,0) — you land on the left page. Lean to 55°: down (she to (4,1)), down (the gap (4,2): she waits), up (she back to (4,0)), right (she steps from the mate ACROSS onto the wax (3,0) — she is in first), right onto the (7,1) stone's shadow at (2,1) (the gap (2,0) ahead of her: she waits). Lean on to 80°: the shadow carries you to (3,1). Up — (3,0), her square. Skip the down-and-up and the last step is refused: you into the wax, she into its mate, the same beat. hunt.js pass seed 2 #1: len 13, wrong 9, waits 6, noise 0
+    map: [
+      '.x-s.-.-',
+      '..--G-.x',
+      '.-.--S..',
+    ],
+  },
+  {
+    id: 'dark19', tier: 'mid', chapter: 19, reply: true, waits: 7, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait', 'needsSeal'],   // 19-3 · mid · a sealed stone casts no shadow: the shadow you climb is cast by the stone the wax will seal, so it exists only BEFORE the first press (before). You (0,2), she (6,0); the wax (2,2) faces the stone (5,2). Down, right, right, right to (3,3) (she waits four times: the gap under her, the stone (5,0)). Lean to 50°: the stones (5,2) (5,1) shade (3,2) (3,1) — up, up, up to (3,0) (the edge: she waits). Close: the wax seals onto (5,2) — that stone is dark from now on. Closed step down: stack 3 row 1 is paper above (4,1), a gap below — you land on the right page; her stack 1 row 1 is a gap above (6,1), paper below — she lands on the LEFT page (1,1). Up: (4,0) is a gap, (3,0) paper — you are back on the left; she to (1,0). Open to 40°: the (5,0) stone shades (2,0). Left — (2,0), she steps onto it too. Close first (the vol. 2 habit) and column 3 is never climbed. hunt.js dark seed 2 #1 with the (0,0) decoy stone made paper: len 13, wrong 10, waits 7, noise 0
+    map: [
+      '..-.-xG.',
+      '-.x-.x--',
+      'S-s--x--',
+      '....----',
+    ],
+  },
+  {
+    id: 'once19', tier: 'mid', chapter: 19, reply: true, waits: 6, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait', 'needsSeal'],   // 19-4 · mid (the design's 「只封一次」; hunted as hard, len 12 is under the hard gate) · the level has ONE press and it does three things at once — two glues and the seal — so everything that needs the unsealed board (where she stands, you on the wax) must be arranged before it (before: pressed at the start, the board is dead). You (0,3), she (4,0); the wax (1,1) faces (6,1); the glue (4,1) faces the stone (3,1), the glue (1,2) the stone (6,2). Up (the edge: she waits), right onto the glue (1,2) (the crease: she waits), up onto the wax (she waits), down (she to (4,1), the glue). Lean to 40°: right onto the (6,2) stone's shadow at (2,2) (the stone (3,1): she waits), left (she to (5,1)), up onto the wax (the gap (5,0): she waits). Close — the one close: the glue (4,1) pulls the stone (3,1) onto her page, the glue (1,2) pulls (6,2) onto yours, and the wax seals onto (6,1). Open to 70°: step across the crease onto (6,1) (her step towards the crease is the glued stone (4,1): she waits), step back across onto the wax (she to (6,1), its mate) — met. hunt.js once seed 1 #1: len 12, wrong 8, waits 6, noise 0, before
+    map: [
+      '-x--G-.-',
+      '-sxxg..-',
+      '.g-.--x-',
+      'S-..----',
+    ],
+  },
+  {
+    id: 'roof19', tier: 'hard', chapter: 19, reply: true, waits: 5, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait', 'needsSeal', 'needsSwap'],   // 19-5 · hard · a sealed stack never presses: the wax under the stone (6,1) is the one square of her row where the SECOND close does not crush her — but the FIRST close presses it like any paper, and the press that seals is the one you cannot skip. You (6,2) on the right page, she (2,0); the wax (1,1) faces the stone (6,1). Left (she to (3,0)), left (the crease: she waits), right (she back to (2,0)). Lean to 40°: down (she onto the (6,1) stone's shadow at (2,1)), right (she onto the wax), up (the gap (1,0): she waits), down (she onto the (7,2) stone's shadow at (1,2)), left (the stone (2,2): she waits), up (she back onto the wax), right (she to (0,1)). Close: the wax seals onto the stone (6,1) — nobody under it. Stand the book at 90°: left (she steps back onto the wax). Close again: the stone (6,1) comes down on the wax — sealed, it does not press; anywhere else in her row (3,1) it would have. Closed: down (her stack 1 row 2 is paper above (6,2) only: she lands on the right page), one stack away from the crease (the stone (7,2) ahead of her: she waits), up (the stone (6,1): she waits) — meet in stack 1 on (6,2). Close first with her on the wax and the sealing press crushes her. hunt.js roof seed 2 #1: len 18, wrong 11, waits 5, noise 0, before, swaps 1, v2 15
+    map: [
+      '--G.-x.-',
+      '.s-.x.x-',
+      '--x-..Sx',
+      '.----..-',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

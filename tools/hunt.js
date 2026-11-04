@@ -479,7 +479,7 @@ const T = {
     seed: ['........', '.S.s..G.', '....x...'],
     pred: (m, X) => { // 19-2 mid: the ch. 18 reader ("the same square is a meeting") walks both of you into the sealed pair in one beat and PASSES; the real solution ends on the wax with her on its mate, after a wait that fixed who arrives first
       const st = X.states, last = st[st.length - 1], w = wof(X, last), W = waitsOf(X), P = pressesOf(st);
-      const waxWin = last.a < L.FOLD_MIN && L.at(w, last.c, last.r) === 'w' && last.hc === L.mirror(last.c) && last.hr === last.r;
+      const waxWin = last.a < L.FOLD_MIN && L.sealedAt(w, last.c, last.r);   // the meeting is inside the sealed pair (on the wax with her on its mate, or on one square of it)
       return [m.needsPass, waxWin, P.length >= 1 && W.some((i) => i > P[0]), m.needsSeal, m.needsReply]; } },
   dark: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 3, closes: 1, minpar: 2, need: 'reply+seal+shade', elements: 7, minlen: 9, phases: 0, backs: 0, reply: true, wax: true,
     seed: ['.S..-...', '.-.s..x.', '....x...', '.......G'],

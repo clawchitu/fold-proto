@@ -546,7 +546,9 @@
     stopWalk();
     if (tri() && state.face === 2 && (mode === 'fold' || state.char.c < 0)) { sound.nope(); const text = t(mode === 'fold' ? 'tri.walkFolded' : 'tri.aside'); toast(text); bus.emit('blocked', { why: 'step', reason: 'flap', text }); return; }
     const ch = state.char, col = (p) => (mode === 'fold' ? F.proj(p.c) : p.c);
-    const to = F.neighbours(state, ch, mode, shade).find((n) => col(n) === col(ch) + dc && n.r === ch.r + dr);
+    const nb = F.neighbours(state, ch, mode, shade);
+    let to = nb.find((n) => col(n) === col(ch) + dc && n.r === ch.r + dr);
+    if (!to && mode !== 'fold' && dr === 0 && dc === (F.isRight(ch.c) ? -1 : 1) && F.sealedAt(state, ch.c, ch.r)) to = nb.find((n) => n.c === F.mirror(ch.c) && n.r === ch.r);   // vol. 5 ch. 19: from a sealed half, the step towards the crease is the step across it
     if (!to) {
       sound.nope();
       const b = F.stepBlock(state, ch, dc, dr, mode, shade) || { why: 'step' };

@@ -647,6 +647,7 @@ LEVELS.forEach((lv, i) => {
   else if (['teach', 'easy', 'mid'].includes(lv.tier) && d.score > TIERS[lv.tier][1]) fail(`TIER MISMATCH: scored ${d.score} (${d.tier}), declared ${lv.tier} = ${TIERS[lv.tier].join('–')}`);
   // v3 (tools/gen.js): hard and final levels must be long, declared lengths must hold, and decoys are capped
   const m = GEN.full(lv, false);
+  if ('needsPass' in m) r.needsPass = m.needsPass;   // ch. 19: the meet model ties the real route on par; gen.js bestPath breaks the tie by steps (the same-beat entry is the shorter route), solve() does not — the gate reads gen's verdict
   const gate = lv.optional ? GATES.dark : GATES[lv.tier] || {}, tierName = lv.optional ? '暗信' : lv.tier;
   const idle = (m.voids + m.irrelevant) / (m.rows * m.cols);
   console.log(`   v3 len=${m.len} (par ${m.par} + steps ${m.steps}) wrong=${m.wrong} first=${m.firstWrong} narrow=${m.narrow}/${m.par} dead=${Math.round(m.deadFrac * 100)}% basins=${m.deadEnds} noise=${m.noise}${m.traps && m.traps.length ? ' traps=' + m.traps.join(',') : ''} blockers=${m.blockers} irrelevant=${m.irrelevant} idle=${Math.round(idle * 100)}% reuse=${m.reuse} | phases=${m.phases} configs=${m.configs} backs=${m.backs}${m.passes ? ` passes=${m.passes} fros=${m.fros}` : ''}`);
