@@ -1010,6 +1010,15 @@ const LEVELS = [
       '-.x...--',
     ],
   },
+  {
+    id: 'look18', tier: 'hard', chapter: 18, reply: true, lamp: 'L', waits: 8, needs: ['needsFold', 'needsShade', 'needsLamp', 'needsReply', 'needsWait', 'needsHerRide', 'needsIce'],   // 18-5 · hard · ice is floor: a shadow over ice carries no one — the river must be WATER before the shadow is her ferry, and the rest that melts it drowns whoever stands on ice. You (0,3), she (7,1). Up (she to (7,0)), right (she to (6,0), ice), right (the gap (5,0): she waits), left (she back to (7,0) — she must stand on paper when the river melts). Close: stack 1 facing stack 0. One closed step down: stack 1 is a gap below (1,3) and ice above (6,3) — YOU land on (6,3), her page (she to (7,1)); the press crushed (5,3) (it faced the stone (2,3)). Up (the stone (0,0) in her stack ahead: she waits), one stack towards the crease to (5,2) (she waits: (6,1)/(1,1) are gaps). Open to 70°: the rest melts (6,0) (6,2) (6,3) — you stand on paper, she on paper. Lean back to 40°: the (0,0) stone shades the water (6,0), the (2,3) stone the crushed (5,3). Down (onto that shaded gap; she waits: the stone (7,2)), up (she to (7,0)), left (the page edge: she waits), right (she steps onto the shaded water (6,0)). Lean to 70°: the shadow slides to (4,0) and carries her. Left (the gap (5,0): she waits), up (the edge: she waits), up — (4,0), the same square, on the shadow. Rest at 40° first and the (0,0) stone shelters (6,0): it stays ice, she stands on it and never slides; close with her on (6,0) and the first rest melts it under her. mut.js look seed 12 (from the ferry18 box with the ice column) #20: len 18, wrong 11, waits 8, noise 0, v2 13
+    map: [
+      'x.-.--~.',
+      '---x.x-G',
+      '...~..~x',
+      'S-xxx~~x',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;
