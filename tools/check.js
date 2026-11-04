@@ -35,8 +35,7 @@ function move(B, s, a, opts = {}) {
   return sweep(B, s, a, opts);
 }
 function sweep(B, s, a, opts = {}) {
-  let cur = { c: s.c, r: s.r }, src = null, g = s.g, her = s.hc != null ? { c: s.hc, r: s.hr } : null, hsrc = null;   // vol. 5 ch. 17: she is judged at every 5° like you
-  let w = worldOf(B, s);
+  let cur = { c: s.c, r: s.r }, g = s.g, her = s.hc != null ? { c: s.hc, r: s.hr } : null;   // vol. 5 ch. 17: she is judged at every 5° like you
   const step = a > s.a ? 5 : -5;
   // ch. 11 「来回」: opts.noFro is the ch. 9/10 player's model — passes count only on the sweep of a close or of the opening after one.
   // A level that needs a lean that comes back (two passes, no press) is unsolvable, or dearer, in that model (needsFro).
@@ -44,16 +43,23 @@ function sweep(B, s, a, opts = {}) {
   // ch. 11 「来回」: opts.openPass is the other half of that model — every opening of a closed book rolls, as if it always
   // went flat. A level that needs a re-close from a lean (two presses, no pass between: needsHover) is unsolvable, or dearer, in it.
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a < L.FOLD_MIN && !L.passes(s.a, a);
-  for (let x = s.a + step; step > 0 ? x <= a : x >= a; x += step) {
-    if ((rolls && L.passes(x - step, x)) || (forced && x === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide, her); w = worldOf(B, { ...s, g }); src = null; hsrc = null; }
-    w.char = cur;
-    const onShadow = !L.isFloor(L.at(w, cur.c, cur.r));   // a shadow on either page (ch. 8 lamp), or an open angle gate
-    if (onShadow) { if (src == null) src = L.shadows(w, x - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
-    const to = L.ride(w, cur, src, x);   // rides, falls, or is crushed when the book closes on a stone
-    if (!to) return null;
-    cur = to;
-    if (her && !opts.noHerRide) { if (!L.isFloor(L.at(w, her.c, her.r))) { if (hsrc == null) hsrc = L.shadows(w, x - step).get(her.c + ',' + her.r) ?? null; } else hsrc = null; const th = L.ride(w, her, hsrc, x); if (!th) return null; her = th; }   // vol. 5: she rides a shadow, falls with it, is crushed on glue / under a stone. ch. 18: opts.noHerRide = the model in which the hinge moves only you (needsHerRide)
+  // The sweep runs in segments of one grid: a pass (the stones roll) starts a new segment and forgets the shadow being ridden.
+  // Within a segment each figure rides alone (logic.js ride reads no other figure), so B.traj memoises it per (grid, angles, cell).
+  // vol. 5: she rides a shadow, falls with it, is crushed on glue / under a stone. ch. 18: opts.noHerRide = the model in which the hinge moves only you (needsHerRide)
+  const first = s.a + step;
+  let x0 = first;
+  const run = (x1) => {   // rides, falls, or is crushed when the book closes on a stone (B.traj)
+    cur = B.traj(g, s.face, x0, x1, step, cur); if (!cur) return false;
+    if (her && !opts.noHerRide) { her = B.traj(g, s.face, x0, x1, step, her); if (!her) return false; }
+    return true;
+  };
+  for (let x = first; step > 0 ? x <= a : x >= a; x += step) {
+    if ((rolls && L.passes(x - step, x)) || (forced && x === first)) {
+      if (x !== x0 && !run(x - step)) return null;
+      g = B.roll(g, s.face, cur, !!opts.noSlide, her); x0 = x;
+    }
   }
+  if (step > 0 ? x0 <= a : x0 >= a) { if (!run(a)) return null; }
   if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // vol. 3 ch. 10: the crane you stand on carries you across (ch. 18: opts.noHerFly = cranes carry only you — needsHerFly)
   // vol. 4 ch. 13 「冰」: the hinge came to REST. In the lamp window the lit page's unshadowed ice melts — under your feet, you fall;
   // laid flat, the water freezes back. (A close froze it in the press.)
@@ -148,7 +154,35 @@ function grids(level) {
     if (!ev.length) { memo.set(k, g); return g; }
     return store(k, s.grid);
   };
-  return { base, grids: table, press, roll, carry, melt, freeze, ice, pages: base.pages };
+  // shadows depend only on the grid, the face and the angle (logic.js shadows reads no figure): memoised per (g, face, a).
+  // The maps are shared — callers only read them.
+  const shade = [];
+  // one figure riding the hinge from x0 to x1 (in `step`s) on grid g, starting with no shadow under it: its cell at x1, or null
+  // (fell / crushed). The sweep's per-5° loop (check.js sweep, before the memo) — the shadow ridden is remembered until it ends.
+  const trajMemo = new Map();
+  const traj = (g, face, x0, x1, step, fig) => {
+    const k = x0 % 5 || x1 % 5 || fig.c < -8 || fig.c >= 56 || fig.r < 0 || fig.r >= 64 ? g + ',' + face + ',' + x0 + ',' + x1 + ',' + step + ',' + fig.c + ',' + fig.r
+      : (((((g * 4 + face) * 64 + (x0 / 5 + 8)) * 64 + (x1 / 5 + 8)) * 2 + (step > 0 ? 1 : 0)) * 64 + fig.c + 8) * 64 + fig.r;   // packed (angles −40…275 in 5° steps)
+    const hit = trajMemo.get(k);
+    if (hit !== undefined) return hit;
+    const w = { grid: table[g], h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw };
+    let cur = fig, src = null;
+    for (let x = x0; step > 0 ? x <= x1 : x >= x1; x += step) {
+      if (!L.isFloor(L.at(w, cur.c, cur.r))) { if (src == null) src = shadowsAt(g, face, x - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
+      cur = L.ride(w, cur, src, x);
+      if (!cur) break;
+    }
+    const out = cur ? { c: cur.c, r: cur.r } : null;
+    trajMemo.set(k, out);
+    return out;
+  };
+  const shadowsAt = (g, face, a) => {
+    const row = shade[g] || (shade[g] = [new Map(), new Map(), new Map(), new Map()]);
+    let m = row[face].get(a);
+    if (!m) { m = L.shadows({ grid: table[g], h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw }, a); row[face].set(a, m); }
+    return m;
+  };
+  return { base, grids: table, press, roll, carry, melt, freeze, ice, pages: base.pages, shadowsAt, traj };
 }
 const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '');   // vol. 5 ch. 17: her square is part of the state (reply levels only)
 // a press on the way from p to s: the book closing, a turn of the book, or (trifold) the flap folding onto the right page
@@ -217,7 +251,7 @@ function solve(level, angles = ANGLES, from = null, opts = {}) {
     }
     if (!opts.noFlip) { const f = flipOf(B, s); if (f) next.push([f, 1]); }
     for (const f of flaps(B, s, angles, opts)) if (f) next.push([f, 1]);   // trifold: the second crease
-    const sh = L.shadows(world, s.a);
+    const sh = B.shadowsAt(s.g, s.face, s.a);
     for (const n of L.neighbours(world, world.char, mode, sh)) next.push([stepTo(world, s, n, mode, sh, opts.still), 0]);
     for (const [n, w] of next) {
       const k = keyOf(n);
@@ -247,8 +281,9 @@ function survives(level, path) {
       cur = next;
     } else {
       const w = worldOf(B, cur);
-      if (!L.neighbours(w, w.char, L.modeOf(cur.a), L.shadows(w, cur.a)).some((x) => x.c === n.c && x.r === n.r)) return false;
-      cur = stepTo(w, cur, n, L.modeOf(cur.a), L.shadows(w, cur.a));
+      const sh = B.shadowsAt(cur.g, cur.face, cur.a);
+      if (!L.neighbours(w, w.char, L.modeOf(cur.a), sh).some((x) => x.c === n.c && x.r === n.r)) return false;
+      cur = stepTo(w, cur, n, L.modeOf(cur.a), sh);
     }
   }
   return L.isWin(worldOf(B, cur), L.modeOf(cur.a));
@@ -282,7 +317,8 @@ function greedy(level) {
     const w = worldOf(B, s), mode = L.modeOf(s.a);
     if (L.isWin(w, mode)) return visited.size;
     const push = (n, cost) => { const k = keyOf(n); if (!seen.has(k)) { seen.add(k); open.push([hOf(n, g), cost, n]); } };
-    for (const n of L.neighbours(w, w.char, mode, L.shadows(w, s.a))) push(stepTo(w, s, n, mode, L.shadows(w, s.a)), hc);
+    const sh = B.shadowsAt(s.g, s.face, s.a);
+    for (const n of L.neighbours(w, w.char, mode, sh)) push(stepTo(w, s, n, mode, sh), hc);
     for (const a of ANGLES) { if (a === s.a) continue; const n = move(B, s, a); if (n) push(n, hc + 1); }
     const f = flipOf(B, s); if (f) push(f, hc + 1);
     for (const n of flaps(B, s)) if (n) push(n, hc + 1);
@@ -291,16 +327,21 @@ function greedy(level) {
 }
 
 // Every state reachable by walking alone from s (no hinge move).
-function closure(B, s) {
-  const seen = new Map([[keyOf(s), s]]), q = [s];
-  while (q.length) {
-    const x = q.shift(), w = worldOf(B, x);
-    for (const n of L.neighbours(w, w.char, L.modeOf(x.a), L.shadows(w, x.a))) {
-      const ns = stepTo(w, x, n, L.modeOf(x.a), L.shadows(w, x.a)), nk = keyOf(ns);
+// memo (optional): keyOf(s) -> the closure, for callers that ask for the same state's closure many times (analyse).
+function closure(B, s, memo = null) {
+  const k0 = keyOf(s);
+  if (memo) { const hit = memo.get(k0); if (hit) return hit; }
+  const seen = new Map([[k0, s]]), q = [s];
+  for (let qi = 0; qi < q.length; qi++) {
+    const x = q[qi], w = worldOf(B, x), mode = L.modeOf(x.a), sh = B.shadowsAt(x.g, x.face, x.a);
+    for (const n of L.neighbours(w, w.char, mode, sh)) {
+      const ns = stepTo(w, x, n, mode, sh), nk = keyOf(ns);
       if (!seen.has(nk)) { seen.set(nk, ns); q.push(ns); }
     }
   }
-  return [...seen.values()];
+  const out = [...seen.values()];
+  if (memo) memo.set(k0, out);
+  return out;
 }
 
 // Difficulty metric v2 (design-difficulty.md §2). Explores every reachable state (cell, angle, face, grid) and measures
@@ -329,8 +370,8 @@ function analyse(level) {
   const nodes = new Map([[keyOf(start), start]]), rev = new Map(), fwd = new Map(), wins = new Set(), traps = new Set();
   let kills = 0;
   const queue = [start];
-  while (queue.length) {
-    const s = queue.shift(), k = keyOf(s), w = world(s), mode = L.modeOf(s.a);
+  for (let qi = 0; qi < queue.length; qi++) {
+    const s = queue[qi], k = keyOf(s), w = world(s), mode = L.modeOf(s.a);
     fwd.set(k, []);
     if (L.isWin(w, mode)) { wins.add(k); continue; }
     const out = [];
@@ -344,7 +385,8 @@ function analyse(level) {
     const f = flipOf(B, s);
     if (f === null) { kills++; traps.add(k); } else if (f) out.push(f);   // turning the book onto a stone is a crush from paper
     for (const n of flaps(B, s)) { if (n) out.push(n); else { kills++; if (L.isFloor(L.at(w, s.c, s.r))) traps.add(k); } }   // trifold: the flap
-    for (const n of L.neighbours(w, w.char, mode, L.shadows(w, s.a))) out.push(stepTo(w, s, n, mode, L.shadows(w, s.a)));
+    const sh = B.shadowsAt(s.g, s.face, s.a);
+    for (const n of L.neighbours(w, w.char, mode, sh)) out.push(stepTo(w, s, n, mode, sh));
     for (const n of out) {
       const nk = keyOf(n);
       if (!rev.has(nk)) rev.set(nk, []);
@@ -353,7 +395,7 @@ function analyse(level) {
     }
   }
   const alive = new Set(wins), q2 = [...wins];
-  while (q2.length) { const k = q2.shift(); for (const p of rev.get(k) || []) if (!alive.has(p)) { alive.add(p); q2.push(p); } }
+  for (let qi = 0; qi < q2.length; qi++) { const k = q2[qi]; for (const p of rev.get(k) || []) if (!alive.has(p)) { alive.add(p); q2.push(p); } }
   // collapse angles to postures so a wide lean window does not count as many dead ends
   const collapse = (s) => [s.c, s.r, posture(s.a), s.face, s.g, s.hc, s.hr].join();
   const aliveC = new Set([...alive].map((k) => collapse(nodes.get(k))));
@@ -364,8 +406,8 @@ function analyse(level) {
   for (const k0 of deadKeys) {
     if (seenDead.has(k0)) continue;
     const comp = new Set(), q = [k0]; seenDead.add(k0);
-    while (q.length) {
-      const k = q.shift(); comp.add(collapse(nodes.get(k)));
+    for (let qi = 0; qi < q.length; qi++) {
+      const k = q[qi]; comp.add(collapse(nodes.get(k)));
       for (const n of [...(fwd.get(k) || []), ...(rev.get(k) || [])]) if (!alive.has(n) && !seenDead.has(n)) { seenDead.add(n); q.push(n); }
     }
     const size = [...comp].filter((c) => !aliveC.has(c)).length;
@@ -377,28 +419,40 @@ function analyse(level) {
   const trap = [...traps].some((k) => { const s = nodes.get(k); return best.cells.has(s.c + ',' + s.r); });
   // what a hinge move feels like: closing or opening further while shadows are in play reads as one idea ("keep going")
   const label = (a0, a) => { const p = posture(a), p0 = posture(a0); if (p === 'lean' || (p0 === 'lean' && p !== 'fold')) return a > a0 ? 'lean+' : 'lean−'; return p; };
-  (function rec(s, depth, labels) {
-    const cl = closure(B, s);
-    if (cl.some((x) => L.isWin(world(x), L.modeOf(x.a)))) { seqs.add(labels.join(' → ')); return; }
-    if (depth === 0) return;
-    for (const a of ANGLES) {
-      if (a === s.a || posture(a) === posture(s.a) && posture(a) !== 'lean') continue;
-      const nexts = new Map();
-      for (const x of cl) {
-        const n = move(B, x, a);
-        if (n) nexts.set(keyOf(n), n);
+  // rec(s, depth) = the posture sequences that win from s within depth hinge ideas, as ' → '-joined suffixes in the order a
+  // depth-first walk first meets them. Memoised per (state, depth): reply boards reach the same state down many sequences.
+  const clMemo = new Map(), recMemo = new Map();
+  const rec = (s, depth) => {
+    const rk = keyOf(s) + '|' + depth;
+    const hit = recMemo.get(rk); if (hit) return hit;
+    const found = new Set();
+    const add = (lab, n) => { for (const t of rec(n, depth - 1)) found.add(t ? lab + ' → ' + t : lab); };
+    const cl = closure(B, s, clMemo);
+    if (cl.some((x) => L.isWin(world(x), L.modeOf(x.a)))) found.add('');
+    else if (depth > 0) {
+      for (const a of ANGLES) {
+        if (a === s.a || posture(a) === posture(s.a) && posture(a) !== 'lean') continue;
+        const nexts = new Map();
+        for (const x of cl) {
+          const n = move(B, x, a);
+          if (n) nexts.set(keyOf(n), n);
+        }
+        for (const n of nexts.values()) add(label(s.a, a), n);
       }
-      for (const n of nexts.values()) rec(n, depth - 1, [...labels, label(s.a, a)]);
+      const flips = new Map();
+      for (const x of cl) { const f = flipOf(B, x); if (f) flips.set(keyOf(f), f); }
+      for (const n of flips.values()) add('flip', n);
+      if (s.face !== 2) for (const b of ANGLES) {   // trifold: each flap posture from a flat book is one idea
+        const nexts = new Map();
+        for (const x of cl) { const n = flapOf(B, x, b); if (n) nexts.set(keyOf(n), n); }
+        for (const n of nexts.values()) add('flap' + posture(b), n);
+      }
     }
-    const flips = new Map();
-    for (const x of cl) { const f = flipOf(B, x); if (f) flips.set(keyOf(f), f); }
-    for (const n of flips.values()) rec(n, depth - 1, [...labels, 'flip']);
-    if (s.face !== 2) for (const b of ANGLES) {   // trifold: each flap posture from a flat book is one idea
-      const nexts = new Map();
-      for (const x of cl) { const n = flapOf(B, x, b); if (n) nexts.set(keyOf(n), n); }
-      for (const n of nexts.values()) rec(n, depth - 1, [...labels, 'flap' + posture(b)]);
-    }
-  })(start, Math.min(best.cost, 3), []);   // the posture-sequence enumeration is exponential in par; past 3 report forks as 1 (postmortem §6)
+    const out = [...found];
+    recMemo.set(rk, out);
+    return out;
+  };
+  for (const t of rec(start, Math.min(best.cost, 3))) seqs.add(t);   // the posture-sequence enumeration is exponential in par; past 3 report forks as 1 (postmortem §6)
   const dead = deadC.size, forks = best.cost > 3 ? 1 : seqs.size;
   const explore = new Set([...nodes.values()].map(collapse)).size;   // how much board × posture there is to wander
   // precision: how many sampled lean angles can stand in for the lean the optimal solution uses (0 = it needs a ride)
@@ -436,7 +490,7 @@ function analyse(level) {
   const before = !stampedStart;
   const made = best.path.some((s) => {
     if (s.g === 0 || posture(s.a) !== 'lean' || L.isFloor(L.at(world(s), s.c, s.r))) return false;   // either page (ch. 8: a glued stone's shadow on the lifted page)
-    const src = L.shadows(world(s), s.a).get(s.c + ',' + s.r);
+    const src = B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r);
     return src != null && src !== 'm' && !L.isOpaque(B.base.grid[s.r][L.colOf(world(s), src, s.r)]);   // a loose stone that rolled casts a made shadow too; a bent shadow (ch. 15) has no column
   });
   const structure = best.cost + (forks === 1 ? 1 : 0) + (best.walk >= 8 ? 1 : 0) + (trap ? 1 : 0) + (window <= 2 ? 1 : 0) + (combo >= 3 ? 1 : 0);

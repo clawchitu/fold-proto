@@ -45,7 +45,7 @@ const GEN_DEFAULTS = {};          // level fields every candidate carries (ch. 8
 // which page of the right leaf faces the left page (vol. 2 ch. 6). Two-page boards only ever see face 0.
 function prep(level) {
   level = { ...GEN_DEFAULTS, ...level };
-  const { base, grids: G, press, roll, carry, melt, freeze, ice, pages } = C.grids(level);
+  const { base, grids: G, press, roll, carry, melt, freeze, ice, pages, traj } = C.grids(level);
   const memo = [];
   const world = (g, face) => ({ grid: G[g], h: base.h, w: base.w, pages, face, start: base.start, lamp: base.lamp, thaw: base.thaw });
   const shadowsAt = (g, face, a) => {
@@ -56,7 +56,7 @@ function prep(level) {
   };
   const goal = C.goalOf(base);
   // events of the first close, plus anything a turn adds: used by roles() for the 'moved' stone role
-  return { level, base, G, press, roll, carry, melt, freeze, ice, pages, h: base.h, w: base.w, world, shadowsAt, goal,
+  return { level, base, G, press, roll, carry, melt, freeze, ice, pages, traj, h: base.h, w: base.w, world, shadowsAt, goal,
     start: base.start ? C.startOf({ base }) : null };
 }
 const wof = (B, s) => (s.hc != null ? { ...B.world(s.g, s.face), her: { c: s.hc, r: s.hr }, reply: true } : B.world(s.g, s.face));   // vol. 5 ch. 17: her square rides in the state
@@ -69,20 +69,26 @@ function move(B, s, a1, opts = {}) {
   return sweep(B, s, a1, opts);
 }
 function sweep(B, s, a1, opts = {}) {
-  let cur = { c: s.c, r: s.r }, src = null, g = s.g, her = s.hc != null ? { c: s.hc, r: s.hr } : null, hsrc = null;
-  let w = wof(B, s);
+  let cur = { c: s.c, r: s.r }, g = s.g, her = s.hc != null ? { c: s.hc, r: s.hr } : null;
   const step = a1 > s.a ? 5 : -5;
   const rolls = !opts.noFro || a1 >= L.FOLD_MIN || s.a >= L.FOLD_MIN;   // ch. 11: opts.noFro = passes count only with a press (check.js move)
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a1 < L.FOLD_MIN && !L.passes(s.a, a1);   // ch. 11: opts.openPass = every opening rolls
-  for (let a = s.a + step; step > 0 ? a <= a1 : a >= a1; a += step) {
-    if ((rolls && L.passes(a - step, a)) || (forced && a === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide, her); w = B.world(g, s.face); src = null; hsrc = null; }   // ch. 14: opts.noSlide = ice is paper to the stone (one square and stop)
-    const onShadow = !L.isFloor(L.at(w, cur.c, cur.r));
-    if (onShadow) { if (src == null) src = B.shadowsAt(g, s.face, a - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
-    const to = L.ride({ ...w, char: cur }, cur, src, a);
-    if (!to) return null;
-    cur = to;
-    if (her && !opts.noHerRide) { if (!L.isFloor(L.at(w, her.c, her.r))) { if (hsrc == null) hsrc = B.shadowsAt(g, s.face, a - step).get(her.c + ',' + her.r) ?? null; } else hsrc = null; const th = L.ride({ ...w, char: cur }, her, hsrc, a); if (!th) return null; her = th; }   // vol. 5: she rides / falls / is crushed like you (ch. 18: opts.noHerRide = the hinge moves only you)
+  // in segments of one grid (a pass rolls the stones and forgets the ridden shadow); each figure rides alone: B.traj (check.js grids)
+  // vol. 5: she rides / falls / is crushed like you (ch. 18: opts.noHerRide = the hinge moves only you)
+  const first = s.a + step;
+  let x0 = first;
+  const run = (x1) => {
+    cur = B.traj(g, s.face, x0, x1, step, cur); if (!cur) return false;
+    if (her && !opts.noHerRide) { her = B.traj(g, s.face, x0, x1, step, her); if (!her) return false; }
+    return true;
+  };
+  for (let a = first; step > 0 ? a <= a1 : a >= a1; a += step) {
+    if ((rolls && L.passes(a - step, a)) || (forced && a === first)) {
+      if (a !== x0 && !run(a - step)) return null;
+      g = B.roll(g, s.face, cur, !!opts.noSlide, her); x0 = a;   // ch. 14: opts.noSlide = ice is paper to the stone (one square and stop)
+    }
   }
+  if (step > 0 ? x0 <= a1 : x0 >= a1) { if (!run(a1)) return null; }
   if (a1 >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // ch. 18: opts.noHerFly = cranes carry only you   // ch. 10: the crane carries you
   if (B.ice) { if (L.lit(a1)) { g = B.melt(g, s.face, a1, !!opts.noShelter); const wm = B.world(g, s.face); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a1 === 0) g = B.freeze(g); }   // ch. 13: the rest melts the lit page's unshadowed ice; flat, it freezes back (vol. 5: under her too)
   return her ? { c: cur.c, r: cur.r, a: a1, face: s.face, g, hc: her.c, hr: her.r } : { c: cur.c, r: cur.r, a: a1, face: s.face, g };
@@ -114,9 +120,19 @@ function flipOf(B, s) {
 }
 
 // ---------- the whole state graph ----------
+// A state's key: packed into one number when every field is in range (cells −8…55, rows 0…63, angles 0…315 in 5° steps,
+// grid < 2^20), else the readable string. Either way one state has one key; keys are only compared, never read.
+// vol. 5: her square is part of the key.
+const stateKey = (s) => {
+  const her = s.hc != null;
+  if (s.c >= -8 && s.c < 56 && s.r >= 0 && s.r < 64 && s.a >= 0 && s.a < 320 && s.a % 5 === 0 && s.g < 1048576
+    && (!her || (s.hc >= -8 && s.hc < 56 && s.hr >= 0 && s.hr < 64)))
+    return (((((s.g * 4 + s.face) * 64 + s.a / 5) * 64 + s.c + 8) * 64 + s.r) * 65 + (her ? s.hc + 9 : 0)) * 64 + (her ? s.hr : 0);
+  return [s.c, s.r, s.a, s.face, s.g].join() + (her ? ',' + s.hc + ',' + s.hr : '');
+};
 // nodes: key -> state; fwd: key -> [[key, hinge]]; kills: key -> {n, paper}; wins: Set
 function explore(B, angles = ANGLES, from = B.start, opts = {}) {
-  const key = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '');   // vol. 5: her square
+  const key = stateKey;
   const nodes = new Map([[key(from), from]]), fwd = new Map(), kills = new Map(), wins = new Set();
   const queue = [from];
   while (queue.length) {
@@ -459,7 +475,9 @@ function roles(level, m) {
   const rows = level.map.map((r) => r.split(''));
   const variant = (edits) => { const g = rows.map((r) => [...r]); for (const [c, r, t] of edits) g[r][c] = t; return { map: g.map((r) => r.join('')), ...(level.trifold ? { trifold: true } : {}), ...(level.thaw ? { thaw: true } : {}), ...(level.reply ? { reply: true } : {}), ...(level.lamp && level.trap ? { lamp: level.lamp } : {}) }; };   // NOTE: variants have always dropped `lamp` (the ch. 8 levels gate / twolamps / still were measured against lamp-R variants: their true noise is 1 / 3 / 2). Fixing it for every level is a ch. 8 retune (HANDOFF); levels that declare traps opt into the correct, lamp-carrying variant
   const verdict = (x) => x.solvable ? (x.par === base.par ? (x.steps === base.steps ? 'same' : x.steps < base.steps ? 'shorter' : 'longer') : x.par < base.par ? 'shorter' : 'longer') : 'broken';
-  const same = (v) => verdict(measure(v));
+  // verdict reads only solvable / par / steps: measure()'s first graph and best path, without the rest of measure()
+  const quick = (v) => { const B = prep(v); if (!B.start || !B.goal) return { solvable: false }; const bp = bestPath(explore(B)); return bp ? { solvable: true, par: bp.par, steps: bp.steps } : { solvable: false }; };
+  const same = (v) => verdict(quick(v));
   // ch. 14 (design-ch14.md §3.2): a level may declare `trap: ['g@1,0', …]` — pieces that ARE the trap. A trap never changes the
   // shortest solution (that is what a trap is), so roles() would count it as noise. A declared piece is exempt only when the
   // board without it proves it was a trap: tempting — a plausible-but-wrong hinge move at a decision point of the solution
@@ -474,10 +492,10 @@ function roles(level, m) {
     if (!ROLE_TILES.includes(t)) continue;
     let edits = [[c, r, '.']];
     if (t === 'p') { if (seenP.has(r)) continue; seenP.add(r); edits = [[L.N - 1, r, '.'], [L.N, r, '.']]; }
-    const tag = `${t}@${c},${r}`, x = measure(variant(edits)), v = verdict(x);
+    const tag = `${t}@${c},${r}`, x = quick(variant(edits)), v = verdict(x);
     if (v === 'broken' || v === 'longer') loadBearing++;
     else if (v === 'shorter') blockers++;
-    else if (declared.has(tag) && isTrap(x)) traps.push(tag);
+    else if (declared.has(tag) && isTrap(measure(variant(edits)))) traps.push(tag);
     else { noise++; decoys.push(tag); if (declared.has(tag)) fakeTraps.push(tag); }
   }
   for (const tag of declared) if (!traps.includes(tag) && !fakeTraps.includes(tag)) fakeTraps.push(tag + '(not a decoy)');   // declared but load-bearing, a blocker, or not on the board: the declaration is wrong either way
