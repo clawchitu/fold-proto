@@ -197,7 +197,7 @@
     const flap = tri() && state.face === 2;
     ui.crease.setAttribute('aria-pressed', String(flap)); ui.bbCrease.setAttribute('aria-pressed', String(flap));
     ui.crease.classList.toggle('on', flap);
-    paintTiles(); buildTabs(); applyAngle(); placeChar(true);
+    paintTiles(); buildTabs(); applyAngle(); placeChar(true); placeHer(true);   // vol. 5 ch. 20: her square is re-read with the view too
     bus.emit('view', { face: state.face });
   }
   const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
@@ -399,10 +399,12 @@
     lastA = a; lastT = now;
     clearTimeout(setAngle.quiet); setAngle.quiet = setTimeout(() => sound.rustle(0), 90);
     // ch. 12: the third page will not fold down onto a stone under your feet — the fold stops short, with a toast (not a death)
-    const refused = state && tri() && state.face === 2 && a >= F.FOLD_MIN && F.flapBlock(state);   // 'stone' | 'cover' (its paper would lie on you)
-    if (refused) {
+    const folding = state && tri() && state.face === 2 && a >= F.FOLD_MIN;
+    const refused = folding && F.flapBlock(state);   // 'stone' | 'cover' (its paper would lie on you)
+    const refusedHer = folding && !refused && state.her && F.flapBlock(state, state.her);   // vol. 5 ch. 20 「寄」: the flap never folds down onto HER either (check.js flapOf)
+    if (refused || refusedHer) {
       a = F.FOLD_MIN - 5;
-      if (!setAngle.blocked) { setAngle.blocked = true; sound.nope(); const text = t(refused === 'cover' ? 'tri.covered' : 'tri.blocked'); toast(text); bus.emit('blocked', { why: 'flap', reason: refused, text }); }
+      if (!setAngle.blocked) { setAngle.blocked = true; sound.nope(); const text = t(refused ? (refused === 'cover' ? 'tri.covered' : 'tri.blocked') : 'no.flapHer'); toast(text); bus.emit('blocked', { why: 'flap', reason: refused || 'her', text }); }
     } else if (a < F.FOLD_MIN - 10) setAngle.blocked = false;
     const prevA = angle;
     angle = a;
@@ -457,6 +459,7 @@
       if (tri() && state.face === 2) {
         const out = F.flapOut(state, state.char, true);
         if (out) { state.face = 3; state.char = F.flapIn(state, out); state.face = 2; placeChar(true); }
+        if (state.her) { const ho = F.flapOut(state, state.her, true); if (ho) { state.face = 3; state.her = F.flapIn(state, ho); state.face = 2; placeHer(true); } }   // vol. 5 ch. 20: she is re-read on the folded leaf the same way
       }
       if (state.char !== was) { placeChar(true); toast(t('carried', { col: t('col', { c: mapCol(state.char.c, state.char.r) + 1 }) })); }
       lastStamp = events;
@@ -655,15 +658,18 @@
       if (angle > 3) return no('tri.bookFirst');
       pushUndo();
       const folded = state.face === 3;
-      state.char = F.flapIn(state, state.char); state.face = 2; angle = folded ? 180 : 0;
+      const herIn = state.her && F.flapIn(state, state.her);   // vol. 5 ch. 20 「寄」: she is re-read in the flap's view too (check.js flapOf)
+      state.char = F.flapIn(state, state.char); if (herIn) state.her = herIn; state.face = 2; angle = folded ? 180 : 0;
     } else {
       const folded = angle >= F.FOLD_MIN;
       if (!folded && angle > 3) return no('tri.flapFirst');
       const out = F.flapOut(state, state.char, folded);
       const why = folded ? F.flapBlock(state) : null; // laid flat: switching back to the book needs no flap check (native 0.1(26))
       if (!out || why) return no(why === 'cover' ? 'tri.covered' : 'tri.blocked');
+      const herOut = state.her ? F.flapOut(state, state.her, folded) : null;   // vol. 5 ch. 20: her square out of the flap's view; the flap never folds down onto her
+      if (state.her && (!herOut || (folded && F.flapBlock(state, state.her)))) return no('no.flapHer');
       pushUndo();
-      state.char = out; state.face = folded ? 3 : 0; angle = 0;
+      state.char = out; if (herOut) state.her = herOut; state.face = folded ? 3 : 0; angle = 0;
     }
     mode = F.modeOf(angle);
     refreshView();

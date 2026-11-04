@@ -113,7 +113,7 @@ function die(why) {
 function setAngle(target, isFlap) {
   target = Math.max(0, Math.min(180, Math.round(target / 5) * 5));
   let a1 = 180 - target;
-  const refuse = () => { const why = L.flapBlock(s); if (!why) return false; a1 = L.FOLD_MIN - 5; say(why === 'cover' ? `the third page will not fold down: its paper at map col ${L.mirror(s.char.c) + L.N + 1}, row ${s.char.r + 1} would lie on you (it stops at ${180 - a1}°). Stand under one of its holes, or step off the right page.` : `the third page will not fold down: you stand on it right over the stone at map col ${mapCol(L.mirror(s.char.c), s.char.r) + 1}, row ${s.char.r + 1} on the right page (it stops at ${180 - a1}°). Step off it first.`); return true; };
+  const refuse = () => { const why = L.flapBlock(s); if (!why) { if (s.her && L.flapBlock(s, s.her)) { a1 = L.FOLD_MIN - 5; say(`the third page will not fold down: it would fold onto HER (map col ${s.her.c + L.N + 1}, row ${s.her.r + 1}; it stops at ${180 - a1}°). Move her off first.`); return true; } return false; } a1 = L.FOLD_MIN - 5; say(why === 'cover' ? `the third page will not fold down: its paper at map col ${L.mirror(s.char.c) + L.N + 1}, row ${s.char.r + 1} would lie on you (it stops at ${180 - a1}°). Stand under one of its holes, or step off the right page.` : `the third page will not fold down: you stand on it right over the stone at map col ${mapCol(L.mirror(s.char.c), s.char.r) + 1}, row ${s.char.r + 1} on the right page (it stops at ${180 - a1}°). Step off it first.`); return true; };
   if (isFlap && a1 >= L.FOLD_MIN) refuse();
   if (isFlap && a1 >= L.FOLD_MIN) a1 = 180;
   const a0 = fold(), step = a1 > a0 ? 5 : -5;
@@ -160,7 +160,9 @@ function setAngle(target, isFlap) {
   if (TRI && s.face === 2 && (flapA === 180 || flapA === 0)) {   // the flap reached flat or folded: back to the book's view
     const out = L.flapOut(s, s.char, flapA === 0);
     if (!out) { die('Folded onto a stone under your feet.'); return; }
-    s.char = out; s.face = flapA === 0 ? 3 : 0;
+    const herOut = s.her ? L.flapOut(s, s.her, flapA === 0) : null;   // vol. 5 ch. 20 「寄」: she goes through the flap too (check.js flapOf)
+    if (s.her && !herOut) { die('Folded onto a stone under HER feet.'); return; }
+    s.char = out; if (herOut) s.her = herOut; s.face = flapA === 0 ? 3 : 0;
     say(flapA === 0 ? 'the third page lies folded on the right page now: the right leaf has two layers (holes in the third page show the right page)' : 'the third page lies flat again beside the right page');
   }
   if (L.isWin(s, mode())) won = true;
@@ -172,7 +174,7 @@ for (const act of actions) {
   else if (verb === 'flap') {
     if (!TRI) { say('This letter has no third page on a crease of its own.'); continue; }
     if (s.face !== 2 && angle !== 180) { say('Open the book flat first: only one crease moves at a time.'); continue; }
-    if (s.face !== 2) { const from = s.face === 3 ? 0 : 180; if (+arg === from) { say('the third page is already there'); continue; } s.char = L.flapIn(s, s.char); s.face = 2; flapA = from; }
+    if (s.face !== 2) { const from = s.face === 3 ? 0 : 180; if (+arg === from) { say('the third page is already there'); continue; } const herIn = s.her && L.flapIn(s, s.her); s.char = L.flapIn(s, s.char); if (herIn) s.her = herIn; s.face = 2; flapA = from; }   // vol. 5 ch. 20: her square in the flap's view too
     push(); turns++; setAngle(+arg, true);
   }
   else if (verb === 'flip') {
