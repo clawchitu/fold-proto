@@ -24,7 +24,7 @@ const WET_CHAPTER = 7;   // final 2 → 3 (Chitu 10/25, difficulty-v3.md §6: th
 const CHAPTER_PAR_MAX = 24;
 const CHAPTER_START = [0, 5, 13, 19, 25];   // first level index of chapters 1–5 (levels.js comments); later levels may carry `chapter`
 const chapterOf = (lv, i) => lv.chapter || CHAPTER_START.filter((s) => s <= i).length;
-const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror', 'needsThaw', 'needsReply', 'needsWait', 'needsHerRide', 'needsHerFly', 'needsSwap'];
+const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror', 'needsThaw', 'needsReply', 'needsWait', 'needsHerRide', 'needsHerFly', 'needsSwap', 'needsSeal', 'needsPass'];
 
 // One hinge move: the state after turning the hinge from s.a to a, or null if the figure falls or is crushed on the way.
 // The angle walks in 5° steps; a figure on a shadow rides it. Each time the lifted page passes upright (vol. 3: the
@@ -528,6 +528,10 @@ function report(lv, withDifficulty = true) {
     out.needsGlue = !without('g');                                   // unsolvable with the glue wiped off
     const st = L.create(lv); out.glueFires = L.stamp(st).some((e) => e.type === 'glue');   // a stone really changes page
   }
+  if (all.includes('s')) {   // vol. 5 ch. 19 「封」: needsSeal — the reader for whom the wax is plain paper (it never sticks) finds no route, a dearer one, or one that fails on the real board (the shadow he meant to ride is gone with the seal; the stack he walks is sealed)
+    const nsl = without('s');
+    out.needsSeal = !nsl || (full && nsl.cost > full.cost) || !survives(lv, nsl.path);
+  }
   if (all.includes('~')) {   // vol. 4 ch. 13 「冰」
     const ni = solve({ ...lv, map: lv.map.map((row) => row.split('~').join('.')) });   // the ice as paper that never melts (the player who has not read it)
     out.needsIce = !ni || (full && ni.cost > full.cost) || !survives(lv, ni.path);   // dearer, or that player's route drowns on the real board
@@ -552,6 +556,7 @@ function report(lv, withDifficulty = true) {
     // her (needsHerFly), a closed step never changes her page (needsSwap) — finds no route, a dearer one, or one that fails on the real board
     const model = (o) => { const n = solve(lv, ANGLES, null, o); return !n || (full && n.cost > full.cost) || !survives(lv, n.path); };
     if ((lv.lamp || '').includes('L') || all.includes('r')) out.needsHerRide = model({ noHerRide: true }); if (all.includes('h')) out.needsHerFly = model({ noHerFly: true }); out.needsSwap = model({ still: 'swap' });
+    if (all.includes('s')) out.needsPass = model({ still: 'meet' });   // vol. 5 ch. 19 「封」: the ch. 18 reader — "the same square is a meeting" — walks both of you into the sealed pair in one beat and finds no route, a dearer one, or one that passes on the real board
   }
   if (all.includes('m')) {   // vol. 4 ch. 15 「镜」: the mirror as a plain stone (its shadow lands and stops) — unsolvable, dearer, or that player's route fails on the real board
     const nm = solve({ ...lv, map: lv.map.map((row) => row.split('m').join('x')) });
@@ -616,7 +621,8 @@ LEVELS.forEach((lv, i) => {
     ('needsSlide' in r ? `  needsSlide=${r.needsSlide}` : '') +
     ('needsMirror' in r ? `  needsMirror=${r.needsMirror}` : '') +
     ('needsThaw' in r ? `  needsThaw=${r.needsThaw}` : '') +
-    ('needsReply' in r ? `  needsReply=${r.needsReply} needsWait=${r.needsWait} waits=${r.waits}` : ''));
+    ('needsReply' in r ? `  needsReply=${r.needsReply} needsWait=${r.needsWait} waits=${r.waits}` : '') +
+    ('needsSeal' in r ? `  needsSeal=${r.needsSeal} needsPass=${r.needsPass}` : ''));
   if (!full) { fail('UNSOLVABLE'); return; }
   console.log('   ' + full.steps.join(' → '));
   const d = lv.optional ? { score: 99, tier: 'final', structure: '-', insight: '-', par: full.cost, walk: full.walk, forks: '-', window: '-', combo: '-', trap: false, greedy: '-', misdirect: false, undo: '-', away: '-', dead: '-', deadEnds: '-', before: false, made: false } : analyse(lv);   // v2 analyse is exponential in par; 暗信 levels are gated by v3 only

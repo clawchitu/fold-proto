@@ -348,6 +348,8 @@ function measure(level) {
   out.needsGate = all.includes('A') && !solvableFrom(prep({ ...level, map: level.map.map((r) => r.split('A').join('.')) }), B.start);   // ch. 8: the gate laid down as paper
   out.needsRoll = all.includes('r') && !solvableFrom(prep({ ...level, map: level.map.map((r) => r.split('r').join('x')) }), B.start);   // ch. 9: the loose stones glued down
   out.needsCrane = all.includes('h') && !solvableFrom(prep({ ...level, map: level.map.map((r) => r.split('h').join('.')) }), B.start);   // ch. 10: the cranes unfolded into paper
+  // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): needsSeal — the reader for whom the wax is plain paper finds no route, a dearer one, or one that fails on the real board
+  if (all.includes('s')) { const Bs = prep({ ...level, map: level.map.map((r) => r.split('s').join('.')) }), gs = explore(Bs), bps = bestPath(gs); out.needsSeal = !bps || bps.par > bp.par || !survives(B, bps.path.map((k) => gs.nodes.get(k))); }
   // vol. 4 ch. 13 「冰」 (docs/design-ch13.md): needsIce — the player who reads ice as paper (it never melts) finds no route, a dearer
   // one, or one that drowns on the real board; needsShelter — the player for whom shadows do not protect the ice finds none or a dearer one
   if (all.includes('~')) {
@@ -406,6 +408,7 @@ function measure(level) {
     // count the solution's hinge moves that carried her and the closed steps that changed her page.
     const model = (o) => { const gm = explore(B, ANGLES, B.start, o), bpm = bestPath(gm); return !bpm || bpm.par > bp.par || !survives(B, bpm.path.map((k) => gm.nodes.get(k))); };
     if ((level.lamp || '').includes('L') || all.includes('r')) out.needsHerRide = model({ noHerRide: true }); if (all.includes('h')) out.needsHerFly = model({ noHerFly: true }); out.needsSwap = model({ still: 'swap' });
+    if (all.includes('s')) out.needsPass = model({ still: 'meet' });   // ch. 19 「封」: the ch. 18 reader ("the same square is a meeting") — no route, a dearer one, or one that passes on the real board
     out.herRides = states.filter((s, i) => i > 0 && s.a !== states[i - 1].a && s.face === states[i - 1].face && s.a < L.FOLD_MIN && (s.hc !== states[i - 1].hc || s.hr !== states[i - 1].hr)).length;
     out.swaps = states.filter((s, i) => i > 0 && s.a === states[i - 1].a && s.face === states[i - 1].face && (s.c !== states[i - 1].c || s.r !== states[i - 1].r) && s.hc != null && L.isRight(s.hc) !== L.isRight(states[i - 1].hc)).length;
   }
@@ -549,7 +552,7 @@ function fitness(level, opts, m) {
   m = m || measure(level);
   if (!m.solvable) return -1000 + (m.states || 0) * 0.05;
   const needOne = (n) => n === 'glue' ? m.glueFires || m.needsGlue : n === 'shade' ? m.needsShade : n === 'ride' ? m.ride : n === 'made' ? m.made : n === 'roll' ? m.needsRoll : n === 'crane' ? m.needsCrane
-    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : n === 'thaw' ? m.needsThaw : n === 'reply' ? m.needsReply : n === 'wait' ? (m.waits || 0) >= 1 : n === 'herride' ? m.needsHerRide : n === 'herfly' ? m.needsHerFly : n === 'swap' ? m.needsSwap : true;
+    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : n === 'thaw' ? m.needsThaw : n === 'reply' ? m.needsReply : n === 'wait' ? (m.waits || 0) >= 1 : n === 'herride' ? m.needsHerRide : n === 'herfly' ? m.needsHerFly : n === 'swap' ? m.needsSwap : n === 'seal' ? m.needsSeal : n === 'pass' ? m.needsPass : true;
   const need = String(opts.need).split('+').every(needOne);
   // vol. 1 constraints (postmortem §6): --nodead no dead state anywhere; --noride the minimal solution never rides a shadow
   // (3-3 comes before the ride is taught); --minlen reject short boards early

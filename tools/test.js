@@ -557,7 +557,7 @@ console.log('ferry tests passed');
   const w = { ...C.worldOf(B, { c: 2, r: 0, a: 0, face: 0, g: g1, hc: 5, hr: 0 }) };
   const real = C.stepTo(w, { c: 2, r: 0, a: 0, face: 0, g: g1, hc: 5, hr: 0 }, { c: 3, r: 0 }, 'open', new Map()), model = C.stepTo(w, { c: 2, r: 0, a: 0, face: 0, g: g1, hc: 5, hr: 0 }, { c: 3, r: 0 }, 'open', new Map(), 'meet');
   assert.deepStrictEqual([real.c, real.hc], [4, 3], 'solver: the pass'); assert.deepStrictEqual([model.c, model.hc], [3, 4], 'solver model meet: no pass');
-  const rep = C.report({ map: ['S..s....', '.......G'], reply: true }, false); assert.strictEqual(rep.needsSeal, true, 'the bridge level needs the seal'); assert.strictEqual(typeof rep.needsPass, 'boolean');
+  const rep = C.report({ map: ['.-.S.x..', '.x.s..G.'], reply: true }, false); assert.strictEqual(rep.needsSeal, true, 'the bridge board needs the seal (closed, every stack walk to her is blocked; sealed, you cross at the wax)'); assert.strictEqual(typeof rep.needsPass, 'boolean');
   assert.strictEqual(C.report({ map: ['S......G'], reply: true }, false).needsSeal, undefined, 'no wax: no needsSeal');
 }
 console.log('seal tests passed');
