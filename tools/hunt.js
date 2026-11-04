@@ -498,6 +498,14 @@ const T = {
       const oneClose = closes.length === 1 && closes[0].face === 3;
       const sealedWin = last.a >= L.FOLD_MIN && L.sealedAt(w, last.c, last.r) && last.face === 3;
       return [oneClose, sealedWin, G8, m.needsSeal, m.needsTrifold, m.needsReply]; } },
+  // ch. 20 loose nets (the even / send predicates kept nothing in 600 s): any trifold reply board where the flap must carry her and a wait of hers is needed — mids for 20-1 / 20-3
+  loose20: { rows: 3, trifold: true, lamp: null, tiles: '.-x', par: 4, closes: 2, minpar: 3, need: 'trifold+reply+wait', elements: 7, minlen: 11, phases: 0, backs: 0, reply: true,
+    seed: ['....-...-...', 'S..........G', '....x...x...'],
+    pred: (m, X) => [X.B.base.her && X.B.base.her.c >= 8, m.needsTrifold, m.needsReply, m.needsWait] },
+  seal20: { rows: 3, trifold: true, lamp: null, tiles: '.-x', par: 4, closes: 2, minpar: 3, need: 'trifold+reply+seal', elements: 8, minlen: 11, phases: 0, backs: 0, reply: true, wax: true,
+    seed: ['..---x------', 's.S-...-.G..', '.-----x-----'],
+    pred: (m, X) => { const st = X.states, last = st[st.length - 1], w = wof(X, last);
+      return [X.B.base.her && X.B.base.her.c >= 8, m.needsTrifold, m.needsReply, last.a >= L.FOLD_MIN && last.face === 3 && L.sealedAt(w, last.c, last.r)]; } },
   // ch. 19 hard candidate (19-6): the pass reversal with a longer road — par 4, two closes, len ≥ 15; her parity wait after the seal AND after a swap / ride
   pass2: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 4, closes: 2, minpar: 3, need: 'reply+seal+pass', elements: 8, minlen: 15, phases: 0, backs: 0, reply: true, wax: true,
     seed: ['.x-s.-.-', '..--G-.x', '.-.--S..', '...-x...'],

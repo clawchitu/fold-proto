@@ -1,0 +1,4 @@
+seal20 500 evals 115s cur -299.0 pred [true,true,true,false] kept 0
+seal20 1000 evals 211s cur -305.0 pred [true,true,true,false] kept 0
+seal20 1500 evals 387s cur -303.0 pred [true,true,true,false] kept 0
+// hunt seal20 seed 2: 1625 evals, 0 kept

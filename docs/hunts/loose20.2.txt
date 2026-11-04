@@ -1,0 +1,7 @@
+loose20 500 evals 89s cur -305.0 pred [true,true,true,null] kept 0
+loose20 1000 evals 154s cur -303.0 pred [true,true,true,null] kept 0
+loose20 1500 evals 248s cur -301.0 pred [true,true,true,null] kept 0
+loose20 2000 evals 285s cur -295.0 pred [true,true,true,null] kept 0
+loose20 2500 evals 320s cur -295.0 pred [true,true,true,null] kept 0
+loose20 3000 evals 380s cur -297.0 pred [true,true,true,null] kept 0
+// hunt loose20 seed 2: 3433 evals, 0 kept

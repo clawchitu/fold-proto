@@ -1082,6 +1082,48 @@ const LEVELS = [
       '.----..-',
     ],
   },
+  {
+    id: 'far19', tier: 'mid', chapter: 19, reply: true, waits: 1, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait', 'needsSeal', 'needsPass'],   // 19-6 · mid (hunted as hard; two sonnet one-shots solved it 2/2 — design-ch19.md §3.3: her waits are all printed as geometry (the gap (5,4), the page edge), so the dance is countable; by the ch18 §0 gate it ships as mid) · the pass reversal with a longer road: her parity wait comes AFTER a ride / page switch, so where she stands at the wait is not on the sheet (design-ch18.md §0). hunt.js pass2 seed 1 #1: len 16, par 3, steps 13, wrong 10, ride 1, switches 1, noise 0
+    map: [
+      '.--sG-.-',
+      '..--.x..',
+      '.x--.-.x',
+      '..---..S',
+    ],
+  },
+  // ---- vol. 5 ch. 20 「寄」 (docs/design-ch20.md): she is on the third page; the flap carries her; two mirrors are none ----
+  {
+    id: 'near20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 4, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-1 · warm-up · fold the third page first: she lies on the right leaf beside the crease, and every step you take towards her she must wait (the crease) — down (she waits: a gap under her), fold, three steps right (three waits), one close. Hand-drawn (design-ch20.md §3)
+    map: [
+      'S...-...-..-',
+      '...........G',
+      '....x...x..-',
+    ],
+  },
+  {
+    id: 'under20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 3, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-2 · the third page will not fold down onto a stone under HER: she stands on the third page right over the right-page stone (6,2), and one step right walks her over the other stone (7,2). Left (she to (12,2), over paper), fold, then three steps right (she waits at the crease three times), close. Hand-drawn
+    map: [
+      '.S........x.',
+      '.....xx...G.',
+      '....-.....-.',
+    ],
+  },
+  {
+    id: 'before20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 1, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-3 · hunted as hard (design-ch20.md §0 #1: the sheet prints the folded board, not where she is after a flat step and THEN the fold) · fold first and the level is dead (the gap (4,2) stops you one stack short, and she stands over the stone (6,2) anyway); down, then one step towards the crease while the third page lies flat — her mirror is across HER crease, so after the fold she is two stacks over — then fold, then two steps away from the crease (she waits once at the leaf's edge), close. Hand-drawn
+    map: [
+      '.S.--.------',
+      '...-.x....G.',
+      '.----.------',
+    ],
+  },
+  {
+    id: 'send20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 2, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-4 · the last letter · this letter closes once: with the third page flat a close throws her off the book; up (she waits: the page edge), fold it first, three steps out along the top row to the wax (she waits twice at the leaf's edge), then the one close — the wax (1,1) seals onto her square (third page (9,1), through the right page's hole (8,1)): the two of you in one stack, sealed. Walk flat first and she stands over the right page's stones (5,1) (6,1): the fold is refused until you walk her back. Hand-drawn
+    map: [
+      's...xx.-.G..',
+      '---S..---...',
+      '------------',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;
