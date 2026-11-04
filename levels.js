@@ -1020,6 +1020,15 @@ const LEVELS = [
     ],
   },
   {
+    id: 'brake18', tier: 'mid', chapter: 18, reply: true, waits: 8, needs: ['needsFold', 'needsReply', 'needsWait', 'needsRoll', 'needsSwap', 'needsHerRide'],   // 18-4 · mid · loose stones roll only on the lifted page — hers — and wherever she stands one stops short: SHE is the brake. You (7,3) on the right page, she (3,0) on the left. Up (edge: she waits), down (she to (3,1)). Close (the pass rolls (7,0)→(6,0), (6,2)→(5,2)): stack 0 facing stack 3. Shut: stack 1 ((6,3) gap over (1,3) paper: YOU land on the left; she waits: no stack past the crease), up ((1,2) gap under (6,2): you are back on the right; she waits: the stone (4,1)), down (she to stack 3 row 2: (3,2) gap, (4,2) paper — SHE lands on the right page), back to stack 0 (she waits: the loose stones (2,2)/(5,2)). Lay flat — the pass drops (6,0) into the gap (5,0) and (5,2) should roll onto (4,2): she stands there, it stays. Up (she to (4,1)), left (the stone (5,1): wait), up, up (the loose stone (4,0): two waits), down, down (she to (4,2), (4,3)). Lean to 30° — now (5,2) rolls onto (4,2), the square she just left. Left (she to (5,3), face to face), down (edge: wait) — (5,3), the same square. Without her on (4,2) at the flat pass the stone takes her road and she never comes down. hunt.js brake seed 3 #1 (boxed seed, 1500 s): len 17, wrong 11, waits 8, noise 0, swaps 1, rolls 3
+    map: [
+      '---Gr-.r',
+      '-x...x.-',
+      'r-r-..r.',
+      '-.x-..-S',
+    ],
+  },
+  {
     id: 'look18', tier: 'hard', chapter: 18, reply: true, lamp: 'L', waits: 8, needs: ['needsFold', 'needsShade', 'needsLamp', 'needsReply', 'needsWait', 'needsHerRide', 'needsIce'],   // 18-5 · hard · ice is floor: a shadow over ice carries no one — the river must be WATER before the shadow is her ferry, and the rest that melts it drowns whoever stands on ice. You (0,3), she (7,1). Up (she to (7,0)), right (she to (6,0), ice), right (the gap (5,0): she waits), left (she back to (7,0) — she must stand on paper when the river melts). Close: stack 1 facing stack 0. One closed step down: stack 1 is a gap below (1,3) and ice above (6,3) — YOU land on (6,3), her page (she to (7,1)); the press crushed (5,3) (it faced the stone (2,3)). Up (the stone (0,0) in her stack ahead: she waits), one stack towards the crease to (5,2) (she waits: (6,1)/(1,1) are gaps). Open to 70°: the rest melts (6,0) (6,2) (6,3) — you stand on paper, she on paper. Lean back to 40°: the (0,0) stone shades the water (6,0), the (2,3) stone the crushed (5,3). Down (onto that shaded gap; she waits: the stone (7,2)), up (she to (7,0)), left (the page edge: she waits), right (she steps onto the shaded water (6,0)). Lean to 70°: the shadow slides to (4,0) and carries her. Left (the gap (5,0): she waits), up (the edge: she waits), up — (4,0), the same square, on the shadow. Rest at 40° first and the (0,0) stone shelters (6,0): it stays ice, she stands on it and never slides; close with her on (6,0) and the first rest melts it under her. mut.js look seed 12 (from the ferry18 box with the ice column) #20: len 18, wrong 11, waits 8, noise 0, v2 13
     map: [
       'x.-.--~.',
