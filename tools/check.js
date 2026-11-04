@@ -496,7 +496,7 @@ function report(lv, withDifficulty = true) {
     // vol. 5 ch. 18 「渡」: the ch. 17 reader, for whom the hinge moves only you — she does not ride (needsHerRide), cranes do not carry
     // her (needsHerFly), a closed step never changes her page (needsSwap) — finds no route, a dearer one, or one that fails on the real board
     const model = (o) => { const n = solve(lv, ANGLES, null, o); return !n || (full && n.cost > full.cost) || !survives(lv, n.path); };
-    if ((lv.lamp || '').includes('L') || all.includes('h') || all.includes('r')) { out.needsHerRide = model({ noHerRide: true }); if (all.includes('h')) out.needsHerFly = model({ noHerFly: true }); out.needsSwap = model({ still: 'swap' }); }
+    if ((lv.lamp || '').includes('L') || all.includes('r')) out.needsHerRide = model({ noHerRide: true }); if (all.includes('h')) out.needsHerFly = model({ noHerFly: true }); out.needsSwap = model({ still: 'swap' });
   }
   if (all.includes('m')) {   // vol. 4 ch. 15 「镜」: the mirror as a plain stone (its shadow lands and stops) — unsolvable, dearer, or that player's route fails on the real board
     const nm = solve({ ...lv, map: lv.map.map((row) => row.split('m').join('x')) });

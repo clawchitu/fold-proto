@@ -389,7 +389,7 @@ function measure(level) {
     // step never changes her page (needsSwap): no route, a dearer one, or one that fails on the real board. herRides / herFlies / swaps
     // count the solution's hinge moves that carried her and the closed steps that changed her page.
     const model = (o) => { const gm = explore(B, ANGLES, B.start, o), bpm = bestPath(gm); return !bpm || bpm.par > bp.par || !survives(B, bpm.path.map((k) => gm.nodes.get(k))); };
-    if ((level.lamp || '').includes('L') || all.includes('h') || all.includes('r')) { out.needsHerRide = model({ noHerRide: true }); if (all.includes('h')) out.needsHerFly = model({ noHerFly: true }); out.needsSwap = model({ still: 'swap' }); }
+    if ((level.lamp || '').includes('L') || all.includes('r')) out.needsHerRide = model({ noHerRide: true }); if (all.includes('h')) out.needsHerFly = model({ noHerFly: true }); out.needsSwap = model({ still: 'swap' });
     out.herRides = states.filter((s, i) => i > 0 && s.a !== states[i - 1].a && s.face === states[i - 1].face && s.a < L.FOLD_MIN && (s.hc !== states[i - 1].hc || s.hr !== states[i - 1].hr)).length;
     out.swaps = states.filter((s, i) => i > 0 && s.a === states[i - 1].a && s.face === states[i - 1].face && (s.c !== states[i - 1].c || s.r !== states[i - 1].r) && s.hc != null && L.isRight(s.hc) !== L.isRight(states[i - 1].hc)).length;
   }

@@ -434,7 +434,43 @@ const T = {
       const leaned = W.some((i) => { if (i >= P[0]) return false; const t = aheadOf(X, i); return t && moved.has(t.c + ',' + t.r); });
       const yours = stepsOf(st).some((i) => i > P[0]);   // the solution goes on walking after the glue took her wall
       return [moved.size >= 1, leaned, yours, m.needsGlue, m.needsReply, m.waits >= 2]; } },
+  // ---- vol. 5 ch. 18 「渡」 (docs/design-ch18.md §0 / §1): the hinge moves ONE of you. Hard predicates demand that her ride / flight /
+  // swap happens BEFORE a wait of hers (her later answers depend on where the hinge put her — the one quantity the glance sheet cannot print).
+  ferry: { rows: 3, pages: 2, lamp: 'L', tiles: '.-x', par: 2, closes: 1, minpar: 1, need: 'reply+herride', elements: 5, minlen: 5, maxlen: 11, phases: 0, backs: 0, reply: true,
+    seed: ['.x...-.G', '.S......', '........'],
+    pred: (m, X) => { // 18-1 teach: the lamp is on YOUR bank — the shadow falls on HER page: a lean carries her, not you (no ride of yours anywhere in the solution)
+      const H = herRidesOf(X), st = X.states; const mine = st.some((s, i) => i > 0 && s.a !== st[i - 1].a && s.face === st[i - 1].face && (s.c !== st[i - 1].c || s.r !== st[i - 1].r));
+      return [H.length >= 1, !mine, m.needsHerRide, m.needsReply]; } },
+  brake: { rows: 4, pages: 2, lamp: null, tiles: '.-xr', par: 3, closes: 1, minpar: 2, need: 'reply+roll+wait', elements: 7, minlen: 9, phases: 0, backs: 0, reply: true,
+    seed: ['........', '.S...G.r', '...x....', '........'],
+    pred: (m, X) => { // 18-2 mid: a loose stone on her page rolls towards her and STOPS in front of her (she is the brake) — and that stone is the wall she waits against afterwards
+      const st = X.states, W = waitsOf(X); let braked = null;
+      for (const [p, , i] of passesOf(st)) { if (p.hc == null) continue; const w0 = wof(X, p), grid = () => X.B.G[p.g].map((r) => r.slice()); const withHer = L.roll({ ...w0, grid: grid() }, { c: p.c, r: p.r }), without = L.roll({ ...w0, grid: grid(), her: null }, { c: p.c, r: p.r }); if (without.length > withHer.length) { braked = braked ?? i; } }
+      const after = braked != null && W.some((i) => i > braked && aheadOf(X, i) && aheadOf(X, i).tile === 'r');
+      return [braked != null, after, m.needsRoll, m.needsReply]; } },
+  odd: { rows: 4, pages: 2, lamp: null, tiles: '.-xh', par: 3, closes: 1, minpar: 2, need: 'reply+crane+wait', elements: 7, minlen: 9, phases: 0, backs: 0, reply: true,
+    seed: ['......x.', '.S...h.G', '........', '........'],
+    pred: (m, X) => { // 18-3 mid: the crane brings her to YOUR page; on one page the mirror step is face to face (2 squares a step) — an odd distance needs a wait, and the solution ends on the same square (open)
+      const st = X.states, P = pressesOf(st), W = waitsOf(X); const flew = P.find((i) => st[i].hc != null && L.isRight(st[i].hc) !== L.isRight(st[i - 1].hc));
+      const last = st[st.length - 1], open = last.a < L.FOLD_MIN && last.hc === last.c && last.hr === last.r;
+      const same = flew != null && st.some((s, i) => i > flew && s.a < L.FOLD_MIN && s.hc != null && L.isRight(s.hc) === L.isRight(s.c) && ((Math.abs(s.c - s.hc) + Math.abs(s.r - s.hr)) % 2 === 1));
+      return [flew != null, same, open, W.some((i) => i > (flew ?? 1e9)), m.needsHerFly, m.needsReply]; } },
+  swap: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 4, closes: 2, minpar: 3, need: 'reply+swap+wait', elements: 8, minlen: 12, phases: 0, backs: 0, reply: true,
+    seed: ['.S..-...', '..-..x.G', '...x-...', '........'],
+    pred: (m, X) => { // 18-4 hard: a one-sided stack switches whoever WALKS it — in the shut book her stack path and yours cross; the book opens with her on your bank (or you on hers); her waits after the swap are answered from the page the sheet does not show her on
+      const st = X.states, S = swapsOf(X), W = waitsOf(X); if (!S.length) return [false, false, false, m.needsSwap, m.needsReply];
+      const opened = st.some((s, i) => i > S[0] && s.a < L.FOLD_MIN && s.hc != null && L.isRight(s.hc) === L.isRight(s.c));
+      return [true, opened, W.some((i) => i > S[0]), m.needsSwap, m.needsReply]; } },
+  look: { rows: 4, pages: 2, lamp: 'L', tiles: '.-x~', par: 4, closes: 1, minpar: 3, need: 'reply+herride+ice', elements: 8, minlen: 12, phases: 0, backs: 0, reply: true,
+    seed: ['.x.....G', '.S...~~.', '..x..~~.', '........'],
+    pred: (m, X) => { // 18-5 hard: under lamp L the lit page is HERS — "a rest to look" melts the ice under her. The first rest from the start kills her at most lean angles; the solution rides her first and her waits come after that ride
+      const st = X.states, H = herRidesOf(X), W = waitsOf(X); const B2 = C.grids(X.B.level), s0 = C.startOf(B2);
+      const deadRests = C.SHADE.filter((a) => C.move(B2, s0, a) === null).length;   // rests from the start (logic 100–150 = physical 80°–30°) that drop her
+      return [H.length >= 1, W.some((i) => i > H[0]), deadRests >= 4, m.needsHerRide, m.needsIce, m.needsReply]; } },
 };
+// ch. 18: hinge moves (open) that carried her; closed steps that changed her page
+function herRidesOf(X) { const st = X.states, out = []; for (let i = 1; i < st.length; i++) if (st[i].hc != null && st[i].face === st[i - 1].face && st[i].a !== st[i - 1].a && st[i].a < L.FOLD_MIN && (st[i].hc !== st[i - 1].hc || st[i].hr !== st[i - 1].hr)) out.push(i); return out; }
+function swapsOf(X) { const st = X.states; return stepsOf(st).filter((i) => st[i].hc != null && L.isRight(st[i].hc) !== L.isRight(st[i - 1].hc)); }
 // ch. 17: her bookkeeping on a path — steps (indices where you walked), waits (steps she could not answer: hc, hr unchanged), presses, the world with her in it, and the square ahead of her at a step
 function stepsOf(st) { const out = []; for (let i = 1; i < st.length; i++) if (st[i].a === st[i - 1].a && st[i].face === st[i - 1].face && (st[i].c !== st[i - 1].c || st[i].r !== st[i - 1].r)) out.push(i); return out; }
 function waitsOf(X) { const st = X.states; return stepsOf(st).filter((i) => st[i].hc != null && st[i].hc === st[i - 1].hc && st[i].hr === st[i - 1].hr); }
