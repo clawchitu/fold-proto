@@ -382,11 +382,10 @@ const T = {
         const w = X.B.world(s.g, s.face); if (L.at(w, L.isRight(s.c) ? L.proj(s.c) : s.c, s.r) === 'u' || L.at(w, L.isRight(p.c) ? L.proj(p.c) : p.c, p.r) === 'u') through = true; }
       return [through, m.needsThaw, m.needsIce, m.deadFrac > 0]; } },
   turn16: { rows: 4, pages: 3, lamp: null, tiles: '.-x~', par: 5, closes: 2, minpar: 4, need: 'ice+thaw+flip', elements: 10, minlen: 15, phases: 0, backs: 0, thaw: true,
-    seed: ['S~~~.--x..-.', '---~..--.x..', '-~A~-.x.--..', '-G-~.-.-...x'],   // round 2 seed: the left river's second rest is sheltered only by a third-page stone
+    seed: ['.S------x-..', '.x~~-..x.-x.', '..~xG-.-....', '-......-x---'],   // round 3 seed: 16-2 hole16 with a third page (the turn is a press too)
     pred: (m, X) => { // 16-4: a rest on each face — the third page's stones are the other umbrella; at a rest after the turn the figure stands on ice that only the third page shades
-      const st = X.states, R = restsOf(st); const f0 = R.filter((i) => st[i].face === 0).length;
-      const f1 = R.some((i) => { const s = st[i]; if (s.face !== 1) return false; const w = X.B.world(s.g, 1); return L.at(w, s.c, s.r) === '~' && X.B.shadowsAt(s.g, 1, s.a).has(s.c + ',' + s.r); });
-      return [f0 >= 1, f1, m.needsFlip, m.needsThaw, m.needsShelter]; } },
+      const st = X.states, R = restsOf(st); const f0 = R.filter((i) => st[i].face === 0).length, f1 = R.filter((i) => st[i].face === 1).length;   // round 3: a rest on each face is enough — the turned page's stones are the lamp's stones now
+      return [f0 >= 1, f1 >= 1, m.needsFlip, m.needsThaw, m.needsShelter]; } },
   river: { rows: 5, pages: 2, lamp: 'LR', tiles: '.-xr~m', par: 6, closes: 3, minpar: 5, need: 'ice+thaw+roll', elements: 11, minlen: 18, phases: 0, backs: 0, thaw: true,
     seed: ['Sx---.G-', '.~---A--', '..m--~.r', '-~---~~r', '.---x---'],   // round 2 seed: 14-2 aim under two lamps and spring, a mirror in the left river
     pred: (m, X) => [m.needsThaw, sunk(X, { water: true, walked: true }), (m.rests || 0) >= 2, m.needsMirror, m.needsSlide, m.closes >= 1] },   // 16-5: the finale — a stone sinks in water a rest made, a press follows, the solution walks that paper; the mirror is the last umbrella
