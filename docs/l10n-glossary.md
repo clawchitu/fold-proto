@@ -80,6 +80,11 @@ what en already allows. One term per concept — never two words for one thing.
 | 铺 · 石头铺到那格 | pave · the stone paves the square | 敷く | 깔다 | ch. 14 image (14-4): the sunk stone is paper the press cannot crush |
 | 镜 | mirror | 鏡 | 거울 | ch. 15: tile `m`, a stone with a bright slanted face |
 | 融 · 春天 | thaw · spring | 融ける · 春 | 해빙 · 봄 | ch. 16: level flag `thaw` — the water never freezes back; 「化了的，不再冻」 |
+| 回信 | Reply | 返信 | 답장 | vol. 5; the volume's name (`vol.5` 卷五 / Book Five / 第五巻 / 제5권; `letter.17.end`) |
+| 应 | answer | 応 | 응답 | ch. 17: level flag `reply` — she walks the mirror of every step you complete; the chapter name too |
+| 她 | she · her | 彼女 | 그녀 | the recipient, now a figure on her page (toasts `her*`); never 相手 / 상대 |
+| 等 | wait | 待つ | 기다리다 | ch. 17: she WAITS where her square ahead is not ground — the only way walking changes the distance; toast `herWaits` 「她等着：前面不是路」 |
+| 背过身 | turn your back | 背を向ける | 등을 돌리다 | `ch.17.line` 「背过身走一步。」 |
 | 洞（叠合里的水） | a hole (water in a closed stack) | 穴（重なりの水） | 구멍 (겹 속의 물) | ch. 16-1: a melted square drops you onto the facing page |
 | 折影 · 影子折下去 | bent shadow · the shadow is bent down the column | 折れた影 · 影が折れる | 꺾인 그림자 · 그림자가 꺾이다 | ch. 15: the shadow that lands on a mirror runs down its column |
 | 荫 · 整条河都在荫里 | shade · the whole river in the shade | 陰 · 川ぜんぶが陰 | 그늘 · 강 전체가 그늘 | ch. 15 image (the letter) |
@@ -138,6 +143,7 @@ what en already allows. One term per concept — never two words for one thing.
 | 14 | 滑 | Slide | 十四 · 滑る | 14장 · 미끄러짐 |
 | 15 | 镜 | Mirror | 十五 · 鏡 | 15장 · 거울 |
 | 16 | 融 | Thaw | 十六 · 融ける | 16장 · 해빙 |
+| 17 | 应 | Answer | 十七 · 応 | 17장 · 응답 |
 
 ## Native notes (letterfold/tools/make-strings.js, not edited here)
 
