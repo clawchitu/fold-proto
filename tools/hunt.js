@@ -467,7 +467,44 @@ const T = {
       const st = X.states, H = herRidesOf(X), W = waitsOf(X); const B2 = C.grids(X.B.level), s0 = C.startOf(B2);
       const deadRests = C.SHADE.filter((a) => C.move(B2, s0, a) === null).length;   // rests from the start (logic 100–150 = physical 80°–30°) that drop her
       return [H.length >= 1, W.some((i) => i > H[0]), deadRests >= 4, m.needsHerRide, m.needsIce, m.needsReply]; } },
+  // ---- vol. 5 ch. 19 「封」 (docs/design-ch19.md §0 / §1): the FIRST press seals the wax 's' to its mate for good — one square across the crease,
+  // never pressed again, its stone casts no shadow; the meeting there is you on the wax, she on its mate; both stepping in at once is a pass.
+  // Reply boards with one drop of wax on the LEFT page (wax: true keeps exactly one 's' through the mutations).
+  bridge: { rows: 2, pages: 2, lamp: null, tiles: '.-x', par: 2, closes: 1, minpar: 1, need: 'reply+seal', elements: 5, minlen: 4, maxlen: 10, phases: 0, backs: 0, reply: true, wax: true,
+    seed: ['.-.S.x..', '.x.s..G.'],
+    pred: (m, X) => { // 19-1 teach: after the first press the solution steps ACROSS the crease through the sealed pair with the book open (the closed stack walk to her is blocked)
+      const st = X.states, P = pressesOf(st), X2 = crossesOf(X);
+      return [P.length >= 1, X2.some((i) => i > P[0]), m.needsSeal, m.needsReply]; } },
+  pass: { rows: 3, pages: 2, lamp: null, tiles: '.-x', par: 3, closes: 1, minpar: 2, need: 'reply+seal+pass', elements: 7, minlen: 9, phases: 0, backs: 0, reply: true, wax: true,
+    seed: ['........', '.S.s..G.', '....x...'],
+    pred: (m, X) => { // 19-2 mid: the ch. 18 reader ("the same square is a meeting") walks both of you into the sealed pair in one beat and PASSES; the real solution ends on the wax with her on its mate, after a wait that fixed who arrives first
+      const st = X.states, last = st[st.length - 1], w = wof(X, last), W = waitsOf(X), P = pressesOf(st);
+      const waxWin = last.a < L.FOLD_MIN && L.at(w, last.c, last.r) === 'w' && last.hc === L.mirror(last.c) && last.hr === last.r;
+      return [m.needsPass, waxWin, P.length >= 1 && W.some((i) => i > P[0]), m.needsSeal, m.needsReply]; } },
+  dark: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 3, closes: 1, minpar: 2, need: 'reply+seal+shade', elements: 7, minlen: 9, phases: 0, backs: 0, reply: true, wax: true,
+    seed: ['.S..-...', '.-.s..x.', '....x...', '.......G'],
+    pred: (m, X) => { // 19-3 mid: BEFORE the first press the solution stands on a shadow over a gap cast by the stone the wax will seal (sealed, that stone casts nothing); closing first is dead (before)
+      const st = X.states, P = pressesOf(st), mates = waxOf(X).map(([c, r]) => [L.mirror(c), r]); let used = false;
+      for (let i = 0; i < (P.length ? P[0] : st.length); i++) { const s = st[i]; if (!L.lit(s.a)) continue; const w = X.B.world(s.g, s.face); if (L.isFloor(L.at(w, s.c, s.r))) continue; const src = X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r); if (typeof src === 'number' && mates.some(([c, r]) => c === src && r === s.r)) used = true; }
+      return [used, m.before, m.needsSeal, m.needsReply, m.needsShade]; } },
+  once: { rows: 4, pages: 2, lamp: null, tiles: '.-xgkD', par: 3, closes: 1, minpar: 2, need: 'reply+seal+wait', elements: 8, minlen: 11, phases: 1, backs: 0, reply: true, wax: true,
+    seed: ['.S..D...', '..ks..g.', '.-....x.', '....x..G'],
+    pred: (m, X) => { // 19-4 hard: the whole level has ONE press, and that press does at least two things besides sealing (door / glue / crane); closing first is dead (before) — everything that needs the unsealed board must be done before the one press; a wait before it
+      const st = X.states, P = pressesOf(st); if (P.length !== 1) return [false, false, m.before, false, m.needsSeal, m.needsReply];
+      const pre = st[P[0] - 1], w0 = X.B.world(pre.g, pre.face), ev = L.stamp({ ...w0, grid: w0.grid.map((r) => r.slice()) }), n = ev.filter((e) => e.type === 'door' || e.type === 'glue' || e.type === 'crane' || e.type === 'ink').length;
+      return [true, n >= 2, m.before, waitsOf(X).some((i) => i < P[0]), m.needsSeal, m.needsReply]; } },
+  roof: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 4, closes: 2, minpar: 3, need: 'reply+seal+wait', elements: 8, minlen: 12, phases: 0, backs: 0, reply: true, wax: true,
+    seed: ['.S......', '..s...x.', '.-..x...', '....-..G'],
+    pred: (m, X) => { // 19-5 hard: two presses; at the LAST press she stands in the sealed pair whose mate is a stone — the one roof that does not press — and anywhere else in her row the press would have crushed her
+      const st = X.states, P = pressesOf(st); if (P.length < 2) return [false, false, false, m.needsSeal, m.needsReply];
+      const pre = st[P[P.length - 1] - 1], w = wof(X, pre); if (pre.hc == null) return [true, false, false, m.needsSeal, m.needsReply];
+      const inPair = L.sealedAt(w, pre.hc, pre.hr) && L.isOpaque(L.at(w, L.mirror(pre.hc), pre.hr));
+      const elsewhere = [...Array(2 * L.N).keys()].filter((c) => c !== pre.hc && L.isFloor(L.at(w, c, pre.hr))).some((c) => L.crushed(w, { c, r: pre.hr }, L.FOLD_MIN));
+      return [true, inPair, elsewhere, m.needsSeal, m.needsReply, waitsOf(X).length >= 1]; } },
 };
+// ch. 19: open-book steps that change page (through a sealed pair; no tabs on these boards); the wax squares of the drawn board
+function crossesOf(X) { const st = X.states; return stepsOf(st).filter((i) => st[i].a < L.FOLD_MIN && L.isRight(st[i].c) !== L.isRight(st[i - 1].c)); }
+function waxOf(X) { const out = []; X.B.base.grid.forEach((row, r) => row.forEach((t, c) => { if (t === 's') out.push([c, r]); })); return out; }
 // ch. 18: hinge moves (open) that carried her; closed steps that changed her page
 function herRidesOf(X) { const st = X.states, out = []; for (let i = 1; i < st.length; i++) if (st[i].hc != null && st[i].face === st[i - 1].face && st[i].a !== st[i - 1].a && st[i].a < L.FOLD_MIN && (st[i].hc !== st[i - 1].hc || st[i].hr !== st[i - 1].hr)) out.push(i); return out; }
 function swapsOf(X) { const st = X.states; return stepsOf(st).filter((i) => st[i].hc != null && L.isRight(st[i].hc) !== L.isRight(st[i - 1].hc)); }
@@ -538,10 +575,11 @@ function mutate(map) {
   const pick = (w = W) => [Math.floor(R() * w), Math.floor(R() * rows)];
   for (let tries = 0; tries < 20; tries++) {
     const h = map.map((r) => r.split('')); const k = R();
-    if (k < 0.65) { const [c, r] = pick(); if ('SG'.includes(h[r][c])) continue; const u = R(); h[r][c] = u < 0.35 ? '.' : u < 0.6 ? '-' : tiles[Math.floor(R() * tiles.length)]; }
+    if (k < 0.65) { const [c, r] = pick(); if ('SG'.includes(h[r][c]) || (t.wax && h[r][c] === 's')) continue; const u = R(); h[r][c] = u < 0.35 ? '.' : u < 0.6 ? '-' : tiles[Math.floor(R() * tiles.length)]; }   // ch. 19: the wax is moved only by a swap, never overwritten
     else if (k < 0.85) { const [c1, r1] = pick(), [c2, r2] = pick(); [h[r1][c1], h[r2][c2]] = [h[r2][c2], h[r1][c1]]; }
     else { const tt = R() < 0.5 ? 'S' : 'G'; for (let r = 0; r < rows; r++) for (let c = 0; c < W; c++) if (h[r][c] === tt) h[r][c] = '.'; const [c, r] = pick(tt === 'S' ? 8 : W); if ('SG'.includes(h[r][c])) continue; h[r][c] = tt; }
     const flat = h.flat(); if (flat.filter((x) => x === 'S').length !== 1 || flat.filter((x) => x === 'G').length !== 1) continue;
+    if (t.wax && !h.some((row) => row.slice(0, L.N).includes('s'))) continue;   // ch. 19: the one drop of wax stays on the left page
     return h.map((r) => r.join(''));
   }
   return map;
