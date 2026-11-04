@@ -323,6 +323,10 @@
     const { c, r } = state.char;
     const key = c + ',' + r;
     if (F.crushed(state, state.char, angle) || F.offBook(state, state.char, angle)) return fall();   // ch. 12: closed with the third page open, you on it
+    // vol. 4 ch. 15 (15-2 bend): the press crushed the ice under you — a gap now — but the book is SHUT: you stand on the stacks, as in
+    // check.js sweep (the press comes after the ride loop) and native FoldCore. A hand wobble on the shut book moves nothing; the ride
+    // is judged again only when the book opens (angle < FOLD_MIN: the gap drops you, as the solver's opening sweep does).
+    if (mode === 'fold' && angle >= F.FOLD_MIN) { rideSrc = null; return; }
     if (!F.isFloor(F.at(state, c, r))) {
       if (rideSrc == null) rideSrc = before.get(key) ?? shade.get(key) ?? null;
       const to = F.ride(state, state.char, rideSrc, angle);
