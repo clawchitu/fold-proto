@@ -19,7 +19,7 @@ require('../i18n.js');
 const I = window.I18N; I.setLang && I.setLang('en');
 
 const [, , id, ...actions] = process.argv;
-const draft = (spec) => { const parts = spec.split(':'), map = parts.pop().split(','), lv = { id: 'draft', map }; for (const f of parts) { if (f === 'tri') lv.trifold = true; else if (f === 'thaw') lv.thaw = true; else if (f === 'L' || f === 'LR') lv.lamp = f; } return lv; };   // a draft board: 'row,row' with flag prefixes — 'tri:' (ch. 12 trifold), 'thaw:' (ch. 16 spring), 'L:' / 'LR:' (ch. 8 lamp), e.g. 'thaw:LR:row,row'
+const draft = (spec) => { const parts = spec.split(':'), map = parts.pop().split(','), lv = { id: 'draft', map }; for (const f of parts) { if (f === 'tri') lv.trifold = true; else if (f === 'thaw') lv.thaw = true; else if (f === 'reply') lv.reply = true; else if (f === 'L' || f === 'LR') lv.lamp = f; } return lv; };   // a draft board: 'row,row' with flag prefixes — 'tri:' (ch. 12 trifold), 'thaw:' (ch. 16 spring), 'L:' / 'LR:' (ch. 8 lamp), e.g. 'thaw:LR:row,row'
 const lv = id && id.includes(',') ? draft(id) : LEVELS.find((l) => l.id === id);
 if (!lv) { console.log('no level ' + id); process.exit(1); }
 let text; try { text = I.level(lv.id); } catch (e) { text = { name: lv.id, line: '', hint: '(this level has no hint text yet)', hint1: null }; }   // a candidate not yet in i18n.js

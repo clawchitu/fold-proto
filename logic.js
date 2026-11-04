@@ -123,7 +123,10 @@
     let start = null;
     grid.forEach((row, r) => row.forEach((t, c) => { if (t === 'S') start = { c, r }; }));
     // pages: 2 (left | right) or 3 (left | right | third, the back of the right leaf). The start is on the first spread.
-    return { grid, h: grid.length, w: level.trifold ? 3 * N : 2 * N, pages: grid[0].length / N, face: 0, char: { ...start }, start, init: level.map, lamp: level.lamp || 'R', thaw: !!level.thaw };
+    // vol. 5 ch. 17 「应」 (docs/design-vol5.md §1.1): level.reply — she walks. 'G' marks only where she starts; s.her is where she is.
+    let her = null;
+    if (level.reply) grid.forEach((row, r) => row.forEach((t, c) => { if (t === 'G') her = { c, r }; }));
+    return { grid, h: grid.length, w: level.trifold ? 3 * N : 2 * N, pages: grid[0].length / N, face: 0, char: { ...start }, start, init: level.map, lamp: level.lamp || 'R', thaw: !!level.thaw, reply: !!level.reply, her };
   }
 
   // Back to how the level began: the grids as drawn, the right page facing the left page again, the figure on the start.
@@ -131,6 +134,7 @@
   // under a third-page stone (6-3) the next opening would crush her again, and again.
   function restart(s) {
     s.grid = s.init.map((row) => row.split('')); s.face = 0; s.char = { ...s.start };
+    if (s.reply) s.grid.forEach((row, r) => row.forEach((t, c) => { if (t === 'G') s.her = { c, r }; }));
   }
 
   // The grid column behind a visible column: the facing page's columns N..2N-1 read from the third page when turned;
@@ -524,14 +528,41 @@
     return isBlock(at(s, mirror(fig.c), fig.r)) ? 'stone' : null;
   }
 
+  // vol. 5 ch. 17 「应」 (docs/design-vol5.md §1 / §4): she answers every step you COMPLETE. Open (or standing), your step (dc, dr) is
+  // her step (−dc, dr) on her own page — the mirror of yours; closed, it is the same STACK step (a mirrored step in the shut book
+  // is the same step), and she lands by the stack rule (land: stay on her page where it is paper). Where her square ahead is not
+  // ground — a gap, a stone, a door, the page edge, the crease, water, a gate lying flat — she WAITS (does not move): the one way
+  // the distance between you ever changes by walking. A shadow over a gap is ground for her as for you (she rides it too: the
+  // tools call ride() for her at every 5°). Bumping a wall yourself moves her nothing: only a step that happened is answered.
+  // Returns where she is after your step from → to, with `waited` when she could not follow.
+  function echo(s, from, to, mode, sh) {
+    const her = s.her;
+    if (!her) return null;
+    if (mode === 'fold') {
+      const nq = proj(her.c) + (proj(to.c) - proj(from.c)), nr = her.r + (to.r - from.r);
+      if (nq < 0 || nq >= N || nr < 0 || nr >= s.h || !foldOpen(s, nq, nr)) return { ...her, waited: true };
+      return { ...land(s, her.c, nq, nr), waited: false };
+    }
+    const tc = her.c - (to.c - from.c), tr = her.r + (to.r - from.r);
+    const n = openNeighbours(s, her.c, her.r, mode, sh).find((p) => p.c === tc && p.r === tr);
+    return n ? { c: n.c, r: n.r, waited: false } : { ...her, waited: true };
+  }
+  // why the hinge killed HER (the level starts again, as for you): 'herStone' / 'herGlue' (crushCause on her square), 'herMelt'
+  // (the rest melted the ice under her), 'herOff' (a trifold swung her off), or null when she stands.
+  const herCause = (s, a) => { if (!s.her) return null; const c = crushCause(s, s.her, a); return c === 'off' ? 'herOff' : c === 'glue' ? 'herGlue' : c ? 'herStone' : meltCause(s, s.her) ? 'herMelt' : null; };
+
   function isWin(s, mode) {
     const { c, r } = s.char;
+    if (s.reply && s.her) {   // vol. 5: meet her — closed, the same stack; open, the same square (she is on your page)
+      if (s.her.r !== r) return false;
+      return mode === 'fold' ? proj(s.her.c) === proj(c) : s.her.c === c;
+    }
     if (at(s, c, r) === 'G') return true;
     return mode === 'fold' && at(s, mirror(c), r) === 'G';
   }
 
   const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
     isOpaque, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
-    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols };
+    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;
 })(this);

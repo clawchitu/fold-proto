@@ -461,3 +461,35 @@ console.log('mirror tests passed');
   assert.strictEqual(G.measure({ map: lv.map }).solvable, false, 'the same board without the flag is unsolvable');
 }
 console.log('thaw tests passed');
+
+// vol. 5 ch. 17 「应」 (docs/design-vol5.md §1.1): reply — she walks the mirror of your step. 'G' is only where she starts; a step
+// she cannot take (gap / stone / page edge / crease ahead) she WAITS, and that is the only way walking changes the distance.
+{
+  const s = L.create({ map: ['.S..', '....'].map((r) => r + r.split('').reverse().join('').replace('S', 'G')), reply: true });   // 17-1 teach: '.S....G.' / '........'
+  assert.deepStrictEqual(s.her, { c: 6, r: 0 }, 'she starts on G');
+  assert.strictEqual(L.isWin(s, 'open'), false, 'standing on the start square is not standing on her');
+  let e = L.echo(s, { c: 1, r: 0 }, { c: 2, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 5, r: 0, waited: false }, 'you step towards the crease, she steps towards the crease');
+  e = L.echo(s, { c: 1, r: 0 }, { c: 0, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 7, r: 0, waited: false }, 'you step away, she steps away');
+  s.her = { c: 7, r: 0 }; e = L.echo(s, { c: 1, r: 0 }, { c: 0, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 7, r: 0, waited: true }, 'the page edge: she waits');
+  e = L.echo(s, { c: 0, r: 0 }, { c: 0, r: 1 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 7, r: 1, waited: false }, 'down is down for both');
+  // distance: you (0,0) her (7,1) — stacks 0 and 0: closed, the same stack = met
+  s.her = { c: 7, r: 1 }; s.char = { c: 0, r: 1 }; assert.strictEqual(L.isWin(s, 'fold'), true, 'closed on the same stack and row: met');
+  s.char = { c: 1, r: 1 }; assert.strictEqual(L.isWin(s, 'fold'), false);
+  // closed: the same stack step; she lands by the stack rule
+  s.her = { c: 6, r: 1 }; e = L.echo(s, { c: 1, r: 1 }, { c: 2, r: 1 }, 'fold', null); assert.deepStrictEqual(e, { c: 5, r: 1, waited: false }, 'closed, your stack 1 → 2 is her stack 1 → 2 (map 6 → 5)');
+  const t = L.create({ map: ['S..x...G'], reply: true });
+  e = L.echo(t, { c: 0, r: 0 }, { c: 1, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 6, r: 0, waited: false });
+  t.her = { c: 4, r: 0 }; e = L.echo(t, { c: 0, r: 0 }, { c: 1, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 4, r: 0, waited: true }, 'the crease ahead of her: she waits');
+  t.her = { c: 5, r: 0 }; e = L.echo(t, { c: 1, r: 0 }, { c: 0, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 6, r: 0, waited: false });
+  // her hazards at the hinge: a left-page stone under her right-page square only blocks (the stone's back, as for you); on glue it crushes her
+  const u = L.create({ map: ['x...G..S', 'x......g'], reply: true });
+  assert.strictEqual(L.herCause(u, 180), null, 'she stands on paper over a left stone: the stone\'s back');
+  u.her = { c: 7, r: 1 }; assert.strictEqual(L.herCause(u, 180), 'herGlue');
+  u.her = { c: 0, r: 1 }; u.grid[1][0] = 'S'; u.grid[1][7] = 'x'; assert.strictEqual(L.herCause(u, 180), 'herStone', 'on the left page under a right-page stone she is crushed');
+  const v = L.create({ map: ['S......x', '.u....G.'], reply: true }); v.her = { c: 1, r: 1 }; assert.strictEqual(L.herCause(v, 120), 'herMelt');
+  // restart puts her back on G
+  L.restart(u); assert.deepStrictEqual(u.her, { c: 4, r: 0 });
+  // no reply flag: nothing changes for the 96 levels before this chapter
+  const w = L.create({ map: ['S......G'] }); assert.strictEqual(w.her, null); assert.strictEqual(L.echo(w, { c: 0, r: 0 }, { c: 1, r: 0 }, 'open', new Map()), null); w.char = { c: 7, r: 0 }; assert.strictEqual(L.isWin(w, 'open'), true);
+}
+console.log('reply tests passed');

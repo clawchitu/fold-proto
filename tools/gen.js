@@ -59,7 +59,7 @@ function prep(level) {
   return { level, base, G, press, roll, carry, melt, freeze, ice, pages, h: base.h, w: base.w, world, shadowsAt, goal,
     start: base.start ? C.startOf({ base }) : null };
 }
-const wof = (B, s) => B.world(s.g, s.face);
+const wof = (B, s) => (s.hc != null ? { ...B.world(s.g, s.face), her: { c: s.hc, r: s.hr }, reply: true } : B.world(s.g, s.face));   // vol. 5 ch. 17: her square rides in the state
 const act = (c, face) => (face === 2 ? c + L.N : face === 1 && c >= L.N ? c + L.N : c);   // grid column behind a visible column (trifold face 3: see L.colOf)
 
 // One hinge move from s.a to a1 in 5° steps, riding shadows; loose stones roll each time the lifted page passes upright
@@ -69,22 +69,23 @@ function move(B, s, a1, opts = {}) {
   return sweep(B, s, a1, opts);
 }
 function sweep(B, s, a1, opts = {}) {
-  let cur = { c: s.c, r: s.r }, src = null, g = s.g;
+  let cur = { c: s.c, r: s.r }, src = null, g = s.g, her = s.hc != null ? { c: s.hc, r: s.hr } : null, hsrc = null;
   let w = wof(B, s);
   const step = a1 > s.a ? 5 : -5;
   const rolls = !opts.noFro || a1 >= L.FOLD_MIN || s.a >= L.FOLD_MIN;   // ch. 11: opts.noFro = passes count only with a press (check.js move)
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a1 < L.FOLD_MIN && !L.passes(s.a, a1);   // ch. 11: opts.openPass = every opening rolls
   for (let a = s.a + step; step > 0 ? a <= a1 : a >= a1; a += step) {
-    if ((rolls && L.passes(a - step, a)) || (forced && a === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide); w = B.world(g, s.face); src = null; }   // ch. 14: opts.noSlide = ice is paper to the stone (one square and stop)
+    if ((rolls && L.passes(a - step, a)) || (forced && a === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide); w = B.world(g, s.face); src = null; hsrc = null; }   // ch. 14: opts.noSlide = ice is paper to the stone (one square and stop)
     const onShadow = !L.isFloor(L.at(w, cur.c, cur.r));
     if (onShadow) { if (src == null) src = B.shadowsAt(g, s.face, a - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
     const to = L.ride({ ...w, char: cur }, cur, src, a);
     if (!to) return null;
     cur = to;
+    if (her) { if (!L.isFloor(L.at(w, her.c, her.r))) { if (hsrc == null) hsrc = B.shadowsAt(g, s.face, a - step).get(her.c + ',' + her.r) ?? null; } else hsrc = null; const th = L.ride({ ...w, char: cur }, her, hsrc, a); if (!th) return null; her = th; }   // vol. 5: she rides / falls / is crushed like you
   }
-  if (a1 >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); }   // ch. 10: the crane carries you
-  if (B.ice) { if (L.lit(a1)) { g = B.melt(g, s.face, a1, !!opts.noShelter); if (L.at(B.world(g, s.face), cur.c, cur.r) === 'u') return null; } else if (a1 === 0) g = B.freeze(g); }   // ch. 13: the rest melts the lit page's unshadowed ice; flat, it freezes back
-  return { c: cur.c, r: cur.r, a: a1, face: s.face, g };
+  if (a1 >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her) her = B.carry(g0, s.face, her); }   // ch. 10: the crane carries you
+  if (B.ice) { if (L.lit(a1)) { g = B.melt(g, s.face, a1, !!opts.noShelter); const wm = B.world(g, s.face); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a1 === 0) g = B.freeze(g); }   // ch. 13: the rest melts the lit page's unshadowed ice; flat, it freezes back (vol. 5: under her too)
+  return her ? { c: cur.c, r: cur.r, a: a1, face: s.face, g, hc: her.c, hr: her.r } : { c: cur.c, r: cur.r, a: a1, face: s.face, g };
 }
 // Trifold (ch. 12, docs/design-ch12.md §1): the second crease to b — only while the book lies flat (check.js flapOf).
 const isTri = (B) => B.w === 3 * L.N;
@@ -106,14 +107,16 @@ function flipOf(B, s) {
   if (B.pages < 3 || isTri(B) || s.a < L.FOLD_MIN || L.isRight(s.c)) return undefined;
   const w = { ...wof(B, s), char: { c: s.c, r: s.r } };
   if (L.crushed({ ...w, face: s.face ^ 1 }, w.char, s.a)) return null;
+  if (s.hc != null && L.crushed({ ...w, face: s.face ^ 1 }, { c: s.hc, r: s.hr }, s.a)) return null;   // vol. 5: the turn crushes her too
   const to = B.carry(s.g, s.face ^ 1, { c: s.c, r: s.r });
-  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1) };
+  const th = s.hc != null ? B.carry(s.g, s.face ^ 1, { c: s.hc, r: s.hr }) : null;
+  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1), ...(th ? { hc: th.c, hr: th.r } : {}) };
 }
 
 // ---------- the whole state graph ----------
 // nodes: key -> state; fwd: key -> [[key, hinge]]; kills: key -> {n, paper}; wins: Set
 function explore(B, angles = ANGLES, from = B.start, opts = {}) {
-  const key = (s) => [s.c, s.r, s.a, s.face, s.g].join();
+  const key = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '');   // vol. 5: her square
   const nodes = new Map([[key(from), from]]), fwd = new Map(), kills = new Map(), wins = new Set();
   const queue = [from];
   while (queue.length) {
@@ -143,7 +146,7 @@ function explore(B, angles = ANGLES, from = B.start, opts = {}) {
       const nk = key(f); out.push([nk, 1]); if (!nodes.has(nk)) { nodes.set(nk, f); queue.push(f); }
     }
     for (const nb of L.neighbours(w, w.char, mode, B.shadowsAt(s.g, s.face, s.a))) {
-      const n = { c: nb.c, r: nb.r, a: s.a, face: s.face, g: s.g }, nk = key(n);
+      const n = C.stepTo(w, { c: s.c, r: s.r, a: s.a, face: s.face, g: s.g, ...(s.hc != null ? { hc: s.hc, hr: s.hr } : {}) }, nb, mode, B.shadowsAt(s.g, s.face, s.a), opts.still), nk = key(n);
       out.push([nk, 0]);
       if (!nodes.has(nk)) { nodes.set(nk, n); queue.push(n); }
     }
@@ -205,12 +208,12 @@ function survives(B, path) {
     } else {
       const w = { ...wof(B, cur), char: { c: cur.c, r: cur.r } };
       if (!L.neighbours(w, w.char, L.modeOf(cur.a), B.shadowsAt(cur.g, cur.face, cur.a)).some((x) => x.c === n.c && x.r === n.r)) return false;
-      cur = { ...cur, c: n.c, r: n.r };
+      cur = C.stepTo(w, cur, n, L.modeOf(cur.a), B.shadowsAt(cur.g, cur.face, cur.a));
     }
   }
   return L.isWin({ ...wof(B, cur), char: { c: cur.c, r: cur.r } }, L.modeOf(cur.a));
 }
-const collapse = (s) => [s.c, s.r, posture(s.a), s.face, s.g].join();
+const collapse = (s) => [s.c, s.r, posture(s.a), s.face, s.g, s.hc, s.hr].join();
 
 // walking closure of a node (same angle, same st)
 function closure(g, k) {
@@ -376,6 +379,13 @@ function measure(level) {
     const Bt = prep({ ...level, thaw: false }), gt = explore(Bt), bpt = bestPath(gt);
     out.needsThaw = !bpt || bpt.par > bp.par || !survives(B, bpt.path.map((k) => gt.nodes.get(k)));
   }
+  // vol. 5 ch. 17 「应」 (docs/design-vol5.md §1.1): needsReply — the vol. 1–4 reader (she stands on G) finds no route, a dearer one, or one
+  // that fails on the real board; waits — steps of the solution she could not answer (the only way walking changes the distance)
+  if (level.reply) {
+    const gr = explore(B, ANGLES, B.start, { still: true }), bpr = bestPath(gr);
+    out.needsReply = !bpr || bpr.par > bp.par || !survives(B, bpr.path.map((k) => gr.nodes.get(k)));
+    out.waits = states.filter((s, i) => i > 0 && s.a === states[i - 1].a && s.face === states[i - 1].face && (s.c !== states[i - 1].c || s.r !== states[i - 1].r) && s.hc === states[i - 1].hc && s.hr === states[i - 1].hr).length;
+  }
   // vol. 4 ch. 15 「镜」 (docs/design-ch15.md): needsMirror — the player who reads the mirror as a plain stone (the shadow lands on it and
   // stops) finds no route, a dearer one, or one that fails on the real board. bends — rests of the solution at which the figure's
   // square (or the ice she stands on) is a bent-shadow square: the umbrella is the mirror's column, not the stone's.
@@ -440,7 +450,7 @@ function roles(level, m) {
   const base = m || measure(level);
   if (!base.solvable) return { noise: 0, blockers: 0, loadBearing: 0, irrelevant: 0, reuse: 0, decoys: [], traps: [], fakeTraps: [] };
   const rows = level.map.map((r) => r.split(''));
-  const variant = (edits) => { const g = rows.map((r) => [...r]); for (const [c, r, t] of edits) g[r][c] = t; return { map: g.map((r) => r.join('')), ...(level.trifold ? { trifold: true } : {}), ...(level.thaw ? { thaw: true } : {}), ...(level.lamp && level.trap ? { lamp: level.lamp } : {}) }; };   // NOTE: variants have always dropped `lamp` (the ch. 8 levels gate / twolamps / still were measured against lamp-R variants: their true noise is 1 / 3 / 2). Fixing it for every level is a ch. 8 retune (HANDOFF); levels that declare traps opt into the correct, lamp-carrying variant
+  const variant = (edits) => { const g = rows.map((r) => [...r]); for (const [c, r, t] of edits) g[r][c] = t; return { map: g.map((r) => r.join('')), ...(level.trifold ? { trifold: true } : {}), ...(level.thaw ? { thaw: true } : {}), ...(level.reply ? { reply: true } : {}), ...(level.lamp && level.trap ? { lamp: level.lamp } : {}) }; };   // NOTE: variants have always dropped `lamp` (the ch. 8 levels gate / twolamps / still were measured against lamp-R variants: their true noise is 1 / 3 / 2). Fixing it for every level is a ch. 8 retune (HANDOFF); levels that declare traps opt into the correct, lamp-carrying variant
   const verdict = (x) => x.solvable ? (x.par === base.par ? (x.steps === base.steps ? 'same' : x.steps < base.steps ? 'shorter' : 'longer') : x.par < base.par ? 'shorter' : 'longer') : 'broken';
   const same = (v) => verdict(measure(v));
   // ch. 14 (design-ch14.md §3.2): a level may declare `trap: ['g@1,0', …]` — pieces that ARE the trap. A trap never changes the
@@ -514,7 +524,7 @@ function fitness(level, opts, m) {
   m = m || measure(level);
   if (!m.solvable) return -1000 + (m.states || 0) * 0.05;
   const needOne = (n) => n === 'glue' ? m.glueFires || m.needsGlue : n === 'shade' ? m.needsShade : n === 'ride' ? m.ride : n === 'made' ? m.made : n === 'roll' ? m.needsRoll : n === 'crane' ? m.needsCrane
-    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : n === 'thaw' ? m.needsThaw : true;
+    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : n === 'thaw' ? m.needsThaw : n === 'reply' ? m.needsReply : n === 'wait' ? (m.waits || 0) >= 1 : true;
   const need = String(opts.need).split('+').every(needOne);
   // vol. 1 constraints (postmortem §6): --nodead no dead state anywhere; --noride the minimal solution never rides a shadow
   // (3-3 comes before the ride is taught); --minlen reject short boards early

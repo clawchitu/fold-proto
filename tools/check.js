@@ -18,13 +18,13 @@ const TIERS = { teach: [0, 2], easy: [0, 6], mid: [0, 99], hard: [5, 99], final:
 // chapter, not every level. teach–mid ≤ 3 changes; hard / final ≤ 4; optional 「暗信」 challenge levels ≤ 6.
 // Full closes ≤ 2 on the main path, ≤ 3 in 「暗信」. A chapter's main path may not exceed 24 changes in total.
 const PAR_MAX = { teach: 3, easy: 3, mid: 3, hard: 4, final: 5, dark: 6 };   // final 4 → 5 (Chitu 10/25, difficulty-v3.md §6: the 暗信 at par 5–6 are the only levels that resisted the owner)
-const PAR_MAX_CH = { 11: { hard: 5, final: 6 }, 12: { mid: 4, hard: 5, final: 6 }, 14: { mid: 4 }, 15: { mid: 4 }, 16: { mid: 4, hard: 5, final: 6 } };   // ch. 11 「来回」 (design-vol3.md §1.3): a lean that comes back costs 2 changes and no close — hard 4 → 5, final 5 → 6 in this chapter only. ch. 12 「三折」 (design-ch12.md §3.3): the second crease is one or two posture changes of its own (fold the third page; lay it back) — mid 3 → 4, hard 5, final 6. ch. 14 「滑」 (design-ch14.md §3): the chapter's beat is rest first, pass second — a lean that comes back (2 changes, as in ch. 11) before the close and the opening — mid 3 → 4. ch. 15 「镜」 (design-ch15.md §3): close / open-to-lean / flat / lean — the mirror moves at a press and the bent column is used at two angles — mid 3 → 4. ch. 16 「融」 (design-vol4.md §4, design-ch16.md §3): spring — every rest in the lamp window is a move the player must choose and cannot take back; the chapter's levels rest twice before a close and the finale (LR, mirror, loose stone) closes twice — mid 4 / hard 5 / final 6
+const PAR_MAX_CH = { 11: { hard: 5, final: 6 }, 12: { mid: 4, hard: 5, final: 6 }, 14: { mid: 4 }, 15: { mid: 4 }, 16: { mid: 4, hard: 5, final: 6 }, 17: { mid: 4, hard: 5 } };   // ch. 17 「应」 (design-vol5.md §1.1): a close to open the door and a close to meet, with a wait walked between — mid 4 / hard 5   // ch. 11 「来回」 (design-vol3.md §1.3): a lean that comes back costs 2 changes and no close — hard 4 → 5, final 5 → 6 in this chapter only. ch. 12 「三折」 (design-ch12.md §3.3): the second crease is one or two posture changes of its own (fold the third page; lay it back) — mid 3 → 4, hard 5, final 6. ch. 14 「滑」 (design-ch14.md §3): the chapter's beat is rest first, pass second — a lean that comes back (2 changes, as in ch. 11) before the close and the opening — mid 3 → 4. ch. 15 「镜」 (design-ch15.md §3): close / open-to-lean / flat / lean — the mirror moves at a press and the bent column is used at two angles — mid 3 → 4. ch. 16 「融」 (design-vol4.md §4, design-ch16.md §3): spring — every rest in the lamp window is a move the player must choose and cannot take back; the chapter's levels rest twice before a close and the finale (LR, mirror, loose stone) closes twice — mid 4 / hard 5 / final 6
 const CLOSES_MAX = { main: 2, final: 3, dark: 3, wet: 3 };   // wet: chapter 7 「墨晕」 main path — closes are the chapter's resource (difficulty-v3.md §4.2, roadmap §4 #4)
 const WET_CHAPTER = 7;   // final 2 → 3 (Chitu 10/25, difficulty-v3.md §6: the third close after a closed walk is what held 暗三)
 const CHAPTER_PAR_MAX = 24;
 const CHAPTER_START = [0, 5, 13, 19, 25];   // first level index of chapters 1–5 (levels.js comments); later levels may carry `chapter`
 const chapterOf = (lv, i) => lv.chapter || CHAPTER_START.filter((s) => s <= i).length;
-const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror', 'needsThaw'];
+const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror', 'needsThaw', 'needsReply', 'needsWait'];
 
 // One hinge move: the state after turning the hinge from s.a to a, or null if the figure falls or is crushed on the way.
 // The angle walks in 5° steps; a figure on a shadow rides it. Each time the lifted page passes upright (vol. 3: the
@@ -35,7 +35,7 @@ function move(B, s, a, opts = {}) {
   return sweep(B, s, a, opts);
 }
 function sweep(B, s, a, opts = {}) {
-  let cur = { c: s.c, r: s.r }, src = null, g = s.g;
+  let cur = { c: s.c, r: s.r }, src = null, g = s.g, her = s.hc != null ? { c: s.hc, r: s.hr } : null, hsrc = null;   // vol. 5 ch. 17: she is judged at every 5° like you
   let w = worldOf(B, s);
   const step = a > s.a ? 5 : -5;
   // ch. 11 「来回」: opts.noFro is the ch. 9/10 player's model — passes count only on the sweep of a close or of the opening after one.
@@ -45,19 +45,20 @@ function sweep(B, s, a, opts = {}) {
   // went flat. A level that needs a re-close from a lean (two presses, no pass between: needsHover) is unsolvable, or dearer, in it.
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a < L.FOLD_MIN && !L.passes(s.a, a);
   for (let x = s.a + step; step > 0 ? x <= a : x >= a; x += step) {
-    if ((rolls && L.passes(x - step, x)) || (forced && x === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide); w = worldOf(B, { ...s, g }); src = null; }
+    if ((rolls && L.passes(x - step, x)) || (forced && x === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide); w = worldOf(B, { ...s, g }); src = null; hsrc = null; }
     w.char = cur;
     const onShadow = !L.isFloor(L.at(w, cur.c, cur.r));   // a shadow on either page (ch. 8 lamp), or an open angle gate
     if (onShadow) { if (src == null) src = L.shadows(w, x - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
     const to = L.ride(w, cur, src, x);   // rides, falls, or is crushed when the book closes on a stone
     if (!to) return null;
     cur = to;
+    if (her) { if (!L.isFloor(L.at(w, her.c, her.r))) { if (hsrc == null) hsrc = L.shadows(w, x - step).get(her.c + ',' + her.r) ?? null; } else hsrc = null; const th = L.ride(w, her, hsrc, x); if (!th) return null; her = th; }   // vol. 5: she rides a shadow, falls with it, is crushed on glue / under a stone
   }
-  if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); }   // vol. 3 ch. 10: the crane you stand on carries you across
+  if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her) her = B.carry(g0, s.face, her); }   // vol. 3 ch. 10: the crane you stand on carries you across
   // vol. 4 ch. 13 「冰」: the hinge came to REST. In the lamp window the lit page's unshadowed ice melts — under your feet, you fall;
   // laid flat, the water freezes back. (A close froze it in the press.)
-  if (B.ice) { if (L.lit(a)) { g = B.melt(g, s.face, a, !!opts.noShelter); if (L.at(worldOf(B, { ...s, g, face: s.face }), cur.c, cur.r) === 'u') return null; } else if (a === 0) g = B.freeze(g); }
-  return { c: cur.c, r: cur.r, a, face: s.face, g };
+  if (B.ice) { if (L.lit(a)) { g = B.melt(g, s.face, a, !!opts.noShelter); const wm = worldOf(B, { ...s, g, face: s.face }); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a === 0) g = B.freeze(g); }   // vol. 5: the ice under HER melts = the level starts again
+  return her ? { c: cur.c, r: cur.r, a, face: s.face, g, hc: her.c, hr: her.r } : { c: cur.c, r: cur.r, a, face: s.face, g };
 }
 
 // Trifold (vol. 3 ch. 12 「三折」, docs/design-ch12.md §1): turning the SECOND crease (the flap) to b. Allowed only while the
@@ -148,11 +149,13 @@ function grids(level) {
   };
   return { base, grids: table, press, roll, carry, melt, freeze, ice, pages: base.pages };
 }
-const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join();
+const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '');   // vol. 5 ch. 17: her square is part of the state (reply levels only)
 // a press on the way from p to s: the book closing, a turn of the book, or (trifold) the flap folding onto the right page
 const pressed = (p, s) => (p.face === s.face ? L.modeOf(s.a) === 'fold' && L.modeOf(p.a) !== 'fold' : s.face === 1 || p.face === 1 || (s.face === 3 && p.face !== 3));
-const worldOf = (B, s) => ({ grid: B.grids[s.g], h: B.base.h, w: B.base.w, pages: B.pages, face: s.face, char: { c: s.c, r: s.r }, start: B.base.start, lamp: B.base.lamp, thaw: B.base.thaw });
-const startOf = (B) => ({ c: B.base.char.c, r: B.base.char.r, a: 0, face: 0, g: 0 });
+const worldOf = (B, s) => ({ grid: B.grids[s.g], h: B.base.h, w: B.base.w, pages: B.pages, face: s.face, char: { c: s.c, r: s.r }, start: B.base.start, lamp: B.base.lamp, thaw: B.base.thaw, reply: !!B.base.reply, her: s.hc != null ? { c: s.hc, r: s.hr } : null });
+const startOf = (B) => ({ c: B.base.char.c, r: B.base.char.r, a: 0, face: 0, g: 0, ...(B.base.her ? { hc: B.base.her.c, hr: B.base.her.r } : {}) });
+// vol. 5 ch. 17 「应」: one step of yours from state s onto cell n — and her answer (logic.js echo). still: the vol. 1–4 reader's model, in which she stands on G (needsReply).
+const stepTo = (w, s, n, mode, sh, still) => { if (s.hc == null) return { ...s, c: n.c, r: n.r }; const e = still ? null : L.echo(w, w.char, n, mode, sh); return { ...s, c: n.c, r: n.r, ...(e ? { hc: e.c, hr: e.r } : {}) }; };
 // the goal in visible columns, with the face it lives on (null = left page)
 function goalOf(base) {
   for (let r = 0; r < base.h; r++) for (let c = 0; c < base.grid[r].length; c++) if (base.grid[r][c] === 'G') {
@@ -168,8 +171,10 @@ function flipOf(B, s) {
   if (L.flipBlock(w, s.a)) return undefined;
   const turned = { ...w, face: s.face ^ 1 };
   if (L.crushed(turned, w.char, s.a)) return null;
+  if (s.hc != null && L.crushed(turned, { c: s.hc, r: s.hr }, s.a)) return null;   // vol. 5: the turn crushes her too
   const to = B.carry(s.g, s.face ^ 1, { c: s.c, r: s.r });   // a crane under your feet flies to the page you turned to, with you
-  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1) };
+  const th = s.hc != null ? B.carry(s.g, s.face ^ 1, { c: s.hc, r: s.hr }) : null;
+  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1), ...(th ? { hc: th.c, hr: th.r } : {}) };
 }
 // What one node on a path reads as: the posture, '·T' when the third page faces, or 'flip' for the turn itself.
 // Trifold: 'flap<b>' for the flap's crease at b (180 = folded onto the right page); '·F' marks the book moving with the flap folded.
@@ -211,7 +216,7 @@ function solve(level, angles = ANGLES, from = null, opts = {}) {
     if (!opts.noFlip) { const f = flipOf(B, s); if (f) next.push([f, 1]); }
     for (const f of flaps(B, s, angles, opts)) if (f) next.push([f, 1]);   // trifold: the second crease
     const sh = L.shadows(world, s.a);
-    for (const n of L.neighbours(world, world.char, mode, sh)) next.push([{ ...s, c: n.c, r: n.r }, 0]);
+    for (const n of L.neighbours(world, world.char, mode, sh)) next.push([stepTo(world, s, n, mode, sh, opts.still), 0]);
     for (const [n, w] of next) {
       const k = keyOf(n);
       if (dist.has(k) && dist.get(k) <= cost + w) continue;
@@ -241,7 +246,7 @@ function survives(level, path) {
     } else {
       const w = worldOf(B, cur);
       if (!L.neighbours(w, w.char, L.modeOf(cur.a), L.shadows(w, cur.a)).some((x) => x.c === n.c && x.r === n.r)) return false;
-      cur = { ...cur, c: n.c, r: n.r };
+      cur = stepTo(w, cur, n, L.modeOf(cur.a), L.shadows(w, cur.a));
     }
   }
   return L.isWin(worldOf(B, cur), L.modeOf(cur.a));
@@ -254,6 +259,7 @@ const posture = (a) => (a >= L.FOLD_MIN ? 'fold' : a >= L.SHADE_MIN ? 'lean' : a
 // in stacked columns when the book is closed, plus two for "it is on the other page" when it is open,
 // plus two more when it is on a page that is not facing right now (you would have to turn the book).
 function hOf(s, g) {
+  if (s.hc != null) g = { c: s.hc, r: s.hr, face: null };   // vol. 5: the goal is wherever she is now
   if (!g) return 0;
   const turned = g.face != null && g.face !== s.face ? 2 : 0;
   if (L.modeOf(s.a) === 'fold') return Math.abs(L.proj(s.c) - L.proj(g.c)) + Math.abs(s.r - g.r) + turned;
@@ -270,11 +276,11 @@ function greedy(level) {
   let open = [[hOf(start, g), 0, start]];
   while (open.length) {
     open.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-    const [, hc, s] = open.shift(); visited.add([s.c, s.r, posture(s.a), s.face, s.g].join());
+    const [, hc, s] = open.shift(); visited.add([s.c, s.r, posture(s.a), s.face, s.g, s.hc, s.hr].join());
     const w = worldOf(B, s), mode = L.modeOf(s.a);
     if (L.isWin(w, mode)) return visited.size;
     const push = (n, cost) => { const k = keyOf(n); if (!seen.has(k)) { seen.add(k); open.push([hOf(n, g), cost, n]); } };
-    for (const n of L.neighbours(w, w.char, mode, L.shadows(w, s.a))) push({ ...s, c: n.c, r: n.r }, hc);
+    for (const n of L.neighbours(w, w.char, mode, L.shadows(w, s.a))) push(stepTo(w, s, n, mode, L.shadows(w, s.a)), hc);
     for (const a of ANGLES) { if (a === s.a) continue; const n = move(B, s, a); if (n) push(n, hc + 1); }
     const f = flipOf(B, s); if (f) push(f, hc + 1);
     for (const n of flaps(B, s)) if (n) push(n, hc + 1);
@@ -288,7 +294,7 @@ function closure(B, s) {
   while (q.length) {
     const x = q.shift(), w = worldOf(B, x);
     for (const n of L.neighbours(w, w.char, L.modeOf(x.a), L.shadows(w, x.a))) {
-      const ns = { ...x, c: n.c, r: n.r }, nk = keyOf(ns);
+      const ns = stepTo(w, x, n, L.modeOf(x.a), L.shadows(w, x.a)), nk = keyOf(ns);
       if (!seen.has(nk)) { seen.set(nk, ns); q.push(ns); }
     }
   }
@@ -336,7 +342,7 @@ function analyse(level) {
     const f = flipOf(B, s);
     if (f === null) { kills++; traps.add(k); } else if (f) out.push(f);   // turning the book onto a stone is a crush from paper
     for (const n of flaps(B, s)) { if (n) out.push(n); else { kills++; if (L.isFloor(L.at(w, s.c, s.r))) traps.add(k); } }   // trifold: the flap
-    for (const n of L.neighbours(w, w.char, mode, L.shadows(w, s.a))) out.push({ ...s, c: n.c, r: n.r });
+    for (const n of L.neighbours(w, w.char, mode, L.shadows(w, s.a))) out.push(stepTo(w, s, n, mode, L.shadows(w, s.a)));
     for (const n of out) {
       const nk = keyOf(n);
       if (!rev.has(nk)) rev.set(nk, []);
@@ -347,7 +353,7 @@ function analyse(level) {
   const alive = new Set(wins), q2 = [...wins];
   while (q2.length) { const k = q2.shift(); for (const p of rev.get(k) || []) if (!alive.has(p)) { alive.add(p); q2.push(p); } }
   // collapse angles to postures so a wide lean window does not count as many dead ends
-  const collapse = (s) => [s.c, s.r, posture(s.a), s.face, s.g].join();
+  const collapse = (s) => [s.c, s.r, posture(s.a), s.face, s.g, s.hc, s.hr].join();
   const aliveC = new Set([...alive].map((k) => collapse(nodes.get(k))));
   const deadKeys = [...nodes.keys()].filter((k) => !alive.has(k));
   const deadC = new Set(deadKeys.map((k) => collapse(nodes.get(k))).filter((c) => !aliveC.has(c)));
@@ -406,7 +412,7 @@ function analyse(level) {
   let direct = null;
   for (const x of closure(B, start)) for (const a of ANGLES) {
     if (a === 0) continue;
-    const imagined = { c: x.c, r: x.r, a, face: 0, g: 0 }, h = hOf(imagined, g);
+    const imagined = { c: x.c, r: x.r, a, face: 0, g: 0, ...(x.hc != null ? { hc: x.hc, hr: x.hr } : {}) }, h = hOf(imagined, g);
     if (!direct || h < direct.h || (h === direct.h && a > direct.a)) direct = { h, a, from: x };
   }
   let misdirect = false;
@@ -479,6 +485,13 @@ function report(lv, withDifficulty = true) {
     const nt = solve({ ...lv, thaw: false });
     out.needsThaw = !nt || (full && nt.cost > full.cost) || !survives(lv, nt.path);
   }
+  if (lv.reply) {   // vol. 5 ch. 17 「应」: needsReply — the vol. 1–4 reader (she stands on G) finds no route, a dearer one, or one that fails on the real board
+    // (she walked away from where he aimed, or into the press); waits — steps of the solution she could not answer (the only way walking changes the distance)
+    const nr = solve(lv, ANGLES, null, { still: true });
+    out.needsReply = !nr || (full && nr.cost > full.cost) || !survives(lv, nr.path);
+    out.waits = full ? full.path.filter((p, i) => i > 0 && p.a === full.path[i - 1].a && p.face === full.path[i - 1].face && (p.c !== full.path[i - 1].c || p.r !== full.path[i - 1].r) && p.hc === full.path[i - 1].hc && p.hr === full.path[i - 1].hr).length : 0;
+    out.needsWait = out.waits >= 1;
+  }
   if (all.includes('m')) {   // vol. 4 ch. 15 「镜」: the mirror as a plain stone (its shadow lands and stops) — unsolvable, dearer, or that player's route fails on the real board
     const nm = solve({ ...lv, map: lv.map.map((row) => row.split('m').join('x')) });
     out.needsMirror = !nm || (full && nm.cost > full.cost) || !survives(lv, nm.path);
@@ -494,7 +507,7 @@ function report(lv, withDifficulty = true) {
   return out;
 }
 
-module.exports = { solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
+module.exports = { stepTo, solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
 if (require.main !== module) return;
 require('./test.js');   // logic.js unit tests (crush causes, block reasons); throws on failure
 const GEN = require('./gen.js');   // metric v3 (difficulty-postmortem.md §3): solution length, decoys, wrong turns. Loaded here to avoid a require cycle.
@@ -541,7 +554,8 @@ LEVELS.forEach((lv, i) => {
     ('needsIce' in r ? `  needsIce=${r.needsIce} needsShelter=${r.needsShelter}` : '') +
     ('needsSlide' in r ? `  needsSlide=${r.needsSlide}` : '') +
     ('needsMirror' in r ? `  needsMirror=${r.needsMirror}` : '') +
-    ('needsThaw' in r ? `  needsThaw=${r.needsThaw}` : ''));
+    ('needsThaw' in r ? `  needsThaw=${r.needsThaw}` : '') +
+    ('needsReply' in r ? `  needsReply=${r.needsReply} needsWait=${r.needsWait} waits=${r.waits}` : ''));
   if (!full) { fail('UNSOLVABLE'); return; }
   console.log('   ' + full.steps.join(' → '));
   const d = lv.optional ? { score: 99, tier: 'final', structure: '-', insight: '-', par: full.cost, walk: full.walk, forks: '-', window: '-', combo: '-', trap: false, greedy: '-', misdirect: false, undo: '-', away: '-', dead: '-', deadEnds: '-', before: false, made: false } : analyse(lv);   // v2 analyse is exponential in par; 暗信 levels are gated by v3 only
@@ -572,6 +586,7 @@ LEVELS.forEach((lv, i) => {
   if (lv.phases != null && m.phases < lv.phases) fail(`PHASES: ${m.phases} grid-changing presses in the solution, declared ≥ ${lv.phases}`);
   if (lv.backs != null && m.backs < lv.backs) fail(`BACKS: ${m.backs} closes from a stone's back, declared ≥ ${lv.backs}`);
   if (lv.rests != null && (m.rests || 0) < lv.rests) fail(`RESTS: ${m.rests || 0} rests in the lamp window in the solution, declared ≥ ${lv.rests}`);   // ch. 16: rests are the chapter's resource (each melts for good)
+  if (lv.waits != null && (r.waits || 0) < lv.waits) fail(`WAITS: ${r.waits || 0} steps she could not answer in the solution, declared ≥ ${lv.waits}`);   // ch. 17: her waits are how the distance changes
   if (lv.fros != null && (m.fros || 0) < lv.fros) fail(`FROS: ${m.fros || 0} leans that come back without a press in the solution, declared ≥ ${lv.fros}`);   // ch. 11
   if (gate.lenMin && m.len < gate.lenMin) fail(`TOO SHORT: minimal solution is ${m.len} actions, ${tierName} needs ≥ ${gate.lenMin}`);
   if (gate.lenMax && m.len > gate.lenMax) fail(`TOO LONG for a teaching level: minimal solution is ${m.len} actions, max ${gate.lenMax}`);
