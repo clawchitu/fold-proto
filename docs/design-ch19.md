@@ -49,6 +49,7 @@
 | 19-3 | dark19 | mid | hunt dark seed 2 #1，(0,0) 的装饰石头改纸（noise 1 → 0）。你 (0,2)，她 (6,0)，蜡 (2,2) 正对石头 (5,2) | 50° 时石头 (5,2) (5,1) 的影子铺出第 3 列的路；合上，蜡把 (5,2) 封住——它从此不投影；之后合着走一叠换页（你到右页又回来、她落到左页），40° 在 (2,0) 的影子上同格 | 卷三"影子跟着石头" → 封住的石头没有影子：那道影子只在第一合之前有（`before`） | 先合一次（卷二习惯）：(3,2) 永远是缺口，第 3 列上不去 | 3 / 13 / 10 / 7（`needsSeal` `needsShade` 真，before） |
 | 19-4 | once19 | mid（设计的 19-4「只封一次」；hunt 当 hard 找，len 12 不过 hard 的 ≥ 15；seed 2 的 len 17 板靠两件装饰品凑"两件事"，noise 2，弃） | hunt once seed 1 #1（noise 0）。你 (0,3)，她 (4,0)，蜡 (1,1) 对 (6,1)；胶 (4,1) 对石头 (3,1)，胶 (1,2) 对石头 (6,2) | 全关只合一次，那一合三件事同拍：两块胶各粘一块石头过页、蜡封口。合前要把她走到 (5,1)、自己站上蜡；开到 70° 从蜡跨到 (6,1)（她朝折痕那步 (4,1) 已是粘来的石头：等），再跨回来，她落到 (6,1) | 十七章"胶之前先等" → 封之前先排好一切，而封是躲不掉的 | 一开局就合（`before`）：粘过来的石头堵的是你 | 3 / 12 / 8 / 6（`needsSeal` 真；needsGlue 假——两块胶不是必需，是那一合"照旧发生"的事） |
 | 19-5 | roof19 | mid（hunt 当 hard 找；一眼 2/2 解出 → 按门禁老实标 mid） | hunt roof seed 2 #1（noise 0）。你 (6,2) 右页，她 (2,0)，蜡 (1,1) 正对石头 (6,1) | 她那一行第二合只有蜡上不压——可第一合那一叠照旧压。先在 40° 用两道影子把她挪到 (0,1)，合上封口（头顶下面没人），立到 90° 让她走回蜡上，再合：石头 (6,1) 压在封住的叠上，她没事；合着走一叠她换到右页，第 1 叠相遇 | 卷三"合上压的是石头对面" → 封住的叠不压，是她唯一安全的头顶；但封口那一合本身照旧压 | 第一合就让她站在蜡上躲：被压；第二合她站在 (3,1)：头顶是石头 (4,1) | 4 / 18 / 11 / 5（`needsSeal` `needsSwap` 真，before，v2 15） |
+| 19-6 | far19 | mid（hunt `pass2` 当 hard 找；一眼 2/2 解出 → 按门禁标 mid，11/04 session 2） | hunt pass2 seed 1 #1（len 16、par 3、wrong 10、ride 1、noise 0）。你 (8,4) 右页，她 (5,1)，蜡 (4,1) 正对她的格 | 先进封住的叠的得是她——而她在哪纸印不出来 | 封书后到左页，40° 下、下（(5,4) 缺口：她等）、上、上（她先进封住的格）、右（她跨到蜡上）、右（她等），70° 乘 (6,2) 影到 (4,2)，上 | 少了下、上那一下：最后一步同拍进封住的一对，被拒 | 3 / 16 |
 
 ### 3.1 `check.js` 门禁
 
@@ -65,6 +66,7 @@
 | id | 第 1 次 | 第 2 次 | 结论 |
 |---|---|---|---|
 | roof19 | SOLVED（`fold 50 · walk 7,4 · fold 30 · walk 6,4 · walk 6,3 · walk 7,3 · fold 0 · fold 180 · walk 6,3 · fold 0 · walk 3,4 · walk 2,4 · walk 2,3`，信心 5；trick 原话：「Park her on the wax's left half at (1,2), because that square is safe when the book first closes. After the wax seals, she can stand on (2,2) without being pressed」——反转被整句读出来了） | SOLVED（`walk 5,3 · walk 6,2 · fold 55 · walk 6,3 · walk 7,3 · fold 180 · walk 6,3 · walk 7,3 · fold 0 · fold 180 · walk 6,3 · fold 0 · walk 3,4 · walk 2,3`，信心 5；5 次折，正解 4：和正解同形——两道影子把她挪到 (0,1)，封口，摊平让她走回蜡上，再合，合着走一叠相遇；多了一次摊平 / 合） | **2/2 一眼解出 → 标 mid**（§0 门禁）。纸为什么印得出它：VIEW 3 印着"合上时站在哪被压"，VIEW 4 印着封住后的 `w`，"封住的叠不压"是开局 + 一合的后果（ch18 §0 的那一类）；两位读者都走了正解同形的路（多一次摊平 / 合）。本章 session 1 **没有守住的 hard**：按 §0，守得住的量只剩"谁先进封住的叠"（pass），而 pass19 len 13 不够 hard 的 ≥ 15——下一步见 §6 / HANDOFF。 |
+| far19 | SOLVED ×2（A：`walk 7,2 · fold 0 · walk 1,1 · fold 40 · walk 1,4 · walk 1,2 · walk 3,2 · fold 50 · walk 4,1`，信心 6，trick 原话："Her mirror steps leave the distance unchanged except when she waits. So I use her waits (the bottom gap at 5,4 and the top row) to put her in the sealed wax pair at 5,1 before I step onto the wax from the 4,2 shadow"；B：同路多一次 `fold 180` 开合，信心 6）→ **mid**。她的等全是印在纸上的几何（缺口 (5,4)、顶行书边），下、上两步可数；ride 1 不够藏她的位置 |
 
 ## 4. 文案
 
@@ -78,6 +80,8 @@
 - 无新输入。
 
 ## 6. 进度
+
+- 11/04 session 2：19-6 `far19` 入库（`pass2` seed 1 #1，len 16）+ 文案 ×4；一眼 2/2 → mid。本章仍无 hard。
 
 - 11/04 session 1: §0 / §1 / §2 / §4；引擎（`seal()` 在管线最后、`sealedAt`、跨折痕边、`together()` 拒绝、`isWin` 蜡规则、封住对的不压 / 不投影 / 不洇 / 不滚 / 鹤不落）、`test.js` seal 段；`check.js` / `gen.js` `needsSeal` / `needsPass`；`glance.js` SEAL 段 + 封事件；`hunt.js` 五个谓词；8 个 hunt × 900 s；五关入库、各 `play.js` 实走、文案 ×4；`main.js` 蜡 / 封字形 + 桥 + toast；**`check.js` 绿：111 关，章 par 15**。roof19 一眼 2/2 → mid（§3.3）：本章暂无 hard。
 - 未做：**hard**（候选：`pass` 谓词加 `minlen 15`、或 `once` 要 len ≥ 15 且 noise 0——同拍 / 先后是本章唯一印不出的量，hard 应建在它上面，再过两次一眼）；`a11y.js` 对封住对的"可以跨折痕"提示（读屏只靠 `kind.w`）；ch20「寄」。见 `~/.tomo/workspace/tmp/vol5/HANDOFF.md`。

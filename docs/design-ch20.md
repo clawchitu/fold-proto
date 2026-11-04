@@ -26,6 +26,8 @@
 | 合上甩出去 | face 0 合书，第三页上的人出书：`herCause` → `herOff` | — | 终关：第三页折上来之前合书 = 重来，所以全关唯一一合在折上来之后 |
 | 封在三折上 | `seal()` 经 `colOf` 读 face 3：左页蜡 (q,1) 的对面是第三页 (q+8,1)（透过右页的洞） | `needsSeal` 照旧 | `isWin` 合着同叠已覆盖「最后一合封进同一叠」 |
 
+**引擎实测（11/04 session 2，`play.js`，叠距 d = 她的叠 − 你的叠）**：折着时她的步在可见坐标里就是 ch17 的镜像——走路 d 不变；摊着时她在第三页上对第二折痕镜像，折上来之后每一步摊着走的路让 d 差 2（先折再走 / 先走再折，她落在相差两叠的叠里）；她的等在两种折态下都值 1（§0 / 上表"等只在折着时值一格"的说法不准，`glance.js` 三折回信页已按实测写）。合着走：她的叠前方被挡也算等——所以"折、立刻合、合着往里走"是一条和"折、走、合"等长的路。
+
 谓词（`hunt.js`）：`even`（20-2：解里有一次她的等发生在 face 3；第一步之前先折活页；`needsTrifold` `needsReply` `needsWait`）、`send`（20-5：全关只有一次合书且在 face 3，终态合着站在封住对里；`needsSeal` `needsTrifold` `needsReply`）、`pass2`（19-6 候选：pass 反转 + 她的等之前有一次乘影 / 换页，minlen 15）。
 
 ## 2. 看起来
@@ -39,19 +41,26 @@
 
 | # | id | tier | 板 | aha | 反转一句 | 显眼的路为什么死 | par / len |
 |---|---|---|---|---|---|---|---|
-| — | — | — | **本 session 未入库**：hunt `even` ×3 seed、`send` ×3 seed、`pass2` ×2 seed（各 600 s）在 session 末尾启动，输出 `docs/hunts/{even,send,pass2}.{1,2,3}.txt`（未提交） | | | | |
+| 20-1 | `near20` | easy（热身） | 3×12，你 (1,1)、她第三页 (12,2) | 先折再走：折着时她每等一次近一叠 | 走路不改叠距，只有她的等改 | 先走再折：她落在别的叠 | 2 / 6 |
+| 20-2 | `under20` | easy | 她在第三页上、正下方右页石头 (6,2)；(7,2) 也是石头 | 第三页折不到她身上，也折不到她脚下的石头上 | `flapBlock` 对她的格（本章新规则） | 直接折：被拒；先右一步：她到另一块石头上方，还是被拒 | 2 / 6 |
+| 20-3 | `before20` | easy（按 hard 设计，§0 #1） | 缺口 (4,2) 让先折的人差一叠 | 摊着走的那一步，折上来之后差两叠 | 纸印得出折后的板，印不出"先走几步再折"后她在哪 | 先折：死路（缺口）；摊着往左：她到石头上方，折被拒 | 2 / 6 |
+| 20-4 | `send20` | easy（终关） | 蜡 (1,1) 透过右页洞 (8,1) 对第三页 (9,1)；右页 (5,1) (6,1) 石头 | 这封信只合一次 | 摊着合书 = 她甩出书外（`herOff`）；唯一一合在折上来之后 | 摊着往左走：她到石头上方，折被拒；折着立刻合、合着往外走也到得了（等长，不经蜡——`needsSeal` 假） | 2 / 6 |
+
+**未入库**：`cover20`（她在右页、第三页的纸盖下来——折被拒；但摊着合书也能赢，`needsTrifold` 假，弃）；两盏灯（`lamp: 'LR'` 在三折上未验证引擎）、鹤（鹤把她带到右页后引擎读折叠叶顶层——玩家会糊涂）未画。**本章没有通过 `check.js` 门禁的 hard / final**：hard 需 len ≥ 15、final ≥ 18，手画三折回信关只到 len 6；三折回信的 hunt（`even` / `send` 各 3 seed × 600 s，`loose20` / `seal20` 各 2 seed × 420 s）全部 0 kept（trifold + reply 的 solver 每 600 s 只跑 2–5k evals）。章 par 8。
 
 ### 3.1 `check.js` 门禁
 
-绿 **111 关**（引擎改动后零变化）。`PAR_MAX_CH[20]` 已加。
+绿 **116 关**（111 + `far19` + 四关）。`PAR_MAX_CH[20]` 已加（本章入库关全是 easy，没用到）。
 
 ### 3.2 hunt
 
-- 手种子都能解（`hunt.js <pred> seed`）：`even` 种子 len 3（右一步、折活页、合——太短，谓词全假：hunt 要从这里长出"先折再走 + 折着时等"）；`send` 种子 len 4，`oneClose` 真、`needsSeal` 假（蜡不必需——要石头把合着走的路堵死，像 wax19）；`pass2` 种子 = pass19 加一行。
+- 手种子都能解（`hunt.js <pred> seed`）：`even` 种子 len 3；`send` 种子 len 4；`pass2` 种子 = pass19 加一行。
+- 结果（`docs/hunts/`）：`even.{1,2,3}` 0 kept（2.7k–5k evals）；`send.{1,2,3}` 0 kept（1.9k–3k evals）；`pass2.{1,2}` 754 kept → **19-6 `far19`**（seed 1 #1：len 16、par 3、wrong 10、ride 1、noise 0）；放宽的网 `loose20.{1,2}` / `seal20.{1,2}`（只要 trifold + reply + wait / sealedWin，420 s）也 0 kept。三折回信的搜索要么给 solver 提速、要么换 4 行板 + 更长时间（见 HANDOFF）。
 
 ### 3.3 一眼测试
 
-未跑。流程：`node tools/glance.js --prompt <id>` 给两个无上下文的 sonnet 各一次，`--verify` 核；hard 2/2 解出 → mid。
+- `far19`（19-6，按 hard 猎到）：两个 sonnet 一眼 **2/2 解出**（A：walk 7,2 / fold 0 / walk 1,1 / fold 40 / walk 1,4 / walk 1,2 / walk 3,2 / fold 50 / walk 4,1；B 同路加一次开合），都写出"用她的等（(5,4) 的缺口、顶行书边）让她先进封住的一对，再乘 (3,2) 的影子"——她的等全是纸上印得出的几何，可数 → 按 ch18 §0 门禁标 **mid**，见 `design-ch19.md` §3.3。
+- ch20 四关都是 easy，没有 hard 可测；`before20` 是按 §0 #1 设计的反转（先摊着走一步再折），但 len 6 过不了 hard 门禁，不跑一眼。
 
 ## 4. 文案（已入 `i18n.js` ×4）
 
@@ -68,4 +77,5 @@
 ## 6. 进度
 
 - 11/04 session 1（短）：§0 / §1 / §2 / §4 / §5；`check.js` / `gen.js` `flapOf` 带她过活页 + 拒绝折到她身上；`PAR_MAX_CH[20]`；`hunt.js` `even` / `send` / `pass2`；文案 ×4（章首、信、笺）；8 个 hunt 启动。**check.js 绿 111。**
-- 未做：五关入库 + 关卡文案 + `play.js` 实走；hard 一眼门禁；`main.js` / `play.js` 的活页动作对她接线（`flapIn` / `flapOut` / `flapBlock` 她的格）+ toast；`glance.js` 三折视图写明"两种折态下走一步差几格"；19-6；`docs/design-ch20.md` §3 表。见 `~/.tomo/workspace/tmp/vol5/HANDOFF.md`。
+- 11/04 session 2：`main.js` / `play.js` 她过活页（`flapIn` / `flapOut` / `flapBlock` 她的格；toast `no.flapHer` ×4；`refreshView` 摆她）；`glance.js` 三折回信页（按实测叠距写）；8 个 hunt 读完：三折回信 0 kept，`pass2` → `far19`（一眼 2/2 → mid）；手画四关 `near20` / `under20` / `before20` / `send20`（easy，len 6）+ 文案 ×4；`hunt.js` `loose20` / `seal20`；§1 实测段、§3 表。**check.js 绿 116。**
+- 未做：本章 hard / final（要 hunt 出 len ≥ 15 / 18 的三折回信板）；两盏灯 / 鹤两关；`test.js` 的 `seal()` face 3 单元块；`cover20` 的修法（堵死摊着合书的叠路）。见 `~/.tomo/workspace/tmp/vol5/HANDOFF.md`。
