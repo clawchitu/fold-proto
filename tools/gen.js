@@ -75,15 +75,15 @@ function sweep(B, s, a1, opts = {}) {
   const rolls = !opts.noFro || a1 >= L.FOLD_MIN || s.a >= L.FOLD_MIN;   // ch. 11: opts.noFro = passes count only with a press (check.js move)
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a1 < L.FOLD_MIN && !L.passes(s.a, a1);   // ch. 11: opts.openPass = every opening rolls
   for (let a = s.a + step; step > 0 ? a <= a1 : a >= a1; a += step) {
-    if ((rolls && L.passes(a - step, a)) || (forced && a === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide); w = B.world(g, s.face); src = null; hsrc = null; }   // ch. 14: opts.noSlide = ice is paper to the stone (one square and stop)
+    if ((rolls && L.passes(a - step, a)) || (forced && a === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide, her); w = B.world(g, s.face); src = null; hsrc = null; }   // ch. 14: opts.noSlide = ice is paper to the stone (one square and stop)
     const onShadow = !L.isFloor(L.at(w, cur.c, cur.r));
     if (onShadow) { if (src == null) src = B.shadowsAt(g, s.face, a - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
     const to = L.ride({ ...w, char: cur }, cur, src, a);
     if (!to) return null;
     cur = to;
-    if (her) { if (!L.isFloor(L.at(w, her.c, her.r))) { if (hsrc == null) hsrc = B.shadowsAt(g, s.face, a - step).get(her.c + ',' + her.r) ?? null; } else hsrc = null; const th = L.ride({ ...w, char: cur }, her, hsrc, a); if (!th) return null; her = th; }   // vol. 5: she rides / falls / is crushed like you
+    if (her && !opts.noHerRide) { if (!L.isFloor(L.at(w, her.c, her.r))) { if (hsrc == null) hsrc = B.shadowsAt(g, s.face, a - step).get(her.c + ',' + her.r) ?? null; } else hsrc = null; const th = L.ride({ ...w, char: cur }, her, hsrc, a); if (!th) return null; her = th; }   // vol. 5: she rides / falls / is crushed like you (ch. 18: opts.noHerRide = the hinge moves only you)
   }
-  if (a1 >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her) her = B.carry(g0, s.face, her); }   // ch. 10: the crane carries you
+  if (a1 >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // ch. 18: opts.noHerFly = cranes carry only you   // ch. 10: the crane carries you
   if (B.ice) { if (L.lit(a1)) { g = B.melt(g, s.face, a1, !!opts.noShelter); const wm = B.world(g, s.face); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a1 === 0) g = B.freeze(g); }   // ch. 13: the rest melts the lit page's unshadowed ice; flat, it freezes back (vol. 5: under her too)
   return her ? { c: cur.c, r: cur.r, a: a1, face: s.face, g, hc: her.c, hr: her.r } : { c: cur.c, r: cur.r, a: a1, face: s.face, g };
 }
@@ -385,6 +385,13 @@ function measure(level) {
     const gr = explore(B, ANGLES, B.start, { still: true }), bpr = bestPath(gr);
     out.needsReply = !bpr || bpr.par > bp.par || !survives(B, bpr.path.map((k) => gr.nodes.get(k)));
     out.waits = states.filter((s, i) => i > 0 && s.a === states[i - 1].a && s.face === states[i - 1].face && (s.c !== states[i - 1].c || s.r !== states[i - 1].r) && s.hc === states[i - 1].hc && s.hr === states[i - 1].hr).length;
+    // vol. 5 ch. 18 「渡」: the ch. 17 reader's models — she does not ride (needsHerRide), cranes do not carry her (needsHerFly), a closed
+    // step never changes her page (needsSwap): no route, a dearer one, or one that fails on the real board. herRides / herFlies / swaps
+    // count the solution's hinge moves that carried her and the closed steps that changed her page.
+    const model = (o) => { const gm = explore(B, ANGLES, B.start, o), bpm = bestPath(gm); return !bpm || bpm.par > bp.par || !survives(B, bpm.path.map((k) => gm.nodes.get(k))); };
+    if ((level.lamp || '').includes('L') || all.includes('h') || all.includes('r')) { out.needsHerRide = model({ noHerRide: true }); if (all.includes('h')) out.needsHerFly = model({ noHerFly: true }); out.needsSwap = model({ still: 'swap' }); }
+    out.herRides = states.filter((s, i) => i > 0 && s.a !== states[i - 1].a && s.face === states[i - 1].face && s.a < L.FOLD_MIN && (s.hc !== states[i - 1].hc || s.hr !== states[i - 1].hr)).length;
+    out.swaps = states.filter((s, i) => i > 0 && s.a === states[i - 1].a && s.face === states[i - 1].face && (s.c !== states[i - 1].c || s.r !== states[i - 1].r) && s.hc != null && L.isRight(s.hc) !== L.isRight(states[i - 1].hc)).length;
   }
   // vol. 4 ch. 15 「镜」 (docs/design-ch15.md): needsMirror — the player who reads the mirror as a plain stone (the shadow lands on it and
   // stops) finds no route, a dearer one, or one that fails on the real board. bends — rests of the solution at which the figure's
@@ -524,7 +531,7 @@ function fitness(level, opts, m) {
   m = m || measure(level);
   if (!m.solvable) return -1000 + (m.states || 0) * 0.05;
   const needOne = (n) => n === 'glue' ? m.glueFires || m.needsGlue : n === 'shade' ? m.needsShade : n === 'ride' ? m.ride : n === 'made' ? m.made : n === 'roll' ? m.needsRoll : n === 'crane' ? m.needsCrane
-    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : n === 'thaw' ? m.needsThaw : n === 'reply' ? m.needsReply : n === 'wait' ? (m.waits || 0) >= 1 : true;
+    : n === 'pop' ? m.needsPop : n === 'key' ? m.needsKey : n === 'ink' ? m.needsInk : n === 'wet' ? m.needsWet : n === 'lamp' ? m.needsLamp : n === 'gate' ? m.needsGate : n === 'fold' ? m.needsFold : n === 'flip' ? m.needsFlip : n === 'trifold' ? m.needsTrifold : n === 'ice' ? m.needsIce : n === 'shelter' ? m.needsShelter : n === 'slide' ? m.needsSlide : n === 'brake' ? (m.brakes || 0) >= 1 : n === 'mirror' ? m.needsMirror : n === 'bend' ? (m.bends || 0) >= 1 : n === 'thaw' ? m.needsThaw : n === 'reply' ? m.needsReply : n === 'wait' ? (m.waits || 0) >= 1 : n === 'herride' ? m.needsHerRide : n === 'herfly' ? m.needsHerFly : n === 'swap' ? m.needsSwap : true;
   const need = String(opts.need).split('+').every(needOne);
   // vol. 1 constraints (postmortem §6): --nodead no dead state anywhere; --noride the minimal solution never rides a shadow
   // (3-3 comes before the ride is taught); --minlen reject short boards early

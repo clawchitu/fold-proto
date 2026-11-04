@@ -18,13 +18,13 @@ const TIERS = { teach: [0, 2], easy: [0, 6], mid: [0, 99], hard: [5, 99], final:
 // chapter, not every level. teach–mid ≤ 3 changes; hard / final ≤ 4; optional 「暗信」 challenge levels ≤ 6.
 // Full closes ≤ 2 on the main path, ≤ 3 in 「暗信」. A chapter's main path may not exceed 24 changes in total.
 const PAR_MAX = { teach: 3, easy: 3, mid: 3, hard: 4, final: 5, dark: 6 };   // final 4 → 5 (Chitu 10/25, difficulty-v3.md §6: the 暗信 at par 5–6 are the only levels that resisted the owner)
-const PAR_MAX_CH = { 11: { hard: 5, final: 6 }, 12: { mid: 4, hard: 5, final: 6 }, 14: { mid: 4 }, 15: { mid: 4 }, 16: { mid: 4, hard: 5, final: 6 }, 17: { mid: 4, hard: 5 } };   // ch. 17 「应」 (design-vol5.md §1.1): a close to open the door and a close to meet, with a wait walked between — mid 4 / hard 5   // ch. 11 「来回」 (design-vol3.md §1.3): a lean that comes back costs 2 changes and no close — hard 4 → 5, final 5 → 6 in this chapter only. ch. 12 「三折」 (design-ch12.md §3.3): the second crease is one or two posture changes of its own (fold the third page; lay it back) — mid 3 → 4, hard 5, final 6. ch. 14 「滑」 (design-ch14.md §3): the chapter's beat is rest first, pass second — a lean that comes back (2 changes, as in ch. 11) before the close and the opening — mid 3 → 4. ch. 15 「镜」 (design-ch15.md §3): close / open-to-lean / flat / lean — the mirror moves at a press and the bent column is used at two angles — mid 3 → 4. ch. 16 「融」 (design-vol4.md §4, design-ch16.md §3): spring — every rest in the lamp window is a move the player must choose and cannot take back; the chapter's levels rest twice before a close and the finale (LR, mirror, loose stone) closes twice — mid 4 / hard 5 / final 6
+const PAR_MAX_CH = { 11: { hard: 5, final: 6 }, 12: { mid: 4, hard: 5, final: 6 }, 14: { mid: 4 }, 15: { mid: 4 }, 16: { mid: 4, hard: 5, final: 6 }, 17: { mid: 4, hard: 5 }, 18: { mid: 4, hard: 5 } };   // ch. 18 「渡」: a lean that moves her, a close, a lean again — mid 4 / hard 5   // ch. 17 「应」 (design-vol5.md §1.1): a close to open the door and a close to meet, with a wait walked between — mid 4 / hard 5   // ch. 11 「来回」 (design-vol3.md §1.3): a lean that comes back costs 2 changes and no close — hard 4 → 5, final 5 → 6 in this chapter only. ch. 12 「三折」 (design-ch12.md §3.3): the second crease is one or two posture changes of its own (fold the third page; lay it back) — mid 3 → 4, hard 5, final 6. ch. 14 「滑」 (design-ch14.md §3): the chapter's beat is rest first, pass second — a lean that comes back (2 changes, as in ch. 11) before the close and the opening — mid 3 → 4. ch. 15 「镜」 (design-ch15.md §3): close / open-to-lean / flat / lean — the mirror moves at a press and the bent column is used at two angles — mid 3 → 4. ch. 16 「融」 (design-vol4.md §4, design-ch16.md §3): spring — every rest in the lamp window is a move the player must choose and cannot take back; the chapter's levels rest twice before a close and the finale (LR, mirror, loose stone) closes twice — mid 4 / hard 5 / final 6
 const CLOSES_MAX = { main: 2, final: 3, dark: 3, wet: 3 };   // wet: chapter 7 「墨晕」 main path — closes are the chapter's resource (difficulty-v3.md §4.2, roadmap §4 #4)
 const WET_CHAPTER = 7;   // final 2 → 3 (Chitu 10/25, difficulty-v3.md §6: the third close after a closed walk is what held 暗三)
 const CHAPTER_PAR_MAX = 24;
 const CHAPTER_START = [0, 5, 13, 19, 25];   // first level index of chapters 1–5 (levels.js comments); later levels may carry `chapter`
 const chapterOf = (lv, i) => lv.chapter || CHAPTER_START.filter((s) => s <= i).length;
-const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror', 'needsThaw', 'needsReply', 'needsWait'];
+const MECHANICS = ['needsFold', 'needsPop', 'needsShade', 'needsRide', 'needsKey', 'needsInk', 'needsGlue', 'needsFlip', 'needsWet', 'needsLamp', 'needsGate', 'needsRoll', 'needsCrane', 'needsFro', 'needsHover', 'needsTrifold', 'needsIce', 'needsShelter', 'needsSlide', 'needsMirror', 'needsThaw', 'needsReply', 'needsWait', 'needsHerRide', 'needsHerFly', 'needsSwap'];
 
 // One hinge move: the state after turning the hinge from s.a to a, or null if the figure falls or is crushed on the way.
 // The angle walks in 5° steps; a figure on a shadow rides it. Each time the lifted page passes upright (vol. 3: the
@@ -45,16 +45,16 @@ function sweep(B, s, a, opts = {}) {
   // went flat. A level that needs a re-close from a lean (two presses, no pass between: needsHover) is unsolvable, or dearer, in it.
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a < L.FOLD_MIN && !L.passes(s.a, a);
   for (let x = s.a + step; step > 0 ? x <= a : x >= a; x += step) {
-    if ((rolls && L.passes(x - step, x)) || (forced && x === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide); w = worldOf(B, { ...s, g }); src = null; hsrc = null; }
+    if ((rolls && L.passes(x - step, x)) || (forced && x === s.a + step)) { g = B.roll(g, s.face, cur, !!opts.noSlide, her); w = worldOf(B, { ...s, g }); src = null; hsrc = null; }
     w.char = cur;
     const onShadow = !L.isFloor(L.at(w, cur.c, cur.r));   // a shadow on either page (ch. 8 lamp), or an open angle gate
     if (onShadow) { if (src == null) src = L.shadows(w, x - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
     const to = L.ride(w, cur, src, x);   // rides, falls, or is crushed when the book closes on a stone
     if (!to) return null;
     cur = to;
-    if (her) { if (!L.isFloor(L.at(w, her.c, her.r))) { if (hsrc == null) hsrc = L.shadows(w, x - step).get(her.c + ',' + her.r) ?? null; } else hsrc = null; const th = L.ride(w, her, hsrc, x); if (!th) return null; her = th; }   // vol. 5: she rides a shadow, falls with it, is crushed on glue / under a stone
+    if (her && !opts.noHerRide) { if (!L.isFloor(L.at(w, her.c, her.r))) { if (hsrc == null) hsrc = L.shadows(w, x - step).get(her.c + ',' + her.r) ?? null; } else hsrc = null; const th = L.ride(w, her, hsrc, x); if (!th) return null; her = th; }   // vol. 5: she rides a shadow, falls with it, is crushed on glue / under a stone. ch. 18: opts.noHerRide = the model in which the hinge moves only you (needsHerRide)
   }
-  if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her) her = B.carry(g0, s.face, her); }   // vol. 3 ch. 10: the crane you stand on carries you across
+  if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // vol. 3 ch. 10: the crane you stand on carries you across (ch. 18: opts.noHerFly = cranes carry only you — needsHerFly)
   // vol. 4 ch. 13 「冰」: the hinge came to REST. In the lamp window the lit page's unshadowed ice melts — under your feet, you fall;
   // laid flat, the water freezes back. (A close froze it in the press.)
   if (B.ice) { if (L.lit(a)) { g = B.melt(g, s.face, a, !!opts.noShelter); const wm = worldOf(B, { ...s, g, face: s.face }); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a === 0) g = B.freeze(g); }   // vol. 5: the ice under HER melts = the level starts again
@@ -138,11 +138,12 @@ function grids(level) {
   // the lifted page passed upright (vol. 3 ch. 9): the loose stones on the facing page roll, unless the figure (fig) holds
   // one. Keyed on the figure's cell only when it stands on the facing page — on the left page it is in nobody's way.
   // vol. 4 ch. 14 「滑」: on ice the stone slides (logic.js roll); noSlide is the ch. 9 player's model (ice is paper: one square and stop).
-  const roll = (g, face, fig, noSlide) => {
-    const held = fig && L.isRight(fig.c) ? fig.c + ',' + fig.r : '-';
-    const k = 'r' + g + ',' + face + ',' + held + (noSlide ? 'n' : '');
+  // vol. 5 ch. 18 「渡」: she (her) is a brake too — keyed the same way, only when she stands on the facing page.
+  const roll = (g, face, fig, noSlide, her) => {
+    const held = fig && L.isRight(fig.c) ? fig.c + ',' + fig.r : '-', hheld = her && L.isRight(her.c) ? her.c + ',' + her.r : '-';
+    const k = 'r' + g + ',' + face + ',' + held + ',' + hheld + (noSlide ? 'n' : '');
     if (memo.has(k)) return memo.get(k);
-    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp };
+    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, her: hheld === '-' ? null : her };
     const ev = L.roll(s, held === '-' ? null : fig, { noSlide });
     if (!ev.length) { memo.set(k, g); return g; }
     return store(k, s.grid);
@@ -155,7 +156,8 @@ const pressed = (p, s) => (p.face === s.face ? L.modeOf(s.a) === 'fold' && L.mod
 const worldOf = (B, s) => ({ grid: B.grids[s.g], h: B.base.h, w: B.base.w, pages: B.pages, face: s.face, char: { c: s.c, r: s.r }, start: B.base.start, lamp: B.base.lamp, thaw: B.base.thaw, reply: !!B.base.reply, her: s.hc != null ? { c: s.hc, r: s.hr } : null });
 const startOf = (B) => ({ c: B.base.char.c, r: B.base.char.r, a: 0, face: 0, g: 0, ...(B.base.her ? { hc: B.base.her.c, hr: B.base.her.r } : {}) });
 // vol. 5 ch. 17 「应」: one step of yours from state s onto cell n — and her answer (logic.js echo). still: the vol. 1–4 reader's model, in which she stands on G (needsReply).
-const stepTo = (w, s, n, mode, sh, still) => { if (s.hc == null) return { ...s, c: n.c, r: n.r }; const e = still ? null : L.echo(w, w.char, n, mode, sh); return { ...s, c: n.c, r: n.r, ...(e ? { hc: e.c, hr: e.r } : {}) }; };
+// ch. 18 「渡」: still = 'swap' is the model in which a closed step never changes HER page (a one-sided stack is a wait for her: needsSwap).
+const stepTo = (w, s, n, mode, sh, still) => { if (s.hc == null) return { ...s, c: n.c, r: n.r }; let e = still === true ? null : L.echo(w, w.char, n, mode, sh); if (e && still === 'swap' && L.isRight(e.c) !== L.isRight(s.hc)) e = null; return { ...s, c: n.c, r: n.r, ...(e ? { hc: e.c, hr: e.r } : {}) }; };
 // the goal in visible columns, with the face it lives on (null = left page)
 function goalOf(base) {
   for (let r = 0; r < base.h; r++) for (let c = 0; c < base.grid[r].length; c++) if (base.grid[r][c] === 'G') {
@@ -491,6 +493,10 @@ function report(lv, withDifficulty = true) {
     out.needsReply = !nr || (full && nr.cost > full.cost) || !survives(lv, nr.path);
     out.waits = full ? full.path.filter((p, i) => i > 0 && p.a === full.path[i - 1].a && p.face === full.path[i - 1].face && (p.c !== full.path[i - 1].c || p.r !== full.path[i - 1].r) && p.hc === full.path[i - 1].hc && p.hr === full.path[i - 1].hr).length : 0;
     out.needsWait = out.waits >= 1;
+    // vol. 5 ch. 18 「渡」: the ch. 17 reader, for whom the hinge moves only you — she does not ride (needsHerRide), cranes do not carry
+    // her (needsHerFly), a closed step never changes her page (needsSwap) — finds no route, a dearer one, or one that fails on the real board
+    const model = (o) => { const n = solve(lv, ANGLES, null, o); return !n || (full && n.cost > full.cost) || !survives(lv, n.path); };
+    if ((lv.lamp || '').includes('L') || all.includes('h') || all.includes('r')) { out.needsHerRide = model({ noHerRide: true }); if (all.includes('h')) out.needsHerFly = model({ noHerFly: true }); out.needsSwap = model({ still: 'swap' }); }
   }
   if (all.includes('m')) {   // vol. 4 ch. 15 「镜」: the mirror as a plain stone (its shadow lands and stops) — unsolvable, dearer, or that player's route fails on the real board
     const nm = solve({ ...lv, map: lv.map.map((row) => row.split('m').join('x')) });

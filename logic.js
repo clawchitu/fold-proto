@@ -449,7 +449,7 @@
   // in water) | 'ice' (broke through the last ice) | null; filled = the stone is gone and `to` is paper now.
   function roll(s, fig = s.char, opts = {}) {
     const events = [];
-    const held = (c, r) => fig && fig.c === c && fig.r === r;
+    const held = (c, r) => (fig && fig.c === c && fig.r === r) || (s.her && s.her.c === c && s.her.r === r);   // vol. 5 ch. 18 「渡」: she is a brake too — a loose stone stops in front of her
     for (let r = 0; r < s.h; r++) for (let c = N + 1; c < vw(s); c++) {   // trifold face 0: the third page rolls with the right page
       if (at(s, c, r) !== 'r') continue;
       if (held(c - 1, r)) continue;

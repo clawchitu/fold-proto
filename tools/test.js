@@ -493,3 +493,23 @@ console.log('thaw tests passed');
   const w = L.create({ map: ['S......G'] }); assert.strictEqual(w.her, null); assert.strictEqual(L.echo(w, { c: 0, r: 0 }, { c: 1, r: 0 }, 'open', new Map()), null); w.char = { c: 7, r: 0 }; assert.strictEqual(L.isWin(w, 'open'), true);
 }
 console.log('reply tests passed');
+
+// vol. 5 ch. 18 「渡」 (docs/design-ch18.md §1): the hinge moves one of you at a time — she is a brake for a loose stone on her page;
+// the solver's ch. 17-reader models: she does not ride (noHerRide), cranes do not carry her (noHerFly), a closed step never changes her page ('swap').
+{
+  const C = require('./check.js');
+  const s = L.create({ map: ['S.....Gr'], reply: true });
+  assert.deepStrictEqual(L.roll(s), [], 'the loose stone behind her does not roll: she is a brake');
+  const t = L.create({ map: ['S....G.r'], reply: true });
+  const ev = L.roll(t); assert.strictEqual(ev.length, 1); assert.deepStrictEqual(ev[0].cells[1], { c: 6, r: 0 }, 'it rolls one square and stops in front of her');
+  assert.deepStrictEqual(L.roll(t), [], 'and stays there as long as she stands');
+  // check.js roll memo: her square is part of the key (the same grid rolls differently with her elsewhere)
+  const B = C.grids({ map: ['S.....r.', '......G.'], reply: true });
+  const g1 = B.roll(0, 0, { c: 0, r: 0 }, false, { c: 5, r: 0 }), g2 = B.roll(0, 0, { c: 0, r: 0 }, false, { c: 6, r: 1 });
+  assert.strictEqual(g1, 0, 'she stands in front of it: nothing rolls'); assert.notStrictEqual(g2, 0, 'she is elsewhere: it rolls');
+  // stepTo 'swap': in the closed book a one-sided stack would put her on your page — in the ch. 17 reader's model she waits instead
+  const lv = { map: ['S.....-G'], reply: true }, Bs = C.grids(lv), st = { c: 0, r: 0, a: 0, face: 0, g: 0, hc: 7, hr: 0 }, w = { ...Bs.base, grid: Bs.grids[0], char: { c: 0, r: 0 }, her: { c: 7, r: 0 }, reply: true };
+  const real = C.stepTo(w, st, { c: 1, r: 0 }, 'fold', new Map()), model = C.stepTo(w, st, { c: 1, r: 0 }, 'fold', new Map(), 'swap');
+  assert.deepStrictEqual([real.hc, real.hr], [1, 0], 'her side of stack 2 is a gap: she lands on your page'); assert.deepStrictEqual([model.hc, model.hr], [7, 0], 'the model keeps her on her page');
+}
+console.log('ferry tests passed');
