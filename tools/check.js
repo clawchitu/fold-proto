@@ -191,7 +191,8 @@ const worldOf = (B, s) => ({ grid: B.grids[s.g], h: B.base.h, w: B.base.w, pages
 const startOf = (B) => ({ c: B.base.char.c, r: B.base.char.r, a: 0, face: 0, g: 0, ...(B.base.her ? { hc: B.base.her.c, hr: B.base.her.r } : {}) });
 // vol. 5 ch. 17 「应」: one step of yours from state s onto cell n — and her answer (logic.js echo). still: the vol. 1–4 reader's model, in which she stands on G (needsReply).
 // ch. 18 「渡」: still = 'swap' is the model in which a closed step never changes HER page (a one-sided stack is a wait for her: needsSwap).
-const stepTo = (w, s, n, mode, sh, still) => { if (s.hc == null) return { ...s, c: n.c, r: n.r }; let e = still === true ? null : L.echo(w, w.char, n, mode, sh); if (e && still === 'swap' && L.isRight(e.c) !== L.isRight(s.hc)) e = null; return { ...s, c: n.c, r: n.r, ...(e ? { hc: e.c, hr: e.r } : {}) }; };
+// ch. 19 「封」: still = 'meet' is the model in which stepping into a sealed pair together is a meeting, not a pass (needsPass); e.you = where the pass puts you.
+const stepTo = (w, s, n, mode, sh, still) => { if (s.hc == null) return { ...s, c: n.c, r: n.r }; let e = still === true ? null : L.echo(w, w.char, n, mode, sh, still === 'meet' ? { meet: true } : undefined); if (e && still === 'swap' && L.isRight(e.c) !== L.isRight(s.hc)) e = null; const to = e && e.you ? e.you : n; return { ...s, c: to.c, r: to.r, ...(e ? { hc: e.c, hr: e.r } : {}) }; };
 // the goal in visible columns, with the face it lives on (null = left page)
 function goalOf(base) {
   for (let r = 0; r < base.h; r++) for (let c = 0; c < base.grid[r].length; c++) if (base.grid[r][c] === 'G') {

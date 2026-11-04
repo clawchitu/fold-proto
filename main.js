@@ -561,10 +561,10 @@
       const ok = F.neighbours(state, state.char, mode, shade).some((p) => p.c === n.c && p.r === n.r);
       if (!ok) { walkTimer = null; bus.emit('arrive', {}); return; }
       const echo = state.her ? F.echo(state, state.char, n, mode, shade) : null;   // vol. 5 ch. 17: she answers each step you complete (the mirror step on her page; the same stack step when closed)
-      state.char = n;
+      state.char = echo && echo.you ? echo.you : n;   // vol. 5 ch. 19 「封」: stepping into the same sealed pair in the same beat, you pass each other
       if (echo) {
         if (echo.waited) { toast(t('herWaits')); bus.emit('herWait', state.her); }
-        else { state.her = { c: echo.c, r: echo.r }; herSrc = F.isFloor(F.at(state, echo.c, echo.r)) ? null : shade.get(echo.c + ',' + echo.r) ?? null; placeHer(false); bus.emit('herStep', state.her); }
+        else { state.her = { c: echo.c, r: echo.r }; herSrc = F.isFloor(F.at(state, echo.c, echo.r)) ? null : shade.get(echo.c + ',' + echo.r) ?? null; placeHer(false); bus.emit('herStep', state.her); if (echo.passed) { toast(t('passed')); bus.emit('passed', state.her); } }
       }
       rideSrc = F.isFloor(F.at(state, n.c, n.r)) ? null : shade.get(n.c + ',' + n.r) ?? null;
       placeChar(false);

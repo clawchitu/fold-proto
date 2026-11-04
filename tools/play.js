@@ -195,8 +195,8 @@ for (const act of actions) {
       push(); const closed = mode() === 'fold', hers = [];
       for (const p of path) {
         const e = s.her ? L.echo(s, s.char, p, mode(), shade()) : null;   // vol. 5: she answers each step you complete
-        s.char = p; steps++;
-        if (e) { if (e.waited) hers.push(`she WAITS at col ${s.her.c + 1}, row ${s.her.r + 1} (${closed ? 'the stack ahead of her is blocked or off the book' : 'her square ahead is not ground: a stone, a gap, a door, the crease or the page edge'})`); else { s.her = { c: e.c, r: e.r }; hers.push(`she stepped to col ${e.c + 1}, row ${e.r + 1}`); } }
+        s.char = e && e.you ? e.you : p; steps++;   // ch. 19: entering the same sealed pair in the same beat, you pass each other
+        if (e) { if (e.waited) hers.push(`she WAITS at col ${s.her.c + 1}, row ${s.her.r + 1} (${closed ? 'the stack ahead of her is blocked or off the book' : 'her square ahead is not ground: a stone, a gap, a door, the crease or the page edge'})`); else { s.her = { c: e.c, r: e.r }; hers.push(e.passed ? `you both stepped into the sealed pair in the same beat and PASSED each other: you are on col ${s.char.c + 1}, row ${s.char.r + 1} (her half), she on col ${e.c + 1}, row ${e.r + 1} (yours) — no meeting` : `she stepped to col ${e.c + 1}, row ${e.r + 1}`); } }
         if (L.isWin(s, mode())) { won = true; break; }
       }
       if (hers.length) say(hers.join('; ')); say(closed ? `arrived at stack ${L.proj(s.char.c) + 1}, row ${s.char.r + 1}, on the ${L.isRight(s.char.c) ? (s.face ? 'THIRD (upper)' : 'RIGHT (upper)') : 'LEFT (under)'} page` : `arrived at col ${(TRI ? mapCol(s.char.c, s.char.r) : s.char.c) + 1}, row ${s.char.r + 1}`); }

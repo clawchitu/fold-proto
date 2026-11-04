@@ -67,9 +67,14 @@
     return 'open';
   }
 
-  const isFloor = (t) => '.SGkiopgIh~'.includes(t);   // vol. 4: ice is floor while it is ice; water (u) is a gap
+  const isFloor = (t) => '.SGkiopgIh~sw'.includes(t);   // vol. 4: ice is floor while it is ice; water (u) is a gap. vol. 5 ch. 19: wax (s) and sealed wax (w) are paper
   const isBlock = (t) => t === 'x' || t === 'r' || t === 'D' || t === 'm';
   const isOpaque = (t) => t === 'x' || t === 'r' || t === 'm';   // stones (fixed, loose, mirror) block the light; paper and ink let it through
+  // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): 's' is a drop of wax — paper until the FIRST press, when it sticks to the square facing
+  // it for good: 's' becomes 'w' and the two squares are one (a sealed pair: the wax and its mate, read through the page that faces
+  // it). sealedAt: is this square one of a sealed pair? From then on that stack is left alone by every press (no crush, no print,
+  // no glue, no crane, no bleed, no roll) and the wax shuts out the light (a sealed stone casts no shadow).
+  const sealedAt = (s, c, r) => c >= 0 && c < 2 * N && (at(s, c, r) === 'w' || at(s, mirror(c), r) === 'w');
   const standing = (a) => a >= STAND;               // vol. 3: which side of upright the lifted page is on
 
   // Shadows: a stone d cells from the hinge on the leaning right page shades the left cell
@@ -99,14 +104,14 @@
     const hits = [];
     for (let r = 0; r < s.h; r++) {
       if (lamp.includes('R')) for (let c = N; c < vw(s); c++) {
-        if (!isOpaque(at(s, c, r))) continue;
+        if (!isOpaque(at(s, c, r)) || sealedAt(s, c, r)) continue;   // ch. 19: a sealed stone casts no shadow (the wax shuts out the light)
         const q = shadowColumn(c, a);
         if (q < 0) continue;
         if (!out.has(q + ',' + r)) out.set(q + ',' + r, c);
         if (at(s, q, r) === 'm') hits.push([q, r]);
       }
       if (lamp.includes('L')) for (let c = N - 1; c >= 0; c--) {
-        if (!isOpaque(at(s, c, r))) continue;
+        if (!isOpaque(at(s, c, r)) || sealedAt(s, c, r)) continue;
         const q = shadowColumnL(c, a);
         if (q < 0) continue;
         if (!out.has(q + ',' + r)) out.set(q + ',' + r, c);
@@ -184,6 +189,8 @@
       const t = at(s, nc, nr);
       if (isFloor(t) || (sh && sh.has(nc + ',' + nr) && !isBlock(t))) out.push({ c: nc, r: nr });
     }
+    // vol. 5 ch. 19 「封」: a sealed pair is one square — from either half you step across the crease onto the other, open or standing
+    if (c < 2 * N && sealedAt(s, c, r)) { const m = mirror(c); if (isFloor(at(s, m, r)) && !out.some((p) => p.c === m && p.r === r)) out.push({ c: m, r }); }
     return out;
   }
 
@@ -192,7 +199,7 @@
   // Stones on the left page never move, so standing on the right page above one only blocks, never crushes —
   // unless you stand on glue: then the stone below is pulled up onto your square (design-v2c1.md §1).
   const crushed = (s, from, a) => a >= FOLD_MIN && isOpaque(at(s, mirror(from.c), from.r)) &&
-    (!isRight(from.c) || at(s, from.c, from.r) === 'g');
+    (!isRight(from.c) || at(s, from.c, from.r) === 'g') && !sealedAt(s, from.c, from.r);   // ch. 19: a sealed stack never presses (the one safe roof)
 
   // Why the book crushed you (for the on-screen / spoken reason): 'glue' when you stood on glue and it pulled the
   // stone below up onto your square, 'stone' when a right-page stone came down on you, null when you are safe.
@@ -320,7 +327,7 @@
     const cells = [], seen = new Set();
     for (const [c, r] of wet) for (const [dc, dr] of DIRS) {
       const nc = c + dc, nr = r + dr, k = nc + ',' + nr;
-      if (nc < 0 || nc >= 2 * N || nr < 0 || nr >= s.h || isRight(nc) !== isRight(c) || seen.has(k)) continue;
+      if (nc < 0 || nc >= 2 * N || nr < 0 || nr >= s.h || isRight(nc) !== isRight(c) || seen.has(k) || sealedAt(s, nc, nr)) continue;   // ch. 19: ink does not bleed into a sealed pair
       const t = at(s, nc, nr);
       if (t === '-' || t === 'g') { seen.add(k); put(s, nc, nr, 'I'); cells.push({ c: nc, r: nr, was: t }); }
     }
@@ -357,6 +364,15 @@
     events.push(...fly(s));   // vol. 3 ch. 10: last of all, the cranes fly (after the roll of the sweep, the bleed, the keys, the ink, the glue)
     const froze = freeze(s);   // vol. 4 ch. 13: closed, the river is frozen (the lamp is shut out) — unless it is spring (thaw)
     if (froze.length) events.push({ type: 'freeze', cells: froze });
+    events.push(...seal(s));   // vol. 5 ch. 19: after everything else, the wax seals (design-vol5.md §7: the first press does all it would have done, THEN seals)
+    return events;
+  }
+  // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): every drop of wax on the two pressed pages sticks to the square facing it: 's' → 'w',
+  // and from now on the pair is one square that no press touches (stamp's pair loop never matches a 'w'; cranes do not land on it;
+  // crushed / shadows / bleed / roll read sealedAt). Event: { type: 'seal', cells: [wax, mate] }. Nothing happens at later presses.
+  function seal(s) {
+    const events = [];
+    for (let r = 0; r < s.h; r++) for (let c = 0; c < 2 * N; c++) if (at(s, c, r) === 's') { put(s, c, r, 'w'); events.push({ type: 'seal', cells: [{ c, r }, { c: mirror(c), r }] }); }
     return events;
   }
 
@@ -452,14 +468,14 @@
     const held = (c, r) => (fig && fig.c === c && fig.r === r) || (s.her && s.her.c === c && s.her.r === r);   // vol. 5 ch. 18 「渡」: she is a brake too — a loose stone stops in front of her
     for (let r = 0; r < s.h; r++) for (let c = N + 1; c < vw(s); c++) {   // trifold face 0: the third page rolls with the right page
       if (at(s, c, r) !== 'r') continue;
-      if (held(c - 1, r)) continue;
+      if (held(c - 1, r) || sealedAt(s, c - 1, r)) continue;   // ch. 19: a sealed pair is a wall to a rolling stone (nothing happens in that stack again)
       let ahead = at(s, c - 1, r);
       if (opts.noSlide) { if (ahead === '~') ahead = '.'; else if (ahead === 'u') ahead = '-'; }
       if (ahead !== '.' && ahead !== '-' && ahead !== '~' && ahead !== 'u') continue;
       put(s, c, r, '.');
       let d = c - 1, slid = 0, sank = null;
       while (ahead === '~') {   // sliding: the next square is ice too, or something that stops the stone on this ice
-        const next = d - 1 >= N && !held(d - 1, r) ? at(s, d - 1, r) : null;
+        const next = d - 1 >= N && !held(d - 1, r) && !sealedAt(s, d - 1, r) ? at(s, d - 1, r) : null;
         if (next === '.' || next === '-' || next === '~' || next === 'u') { d--; slid++; ahead = next; }
         else { sank = 'ice'; break; }
       }
@@ -535,7 +551,11 @@
   // the distance between you ever changes by walking. A shadow over a gap is ground for her as for you (she rides it too: the
   // tools call ride() for her at every 5°). Bumping a wall yourself moves her nothing: only a step that happened is answered.
   // Returns where she is after your step from → to, with `waited` when she could not follow.
-  function echo(s, from, to, mode, sh) {
+  // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): a step across the crease through a sealed pair is one step towards the crease — she answers
+  // it with one step towards the crease. When your step and her answer enter the SAME sealed pair in the same beat (neither of you was
+  // in it), you pass each other: you come out on her half, she on yours (`you` is where you land instead of `to`). opts.meet is the
+  // ch. 18 reader's model in which the same square is a meeting (check.js needsPass): no pass, each lands where they aimed.
+  function echo(s, from, to, mode, sh, opts = {}) {
     const her = s.her;
     if (!her) return null;
     if (mode === 'fold') {
@@ -543,9 +563,14 @@
       if (nq < 0 || nq >= N || nr < 0 || nr >= s.h || !foldOpen(s, nq, nr)) return { ...her, waited: true };
       return { ...land(s, her.c, nq, nr), waited: false };
     }
-    const tc = her.c - (to.c - from.c), tr = her.r + (to.r - from.r);
+    let dc = to.c - from.c;
+    if (from.c >= 0 && isRight(from.c) !== isRight(to.c)) dc = Math.sign(dc);   // ch. 19: through the wax = one step towards the crease
+    const tc = her.c - dc, tr = her.r + (to.r - from.r);
     const n = openNeighbours(s, her.c, her.r, mode, sh).find((p) => p.c === tc && p.r === tr);
-    return n ? { c: n.c, r: n.r, waited: false } : { ...her, waited: true };
+    if (!n) return { ...her, waited: true };
+    const inPair = (p) => p.r === to.r && (p.c === to.c || p.c === mirror(to.c));
+    if (!opts.meet && sealedAt(s, to.c, to.r) && n.c === mirror(to.c) && n.r === to.r && !inPair(from) && !inPair(her)) return { c: to.c, r: to.r, waited: false, you: { c: n.c, r: n.r }, passed: true };
+    return { c: n.c, r: n.r, waited: false };
   }
   // why the hinge killed HER (the level starts again, as for you): 'herStone' / 'herGlue' (crushCause on her square), 'herMelt'
   // (the rest melted the ice under her), 'herOff' (a trifold swung her off), or null when she stands.
@@ -555,7 +580,8 @@
     const { c, r } = s.char;
     if (s.reply && s.her) {   // vol. 5: meet her — closed, the same stack; open, the same square (she is on your page)
       if (s.her.r !== r) return false;
-      return mode === 'fold' ? proj(s.her.c) === proj(c) : s.her.c === c;
+      if (mode === 'fold') return proj(s.her.c) === proj(c);
+      return s.her.c === c || (at(s, c, r) === 'w' && s.her.c === mirror(c));   // ch. 19: you on the wax, she on the square it is stuck to (the other way round is a pass)
     }
     if (at(s, c, r) === 'G') return true;
     return mode === 'fold' && at(s, mirror(c), r) === 'G';
@@ -563,6 +589,6 @@
 
   const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
     isOpaque, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
-    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause };
+    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;
 })(this);
