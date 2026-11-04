@@ -174,7 +174,7 @@
 
   // Neighbours of an actual cell when the book is open (one page each, no crease crossing,
   // except pop-up tabs that bridge the crease while standing).
-  function openNeighbours(s, c, r, mode, sh) {
+  function openNeighbours(s, c, r, mode, sh, raw = false) {
     const out = [];
     if (c < 0) return out;   // trifold face 2: on the left page, aside from the flap's book — it is out of reach, not joined to the right page
     for (const [dc, dr] of DIRS) {
@@ -191,6 +191,21 @@
     }
     // vol. 5 ch. 19 「封」: a sealed pair is one square — from either half you step across the crease onto the other, open or standing
     if (c < 2 * N && sealedAt(s, c, r)) { const m = mirror(c); if (isFloor(at(s, m, r)) && !out.some((p) => p.c === m && p.r === r)) out.push({ c: m, r }); }
+    return raw || s.meet ? out : out.filter((T) => !together(s, c, r, T, mode, sh));   // ch. 19: the wax admits one of you at a time (s.meet: the ch. 18 reader's model, check.js needsPass)
+  }
+  // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): 「别两个人一起进来」 — when your step onto one half of a sealed pair and her mirror step onto the
+  // other half would happen in the SAME beat (neither of you in the pair yet), the wax takes neither: the step is refused and she does
+  // not move. One of you must be in the pair first; then the other arrives, and that is the meeting (isWin). Her mirror of a step through
+  // the wax is one step towards the crease (echo).
+  function together(s, c, r, T, mode, sh) {
+    if (!s.her || !sealedAt(s, T.c, T.r)) return false;
+    const m = mirror(T.c), her = s.her;
+    if (her.r === T.r && (her.c === T.c || her.c === m)) return false;   // she is in the pair already: you arrive
+    if (r === T.r && c === m) return false;                                // you are in it already
+    let dc = T.c - c; if (c >= 0 && isRight(c) !== isRight(T.c)) dc = Math.sign(dc);
+    const tc = her.c - dc, tr = her.r + (T.r - r);
+    if (tc !== m || tr !== T.r) return false;
+    return openNeighbours(s, her.c, her.r, mode, sh, true).some((p) => p.c === tc && p.r === tr);
     return out;
   }
 
@@ -234,6 +249,7 @@
     if (neighbours(s, from, mode, sh).some((n) => col(n) === col(from) + dc && n.r === from.r + dr)) return null;
     const c = col(from) + dc, r = from.r + dr;
     if (r < 0 || r >= s.h || c < 0 || c >= (mode === 'fold' ? N : vw(s))) return { why: 'edge', c, r };
+    if (mode !== 'fold' && together(s, from.c, from.r, { c, r }, mode, sh)) return { why: 'together', c, r };   // ch. 19: the wax takes one of you at a time
     if (mode !== 'fold' && ((from.c === N - 1 && dc === 1) || (from.c === N && dc === -1) || (from.c === 2 * N - 1 && dc === 1) || (from.c === 2 * N && dc === -1))) return { why: 'crease', c, r };
     return { why: cellBlock(s, c, r, mode, sh) || 'gap', c, r };
   }
@@ -552,10 +568,9 @@
   // tools call ride() for her at every 5°). Bumping a wall yourself moves her nothing: only a step that happened is answered.
   // Returns where she is after your step from → to, with `waited` when she could not follow.
   // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): a step across the crease through a sealed pair is one step towards the crease — she answers
-  // it with one step towards the crease. When your step and her answer enter the SAME sealed pair in the same beat (neither of you was
-  // in it), you pass each other: you come out on her half, she on yours (`you` is where you land instead of `to`). opts.meet is the
-  // ch. 18 reader's model in which the same square is a meeting (check.js needsPass): no pass, each lands where they aimed.
-  function echo(s, from, to, mode, sh, opts = {}) {
+  // it with one step towards the crease. (A step that would put both of you into one sealed pair in the same beat never reaches echo:
+  // neighbours() refuses it — together().)
+  function echo(s, from, to, mode, sh) {
     const her = s.her;
     if (!her) return null;
     if (mode === 'fold') {
@@ -566,11 +581,8 @@
     let dc = to.c - from.c;
     if (from.c >= 0 && isRight(from.c) !== isRight(to.c)) dc = Math.sign(dc);   // ch. 19: through the wax = one step towards the crease
     const tc = her.c - dc, tr = her.r + (to.r - from.r);
-    const n = openNeighbours(s, her.c, her.r, mode, sh).find((p) => p.c === tc && p.r === tr);
-    if (!n) return { ...her, waited: true };
-    const inPair = (p) => p.r === to.r && (p.c === to.c || p.c === mirror(to.c));
-    if (!opts.meet && sealedAt(s, to.c, to.r) && n.c === mirror(to.c) && n.r === to.r && !inPair(from) && !inPair(her)) return { c: to.c, r: to.r, waited: false, you: { c: n.c, r: n.r }, passed: true };
-    return { c: n.c, r: n.r, waited: false };
+    const n = openNeighbours(s, her.c, her.r, mode, sh, true).find((p) => p.c === tc && p.r === tr);
+    return n ? { c: n.c, r: n.r, waited: false } : { ...her, waited: true };
   }
   // why the hinge killed HER (the level starts again, as for you): 'herStone' / 'herGlue' (crushCause on her square), 'herMelt'
   // (the rest melted the ice under her), 'herOff' (a trifold swung her off), or null when she stands.
@@ -589,6 +601,6 @@
 
   const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
     isOpaque, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
-    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal };
+    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal, together };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;
 })(this);

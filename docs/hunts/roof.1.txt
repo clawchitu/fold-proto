@@ -1,0 +1,43 @@
+// hunt roof seed 1: 25573 evals, 751 kept
+      '.-----..',
+      'x.-G.-..',
+      'S-.-.x.-',
+      '-s...xx.',
+  // par 4 steps 11 len 15 closes 2 flips 0 | wrong 9 first 0 | dead 0.22 basins 1 | before 0 made 0 ride 0 | phases 1 backs 1 switches 5 | noise 1 irrelevant 10 decoys x@5,3 | F 194.7
+  // open0@0,2 → fold180@0,2 → fold180@6,0 → lean120@6,0 → lean120@6,1 → lean150@6,1 → lean150@7,1 → fold180@7,1 → fold180@6,2
+
+      '.-.---..',
+      'x.-G.-..',
+      'S---.x.-',
+      '-s...xx.',
+  // par 4 steps 11 len 15 closes 2 flips 0 | wrong 8 first 0 | dead 0.2 basins 1 | before 0 made 0 ride 0 | phases 1 backs 1 switches 5 | noise 1 irrelevant 10 decoys x@5,3 | F 194.7
+  // open0@0,2 → fold180@0,2 → fold180@6,0 → lean120@6,0 → lean120@6,1 → lean140@6,1 → lean140@7,1 → fold180@7,1 → fold180@6,2
+
+      '-S---...',
+      'x--G.-..',
+      '.---.x.-',
+      '-s...xx.',
+  // par 4 steps 10 len 14 closes 2 flips 0 | wrong 10 first 0 | dead 0.19 basins 1 | before 0 made 0 ride 0 | phases 1 backs 1 switches 5 | noise 2 irrelevant 9 decoys x@0,1 x@5,3 | F 193.8
+  // open0@1,0 → fold180@1,0 → fold180@7,0 → lean125@7,0 → lean125@7,1 → lean140@7,1 → fold180@7,1 → fold180@7,3
+
+      '.-.--...',
+      'x.-G.-..',
+      'S---.x.-',
+      '-s...xx.',
+  // par 4 steps 11 len 15 closes 2 flips 0 | wrong 10 first 0 | dead 0.19 basins 1 | before 0 made 0 ride 0 | phases 1 backs 1 switches 3 | noise 1 irrelevant 11 decoys x@5,3 | F 193.6
+  // open0@0,2 → fold180@0,2 → fold180@6,0 → lean120@6,0 → lean120@6,1 → lean140@6,1 → lean140@7,1 → fold180@7,1 → fold180@7,3
+
+      '.----x..',
+      'x.-G.-..',
+      'S-.-.x.-',
+      '-s...xx.',
+  // par 4 steps 11 len 15 closes 2 flips 0 | wrong 9 first 0 | dead 0.21 basins 1 | before 0 made 0 ride 0 | phases 1 backs 1 switches 5 | noise 1 irrelevant 11 decoys x@5,3 | F 193.3
+  // open0@0,2 → fold180@0,2 → fold180@6,0 → lean125@6,0 → lean125@6,1 → lean150@6,1 → lean150@7,1 → fold180@7,1 → fold180@6,2
+
+      '-----...',
+      'x--G.-..',
+      'S---.x.-',
+      '-s...xx.',
+  // par 4 steps 11 len 15 closes 2 flips 0 | wrong 10 first 0 | dead 0.19 basins 1 | before 0 made 0 ride 0 | phases 1 backs 1 switches 3 | noise 2 irrelevant 8 decoys x@0,1 x@5,3 | F 192.9
+  // open0@0,2 → fold180@0,2 → fold180@6,0 → lean120@6,0 → lean120@6,1 → lean140@6,1 → lean140@7,1 → fold180@7,1 → fold180@7,3
+

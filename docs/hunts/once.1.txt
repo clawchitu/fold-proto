@@ -1,0 +1,43 @@
+// hunt once seed 1: 17898 evals, 3319 kept
+      '-x--G-.-',
+      '-sxxg..-',
+      '.g-.--x-',
+      'S-..----',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0.51 basins 5 | before 1 made 0 ride 0 | phases 1 backs 0 switches 0 | noise 0 irrelevant 4 decoys  | F 185.2
+  // open0@0,3 → open0@1,2 → lean140@1,2 → lean140@1,1 → fold180@1,1 → lean110@1,1
+
+      '-x--G-..',
+      '-sxxg..-',
+      '.g-.--x-',
+      'S-..----',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0.4 basins 6 | before 1 made 0 ride 0 | phases 1 backs 0 switches 0 | noise 0 irrelevant 5 decoys  | F 184.4
+  // open0@0,3 → open0@1,2 → lean140@1,2 → lean140@1,1 → fold180@1,1 → lean150@1,1
+
+      '.x--G-.-',
+      '-sxxg..-',
+      '.g-.--x-',
+      'S-..----',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0.5 basins 7 | before 1 made 0 ride 0 | phases 1 backs 0 switches 0 | noise 0 irrelevant 5 decoys  | F 184.4
+  // open0@0,3 → open0@1,2 → lean140@1,2 → lean140@1,1 → fold180@1,1 → lean130@1,1
+
+      '-x--G-.-',
+      '-sxxg..-',
+      '.g-.--x-',
+      '.-S..---',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0.51 basins 5 | before 1 made 0 ride 0 | phases 1 backs 0 switches 0 | noise 0 irrelevant 5 decoys  | F 184.4
+  // open0@2,3 → lean140@2,3 → lean140@1,1 → fold180@1,1 → open0@1,1
+
+      '.x--G-.-',
+      '-sxxg..-',
+      '.g-.--x-',
+      '.-S.----',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0.5 basins 7 | before 1 made 0 ride 0 | phases 1 backs 0 switches 0 | noise 0 irrelevant 5 decoys  | F 184.4
+  // open0@2,3 → lean140@2,3 → lean140@1,1 → fold180@1,1 → open0@1,1
+
+      '-x--G-.-',
+      '-sxxg..-',
+      '.g-.--x-',
+      'S-...---',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0.51 basins 5 | before 1 made 0 ride 0 | phases 1 backs 0 switches 0 | noise 0 irrelevant 5 decoys  | F 184.4
+  // open0@0,3 → open0@1,2 → lean140@1,2 → lean140@1,1 → fold180@1,1 → lean110@1,1
+

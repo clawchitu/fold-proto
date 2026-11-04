@@ -137,7 +137,7 @@ function explore(B, angles = ANGLES, from = B.start, opts = {}) {
   const queue = [from];
   while (queue.length) {
     const s = queue.shift(), k = key(s), mode = L.modeOf(s.a);
-    const w = { ...wof(B, s), char: { c: s.c, r: s.r } };
+    const w = { ...wof(B, s), char: { c: s.c, r: s.r }, ...(opts.still === 'meet' ? { meet: true } : {}) };   // ch. 19: the model in which the wax admits both of you at once (needsPass)
     const out = []; fwd.set(k, out);
     if (L.isWin(w, mode)) { wins.add(k); continue; }
     const kill = () => { const kk = kills.get(k) || { n: 0, paper: 0 }; kk.n++; if (L.isFloor(L.at(w, s.c, s.r))) kk.paper++; kills.set(k, kk); };

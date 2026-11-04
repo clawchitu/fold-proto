@@ -1,0 +1,37 @@
+// hunt pass seed 1: 34791 evals, 2145 kept
+      '-.--.xS.',
+      '..xsG-x.',
+      'x.---.-.',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0 basins 0 | before 0 made 0 ride 1 | phases 1 backs 1 switches 1 | noise 1 irrelevant 4 decoys x@0,2 | F 172.4
+  // open0@6,0 → open0@7,2 → fold180@7,2 → fold180@1,2 → lean140@1,2 → lean140@2,0 → lean120@3,0 → lean120@3,1
+
+      '-.--GxS.',
+      '..xs.-x.',
+      'x.---.-.',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0 basins 0 | before 0 made 0 ride 1 | phases 1 backs 1 switches 1 | noise 1 irrelevant 4 decoys x@0,2 | F 172.4
+  // open0@6,0 → open0@7,2 → fold180@7,2 → fold180@1,2 → lean140@1,2 → lean140@2,0 → lean130@3,0 → lean130@3,1
+
+      '..--GxS.',
+      '-.xs.-x.',
+      'x.---.-.',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0 basins 0 | before 0 made 0 ride 1 | phases 1 backs 1 switches 1 | noise 1 irrelevant 4 decoys x@0,2 | F 172.4
+  // open0@6,0 → open0@7,2 → fold180@7,2 → fold180@1,2 → lean150@1,2 → lean150@2,0 → lean130@3,0 → lean130@3,1
+
+      '..--.xS.',
+      '-.xsG-x.',
+      'x.---.-.',
+  // par 3 steps 9 len 12 closes 1 flips 0 | wrong 8 first 3 | dead 0 basins 0 | before 0 made 0 ride 1 | phases 1 backs 1 switches 1 | noise 1 irrelevant 4 decoys x@0,2 | F 172.4
+  // open0@6,0 → open0@7,2 → fold180@7,2 → fold180@1,2 → lean150@1,2 → lean150@2,0 → lean125@3,0 → lean125@3,1
+
+      '-.--.xS.',
+      '..x-G-x.',
+      'x.-s.--.',
+  // par 3 steps 10 len 13 closes 1 flips 0 | wrong 7 first 3 | dead 0 basins 0 | before 0 made 0 ride 1 | phases 1 backs 1 switches 1 | noise 1 irrelevant 3 decoys x@0,2 | F 171.2
+  // open0@6,0 → open0@7,2 → fold180@7,2 → fold180@1,2 → lean150@1,2 → lean150@2,0 → lean120@3,0 → lean120@3,2
+
+      '-.--.xS.',
+      '..x-.Gx.',
+      'x.-s.--.',
+  // par 3 steps 10 len 13 closes 1 flips 0 | wrong 7 first 3 | dead 0 basins 0 | before 0 made 0 ride 1 | phases 1 backs 1 switches 1 | noise 1 irrelevant 3 decoys x@0,2 | F 171.2
+  // open0@6,0 → open0@7,2 → fold180@7,2 → fold180@1,2 → lean140@1,2 → lean140@2,0 → lean110@3,0 → lean110@3,2
+

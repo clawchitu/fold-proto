@@ -531,12 +531,14 @@ console.log('ferry tests passed');
   // meeting: you on the wax, she on its mate — not the other way round
   s.char = { c: 3, r: 0 }; s.her = { c: 4, r: 0 }; assert.strictEqual(L.isWin(s, 'open'), true, 'you on the wax, she on its mate: met');
   s.char = { c: 4, r: 0 }; s.her = { c: 3, r: 0 }; assert.strictEqual(L.isWin(s, 'open'), false, 'swapped: a pass, not a meeting');
-  // the pass: you at (2,0) step onto the wax, she at (5,0) answers onto its mate in the same beat → you land on (4,0), she on (3,0)
+  // one at a time: you at (2,0) step onto the wax while she at (5,0) would answer onto its mate in the same beat → the step is refused
   s.char = { c: 2, r: 0 }; s.her = { c: 5, r: 0 };
-  let e = L.echo(s, { c: 2, r: 0 }, { c: 3, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 3, r: 0, waited: false, you: { c: 4, r: 0 }, passed: true }, 'the same beat: you pass each other');
-  e = L.echo(s, { c: 2, r: 0 }, { c: 3, r: 0 }, 'open', new Map(), { meet: true }); assert.deepStrictEqual(e, { c: 4, r: 0, waited: false }, 'the ch. 18 reader\'s model: no pass');
-  // one of you first: she already stands on the mate, you step onto the wax (her answer: one step towards the crease = the wax, the same square as you — she is in the pair already, no pass)
-  s.char = { c: 2, r: 0 }; s.her = { c: 4, r: 0 }; e = L.echo(s, { c: 2, r: 0 }, { c: 3, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 3, r: 0, waited: false }, 'she was in the pair: she steps across onto the wax, no pass');
+  assert.strictEqual(L.neighbours(s, s.char, 'open', new Map()).some((p) => p.c === 3 && p.r === 0), false, 'the same beat: the wax takes neither of you');
+  assert.deepStrictEqual(L.stepBlock(s, s.char, 1, 0, 'open', new Map()), { why: 'together', c: 3, r: 0 }, 'and the game says why');
+  assert.strictEqual(L.neighbours({ ...s, meet: true }, s.char, 'open', new Map()).some((p) => p.c === 3 && p.r === 0), true, 'the ch. 18 reader\'s model (meet): both go in');
+  s.her = { c: 6, r: 0 }; assert.strictEqual(L.neighbours(s, s.char, 'open', new Map()).some((p) => p.c === 3 && p.r === 0), true, 'her answer lands elsewhere: you go in');
+  // one of you first: she already stands on the mate, you step onto the wax — her answer is one step towards the crease = across onto the wax: the same square
+  s.her = { c: 4, r: 0 }; let e = L.echo(s, { c: 2, r: 0 }, { c: 3, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 3, r: 0, waited: false }, 'she was in the pair: she steps across onto the wax');
   // a step through the wax is one step towards the crease for her
   const t = L.create({ map: ['S.s.....', '.......G'], reply: true }); L.stamp(t); t.char = { c: 2, r: 0 }; t.her = { c: 7, r: 1 };
   e = L.echo(t, { c: 2, r: 0 }, { c: 5, r: 0 }, 'open', new Map()); assert.deepStrictEqual(e, { c: 6, r: 1, waited: false }, 'you cross (2,0)→(5,0): she takes one step towards the crease');
@@ -555,8 +557,8 @@ console.log('ferry tests passed');
   const lv = { map: ['S..s....', '......G.', '.-......'], reply: true }, B = C.grids(lv), g1 = B.press(0, 0);
   assert.strictEqual(B.grids[g1][0][3], 'w', 'the grid chain carries the seal');
   const w = { ...C.worldOf(B, { c: 2, r: 0, a: 0, face: 0, g: g1, hc: 5, hr: 0 }) };
-  const real = C.stepTo(w, { c: 2, r: 0, a: 0, face: 0, g: g1, hc: 5, hr: 0 }, { c: 3, r: 0 }, 'open', new Map()), model = C.stepTo(w, { c: 2, r: 0, a: 0, face: 0, g: g1, hc: 5, hr: 0 }, { c: 3, r: 0 }, 'open', new Map(), 'meet');
-  assert.deepStrictEqual([real.c, real.hc], [4, 3], 'solver: the pass'); assert.deepStrictEqual([model.c, model.hc], [3, 4], 'solver model meet: no pass');
+  assert.strictEqual(L.neighbours(w, w.char, 'open', new Map()).some((p) => p.c === 3), false, 'solver world: the same-beat step is not a neighbour');
+  assert.strictEqual(L.neighbours({ ...w, meet: true }, w.char, 'open', new Map()).some((p) => p.c === 3), true, 'solver model meet: it is');
   const rep = C.report({ map: ['.-.S.x..', '.x.s..G.'], reply: true }, false); assert.strictEqual(rep.needsSeal, true, 'the bridge board needs the seal (closed, every stack walk to her is blocked; sealed, you cross at the wax)'); assert.strictEqual(typeof rep.needsPass, 'boolean');
   assert.strictEqual(C.report({ map: ['S......G'], reply: true }, false).needsSeal, undefined, 'no wax: no needsSeal');
 }

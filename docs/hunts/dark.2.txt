@@ -1,0 +1,43 @@
+// hunt dark seed 2: 26782 evals, 2483 kept
+      'x.-.-xG.',
+      '-.x-.x--',
+      'S-s--x--',
+      '....----',
+  // par 3 steps 10 len 13 closes 1 flips 0 | wrong 10 first 5 | dead 0.45 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 2 | noise 1 irrelevant 2 decoys x@0,0 | F 196.4
+  // open0@0,2 → open0@3,3 → lean130@3,3 → lean130@3,0 → fold180@3,0 → lean140@3,0 → lean140@2,0
+
+      'x.-.-xG.',
+      '-.x-.--x',
+      'S-s--x--',
+      '....----',
+  // par 3 steps 10 len 13 closes 1 flips 0 | wrong 10 first 5 | dead 0.45 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 2 | noise 1 irrelevant 2 decoys x@0,0 | F 196.4
+  // open0@0,2 → open0@2,2 → lean110@2,2 → lean110@3,0 → fold180@3,0 → lean140@3,0 → lean140@2,0
+
+      'x.-.-xG.',
+      '-.x-.x--',
+      'S-s--x-.',
+      '....----',
+  // par 3 steps 10 len 13 closes 1 flips 0 | wrong 10 first 5 | dead 0.45 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 2 | noise 1 irrelevant 3 decoys x@0,0 | F 195.6
+  // open0@0,2 → open0@3,3 → lean130@3,3 → lean130@3,0 → fold180@3,0 → lean140@3,0 → lean140@2,0
+
+      'x.-.-xG.',
+      '-.x-.x--',
+      'S-s--x--',
+      '....---.',
+  // par 3 steps 10 len 13 closes 1 flips 0 | wrong 10 first 5 | dead 0.45 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 2 | noise 1 irrelevant 3 decoys x@0,0 | F 195.6
+  // open0@0,2 → open0@3,3 → lean130@3,3 → lean130@3,0 → fold180@3,0 → lean140@3,0 → lean140@2,0
+
+      'x.-.-xG.',
+      '-.x-.--x',
+      'S-s--x--',
+      '.....---',
+  // par 3 steps 10 len 13 closes 1 flips 0 | wrong 10 first 5 | dead 0.45 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 2 | noise 1 irrelevant 3 decoys x@0,0 | F 195.6
+  // open0@0,2 → open0@2,2 → lean110@2,2 → lean110@3,0 → fold180@3,0 → lean140@3,0 → lean140@2,0
+
+      'x.-.-xG.',
+      '-.x-.--x',
+      'S-s--x--',
+      '....--.-',
+  // par 3 steps 10 len 13 closes 1 flips 0 | wrong 10 first 5 | dead 0.45 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 2 | noise 1 irrelevant 3 decoys x@0,0 | F 195.6
+  // open0@0,2 → open0@2,2 → lean110@2,2 → lean110@3,0 → fold180@3,0 → lean140@3,0 → lean140@2,0
+

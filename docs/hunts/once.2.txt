@@ -1,0 +1,43 @@
+// hunt once seed 2: 24147 evals, 4659 kept
+      'G.-.-x--',
+      '--sgx.--',
+      'S.--.---',
+      '..g.-x--',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 8 first 5 | dead 0.25 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 1 | noise 2 irrelevant 4 decoys g@2,3 x@5,3 | F 185.8
+  // open0@0,2 → open0@1,2 → lean150@1,2 → lean150@3,3 → fold180@3,3 → fold180@4,2 → open0@4,2 → open0@2,1
+
+      '.G-.-x--',
+      '--sgx.--',
+      'S.--.---',
+      '..g.-x--',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 8 first 5 | dead 0.25 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 1 | noise 2 irrelevant 4 decoys g@2,3 x@5,3 | F 185.8
+  // open0@0,2 → open0@1,2 → lean150@1,2 → lean150@3,3 → fold180@3,3 → fold180@4,2 → pop90@4,2 → pop90@2,1
+
+      '.G-..x--',
+      '--sgx.--',
+      'S.--.---',
+      '..g.-x--',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 8 first 5 | dead 0.25 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 1 | noise 2 irrelevant 5 decoys g@2,3 x@5,3 | F 185.0
+  // open0@0,2 → open0@1,2 → lean150@1,2 → lean150@3,3 → fold180@3,3 → fold180@4,2 → lean125@4,2 → lean125@2,1
+
+      '.G-.-x--',
+      '--sgx.--',
+      'S.--.--.',
+      '..g.-x--',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 8 first 5 | dead 0.25 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 1 | noise 2 irrelevant 5 decoys g@2,3 x@5,3 | F 185.0
+  // open0@0,2 → open0@1,2 → lean150@1,2 → lean150@3,3 → fold180@3,3 → fold180@4,2 → pop90@4,2 → pop90@2,1
+
+      '.G-.-x-.',
+      '--sgx.--',
+      'S.--.---',
+      '..g.-x--',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 8 first 5 | dead 0.25 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 1 | noise 2 irrelevant 5 decoys g@2,3 x@5,3 | F 185.0
+  // open0@0,2 → open0@1,2 → lean150@1,2 → lean150@3,3 → fold180@3,3 → fold180@4,2 → pop90@4,2 → pop90@2,1
+
+      'G.-.-x-.',
+      '--sgx.--',
+      'S.--.---',
+      '..g.-x--',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 8 first 5 | dead 0.25 basins 1 | before 1 made 0 ride 0 | phases 1 backs 0 switches 1 | noise 2 irrelevant 5 decoys g@2,3 x@5,3 | F 185.0
+  // open0@0,2 → open0@1,2 → lean150@1,2 → lean150@3,3 → fold180@3,3 → fold180@4,2 → open0@4,2 → open0@2,1
+
