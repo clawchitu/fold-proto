@@ -81,6 +81,8 @@ what en already allows. One term per concept — never two words for one thing.
 | 镜 | mirror | 鏡 | 거울 | ch. 15: tile `m`, a stone with a bright slanted face |
 | 融 · 春天 | thaw · spring | 融ける · 春 | 해빙 · 봄 | ch. 16: level flag `thaw` — the water never freezes back; 「化了的，不再冻」 |
 | 回信 | Reply | 返信 | 답장 | vol. 5; the volume's name (`vol.5` 卷五 / Book Five / 第五巻 / 제5권; `letter.17.end`) |
+| 渡 | Ferry | 渡 | 건너 | vol. 5 ch. 18 (`chHead.18`, `slip.ferry`); the hinge moves ONE of you — a shadow / crane / one-sided stack ferries her |
+| 随 | follow (seal) | 随 | 따름 | ch. 18 seal glyph (`sealGlyph`) |
 | 应 | answer | 応 | 응답 | ch. 17: level flag `reply` — she walks the mirror of every step you complete; the chapter name too |
 | 她 | she · her | 彼女 | 그녀 | the recipient, now a figure on her page (toasts `her*`); never 相手 / 상대 |
 | 等 | wait | 待つ | 기다리다 | ch. 17: she WAITS where her square ahead is not ground — the only way walking changes the distance; toast `herWaits` 「她等着：前面不是路」 |
@@ -144,6 +146,7 @@ what en already allows. One term per concept — never two words for one thing.
 | 15 | 镜 | Mirror | 十五 · 鏡 | 15장 · 거울 |
 | 16 | 融 | Thaw | 十六 · 融ける | 16장 · 해빙 |
 | 17 | 应 | Answer | 十七 · 応 | 17장 · 응답 |
+| 18 | 渡 | Ferry | 十八 · 渡 | 18장 · 건너 |
 
 ## Native notes (letterfold/tools/make-strings.js, not edited here)
 
