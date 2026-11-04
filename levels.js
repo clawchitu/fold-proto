@@ -945,6 +945,53 @@ const LEVELS = [
       '--x.-~Sr',
     ],
   },
+  // ---- vol. 5 ch. 17 「应」 (docs/design-ch17.md): she walks — `reply: true`. G is only where she starts; every step you COMPLETE she answers with its mirror
+  // on her own page (the same stack step in the shut book); where her square ahead is not ground she WAITS — the one way walking changes the distance.
+  // Win = reach HER: closed the same stack, open the same square. No `r` (she is no brake yet), two pages only. ----
+  {
+    id: 'turn17', tier: 'teach', chapter: 17, reply: true, waits: 1, needs: ['needsFold', 'needsWait'],   // 17-1 · teach (hand-drawn, design-vol5.md §1.1) · turn your back. You (1,1), she (7,1): stack 1 facing stack 0. Walk towards her to (3,1) and she walks to (5,1): stack 3 facing stack 2 — in the shut book you step, she steps, one stack apart for ever. Step LEFT to (0,1): her mirror step is (8,1), off the page, she waits; stack 0 facing stack 0 — close. needsReply is honestly false here (the vol. 1 reader aiming at her start stack 0 also walks left), so the level ships on needsWait: the lesson is the wait itself.
+    map: [
+      '........',
+      '.S.....G',
+      '........',
+    ],
+  },
+  {
+    id: 'ride17', tier: 'mid', chapter: 17, reply: true, waits: 9, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait'],   // 17-2 · mid · the shadow carries HER. You (4,0) on the right page, she (0,3) under the two stones' row. Right, right (she waits twice at the page edge), left (she steps to (1,3)); lean to 55° (logic 125): the (6,3) (7,3) stones shade row 3 of the left page; step left to (4,0): she steps onto the gap (2,3) — floor while the shadow lies on it; lay the book flat and the sliding shadow carries her to (3,3), paper. Now walk (5,0) (6,0) (6,1) (6,2): the gap and the page edge answer every step for her (four waits). Close: stack 1 facing stack 3; walk the stacks (2,2) → (5,3) → (3,3): she is off the page at each of them. Walk towards her first and you only move the same distance to the crease; without the lean she never leaves (1,3) — (2,3) is a gap. hunt.js wall seed 1 #1: len 14, wrong 12, noise 0
+    map: [
+      '.--.S..-',
+      '---.--.-',
+      '.x.---.-',
+      'G.-.-.xx',
+    ],
+  },
+  {
+    id: 'shut17', tier: 'mid', chapter: 17, reply: true, waits: 4, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait'],   // 17-3 · mid · in the shut book you walk, she walks: let the page edge stop her. You (4,0), she (0,2). Down, down, right, down, up: three waits (the bottom edge, the left edge) bring her back to (0,2) one row lower than you need — no: back to (0,2) with you at (5,2). Lean to 30° (logic 150): left, up — she walks the shaded gaps (1,2) (1,1); lean to 50° and the shadow carries her to (2,1); up to (4,0), she to (2,0). Close: stack 3 facing stack 2. Walk LEFT three stacks: she walks three too — (6,0), (0,0) — and the third is off the page: she waits. Meet in stack 0 on (0,0). Close at the start and chase her: one stack apart stays one stack apart (every closed step is answered). hunt.js shut seed 1 #1: len 14, wrong 10, noise 0
+    map: [
+      '.-.xS-.-',
+      '----.-x-',
+      'G--x...x',
+      '.-x.-.--',
+    ],
+  },
+  {
+    id: 'over17', tier: 'hard', chapter: 17, reply: true, waits: 10, needs: ['needsFold', 'needsShade', 'needsRide', 'needsKey', 'needsReply', 'needsWait'],   // 17-4 · hard · in the open book only you walk: she stands at (1,0) with gaps on both sides and below, so no open step of yours is ever answered — the stacks are the only thing that moves her, and two closes have to leave her one closed walk from you. You (4,3) right page. Right, up (two waits). Close: the key (1,2) opens the door (6,2); walk the stacks: stack 2 → 1 (the open door, she lands on (7,0)), 1 → 0 (she waits at the edge), 0 → 1 (she is back on (1,0)). Open to 55° (logic 125): down, right onto the (6,3) stone's shadow over the gap (2,3); at 60° (120) it carries you to (3,3); up, up, up to (3,0). Close: stack 3 facing stack 1; left, left, left — she steps to (7,0), then waits twice — you meet on (7,0), stack 0. The decoy door (4,0) faces no key. hunt.js over seed 1 #1: len 17, wrong 10, noise 1 (D@4,0)
+    map: [
+      '-G-.D.-.',
+      '--...x--',
+      '.kx...D-',
+      '-.--S.x.',
+    ],
+  },
+  {
+    id: 'kept17', tier: 'hard', chapter: 17, reply: true, waits: 8, needs: ['needsFold', 'needsShade', 'needsRide', 'needsGlue', 'needsReply', 'needsWait'],   // 17-5 · hard · the stone the glue takes lands on HER page. You (0,0), she (4,2) beside the crease with the stone (4,3) under her. Down: she waits against that stone. Close: the glue (3,3) takes it — her way down is open — and the glue (6,1) takes the (1,1) stone: a stone on her page now, her new wall. Open to 50° (logic 130): right, right (the crease answers for her), down (she to (4,3)), right (wait), left, up, left (she to (6,2)), up (the glued stone (6,1) stops her). Lean to 55° (125): the (7,0) stone's shadow carries you from (1,0) to (2,0); down, down (the gap (6,3) and the page edge: two waits), right (she to (5,2)). Close: stack 3 facing stack 2; one step left — her stack ahead holds the (1,2) stone, she waits — meet in stack 2 on (2,2). Close first and walk later and the two waits you need are gone with the stones; walk first without the press and she never leaves (4,2). hunt.js kept seed 1 #1: len 17, wrong 6, noise 0
+    map: [
+      'S--...-x',
+      '.x----g-',
+      '-x..G..x',
+      '-.xgx.-.',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

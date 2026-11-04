@@ -376,6 +376,9 @@ ACTIONS (write the route in this grammar, one per line; coordinates are col,row 
   flap <angle>        (trifold only) move the THIRD page's own crease to this angle (180 = flat, 0 = folded onto the right page); only while the book lies flat. Columns in walk are always map columns 1–12.
 `;
 
+// vol. 5 ch. 17 「应」: the one new rule, appended to RULES for reply levels
+const REPLY_RULE = `- SHE WALKS (chapter 17 「应」, Book Five; the sheet marks her start with &): every step you complete, she takes the MIRROR step on her own page (towards the hinge when you go towards the hinge, left when you go right, up/down the same); in the closed book she takes the same stack step. Where her square ahead is not ground (page edge, hinge, stone, gap, locked door, flat gate) she WAITS and does not move. Bumping a wall yourself moves her nothing. The hinge judges her like you (shadows carry her, stones crush her, melting drops her: the level starts again). You WIN by reaching HER, wherever she is now: closed = the same stack, open = the same square. G is only where she started.
+`;
 function prompt(lv) {
   return RULES + (lv.reply ? REPLY_RULE : '') + '\nBOARD SHEET (every view you can reach in the first seconds, with undo)\n\n' + sheet(lv) +
     '\n\nANSWER FORMAT (nothing else):\n```route\n<one action per line, at most 14 lines>\n```\ntrick: <one sentence: what the level wants you to notice>\nconfidence: <0–10 that this route solves it>\n';
@@ -405,7 +408,4 @@ if (require.main === module) {
   }
 }
 
-// vol. 5 ch. 17 「应」: the one new rule, appended to RULES for reply levels
-const REPLY_RULE = `- SHE WALKS (chapter 17 「应」, Book Five; the sheet marks her start with &): every step you complete, she takes the MIRROR step on her own page (towards the hinge when you go towards the hinge, left when you go right, up/down the same); in the closed book she takes the same stack step. Where her square ahead is not ground (page edge, hinge, stone, gap, locked door, flat gate) she WAITS and does not move. Bumping a wall yourself moves her nothing. The hinge judges her like you (shadows carry her, stones crush her, melting drops her: the level starts again). You WIN by reaching HER, wherever she is now: closed = the same stack, open = the same square. G is only where she started.
-`;
 module.exports = { sheet, prompt, verify, RULES, REPLY_RULE, LEANS };
