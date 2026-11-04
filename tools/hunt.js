@@ -481,6 +481,30 @@ const T = {
       const st = X.states, last = st[st.length - 1], w = wof(X, last), W = waitsOf(X), P = pressesOf(st);
       const waxWin = last.a < L.FOLD_MIN && L.sealedAt(w, last.c, last.r);   // the meeting is inside the sealed pair (on the wax with her on its mate, or on one square of it)
       return [m.needsPass, waxWin, P.length >= 1 && W.some((i) => i > P[0]), m.needsSeal, m.needsReply]; } },
+  // ---- vol. 5 ch. 20 「寄」 (docs/design-vol5.md §1.4 / design-ch20.md): trifold reply boards — she starts on the THIRD page (G at map col ≥ 8).
+  // Flap flat, her step is the mirror of yours (c + c' = 7 read across the second crease: walking never changes the distance);
+  // flap folded onto the right page, two mirrors are none: her step is TOWARDS you (left q meets third q + 8), two squares a step.
+  even: { rows: 3, trifold: true, lamp: null, tiles: '.-x', par: 4, closes: 2, minpar: 3, need: 'trifold+reply+wait', elements: 7, minlen: 12, phases: 0, backs: 0, reply: true,
+    seed: ['....-...-...', '.S.......-G.', '....x...x...'],
+    pred: (m, X) => { // 20-2 hard: a wait of hers WHILE THE FLAP IS FOLDED (face 3) — a step is two squares then, a wait is one; the parity is fixed only in that posture
+      const st = X.states, W = waitsOf(X), F = W.filter((i) => st[i].face === 3), G8 = X.B.base.her && X.B.base.her.c >= 8;
+      const flapFirst = (m.flapFolds || 0) >= 1 && firstStep(st) > st.findIndex((s, i) => i > 0 && s.face === 3 && st[i - 1].face !== 3);   // the fold comes before any step: walking flat first spoils the parity
+      return [F.length >= 1, G8, m.needsTrifold, m.needsReply, m.needsWait, flapFirst]; } },
+  send: { rows: 3, trifold: true, lamp: null, tiles: '.-x', par: 5, closes: 2, minpar: 4, need: 'trifold+reply+seal', elements: 8, minlen: 12, phases: 0, backs: 0, reply: true, wax: true,
+    seed: ['....-...-...', '.s.S.....-G.', '....x...x...'],
+    pred: (m, X) => { // 20-5 final: the level's ONLY close is the seal, after the flap is folded — you on the wax, she on its mate (third page, two mirrors home): the close shuts you into one stack
+      const st = X.states, last = st[st.length - 1], w = wof(X, last), G8 = X.B.base.her && X.B.base.her.c >= 8;
+      const closes = st.filter((s, i) => i > 0 && s.face === st[i - 1].face && s.a >= L.FOLD_MIN && st[i - 1].a < L.FOLD_MIN);
+      const oneClose = closes.length === 1 && closes[0].face === 3;
+      const sealedWin = last.a >= L.FOLD_MIN && L.sealedAt(w, last.c, last.r) && last.face === 3;
+      return [oneClose, sealedWin, G8, m.needsSeal, m.needsTrifold, m.needsReply]; } },
+  // ch. 19 hard candidate (19-6): the pass reversal with a longer road — par 4, two closes, len ≥ 15; her parity wait after the seal AND after a swap / ride
+  pass2: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 4, closes: 2, minpar: 3, need: 'reply+seal+pass', elements: 8, minlen: 15, phases: 0, backs: 0, reply: true, wax: true,
+    seed: ['.x-s.-.-', '..--G-.x', '.-.--S..', '...-x...'],
+    pred: (m, X) => { const st = X.states, last = st[st.length - 1], w = wof(X, last), W = waitsOf(X), P = pressesOf(st);
+      const waxWin = last.a < L.FOLD_MIN && L.sealedAt(w, last.c, last.r);
+      const moved = herRidesOf(X).concat(swapsOf(X));   // a ride or a swap of hers before her parity wait: where she stands at the wait is not on the sheet (design-ch18.md §0)
+      return [m.needsPass, waxWin, P.length >= 1 && W.some((i) => i > P[0] && moved.some((j) => j < i)), m.needsSeal, m.needsReply]; } },
   dark: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 3, closes: 1, minpar: 2, need: 'reply+seal+shade', elements: 7, minlen: 9, phases: 0, backs: 0, reply: true, wax: true,
     seed: ['.S..-...', '.-.s..x.', '....x...', '.......G'],
     pred: (m, X) => { // 19-3 mid: BEFORE the first press the solution stands on a shadow over a gap cast by the stone the wax will seal (sealed, that stone casts nothing); closing first is dead (before)

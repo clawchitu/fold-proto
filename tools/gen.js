@@ -100,13 +100,18 @@ function flapOf(B, s, b, opts = {}) {
   const b0 = s.face === 2 ? s.a : s.a !== 0 ? null : s.face === 3 ? 180 : 0;
   if (b0 == null || b === b0) return undefined;
   let from = s;
-  if (s.face !== 2) from = { ...s, ...L.flapIn(wof(B, s), { c: s.c, r: s.r }), face: 2, a: b0 };
-  if (b >= L.FOLD_MIN && L.flapBlock(wof(B, from), { c: from.c, r: from.r })) return undefined;   // a refused fold (logic.js flapBlock)
+  if (s.face !== 2) { const w = wof(B, s); from = { ...s, ...L.flapIn(w, { c: s.c, r: s.r }), face: 2, a: b0 }; if (s.hc != null) { const h = L.flapIn(w, { c: s.hc, r: s.hr }); from.hc = h.c; from.hr = h.r; } }   // ch. 20: she is re-read in the flap's view too
+  const blocked = (st) => { const w = wof(B, st); return L.flapBlock(w, { c: st.c, r: st.r }) || (st.hc != null && L.flapBlock(w, { c: st.hc, r: st.hr })); };   // ch. 20: the flap never folds down onto her either
+  if (b >= L.FOLD_MIN && blocked(from)) return undefined;   // a refused fold (logic.js flapBlock)
   const n = sweep(B, from, b, opts);
   if (!n) return null;
+  if (b >= L.FOLD_MIN && blocked(n)) return undefined;
   if (b > 0 && b < L.FOLD_MIN) return n;
-  const out = L.flapOut(wof(B, n), { c: n.c, r: n.r }, b >= L.FOLD_MIN);
-  return out ? { c: out.c, r: out.r, a: 0, face: b >= L.FOLD_MIN ? 3 : 0, g: n.g } : undefined;
+  const wn = wof(B, n), folded = b >= L.FOLD_MIN, out = L.flapOut(wn, { c: n.c, r: n.r }, folded);
+  if (!out) return undefined;
+  const res = { c: out.c, r: out.r, a: 0, face: folded ? 3 : 0, g: n.g };
+  if (n.hc != null) { const ho = L.flapOut(wn, { c: n.hc, r: n.hr }, folded); if (!ho) return undefined; res.hc = ho.c; res.hr = ho.r; }
+  return res;
 }
 // Turning the closed book over: next state, null when it crushes, undefined when not allowed here.
 function flipOf(B, s) {

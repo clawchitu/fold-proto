@@ -18,7 +18,7 @@ const TIERS = { teach: [0, 2], easy: [0, 6], mid: [0, 99], hard: [5, 99], final:
 // chapter, not every level. teach–mid ≤ 3 changes; hard / final ≤ 4; optional 「暗信」 challenge levels ≤ 6.
 // Full closes ≤ 2 on the main path, ≤ 3 in 「暗信」. A chapter's main path may not exceed 24 changes in total.
 const PAR_MAX = { teach: 3, easy: 3, mid: 3, hard: 4, final: 5, dark: 6 };   // final 4 → 5 (Chitu 10/25, difficulty-v3.md §6: the 暗信 at par 5–6 are the only levels that resisted the owner)
-const PAR_MAX_CH = { 11: { hard: 5, final: 6 }, 12: { mid: 4, hard: 5, final: 6 }, 14: { mid: 4 }, 15: { mid: 4 }, 16: { mid: 4, hard: 5, final: 6 }, 17: { mid: 4, hard: 5 }, 18: { mid: 4, hard: 5 }, 19: { mid: 4, hard: 5 } };   // ch. 19 「封」: the sealing close, an opening to cross at the wax, and a close or a lean again — mid 4 / hard 5   // ch. 18 「渡」: a lean that moves her, a close, a lean again — mid 4 / hard 5   // ch. 17 「应」 (design-vol5.md §1.1): a close to open the door and a close to meet, with a wait walked between — mid 4 / hard 5   // ch. 11 「来回」 (design-vol3.md §1.3): a lean that comes back costs 2 changes and no close — hard 4 → 5, final 5 → 6 in this chapter only. ch. 12 「三折」 (design-ch12.md §3.3): the second crease is one or two posture changes of its own (fold the third page; lay it back) — mid 3 → 4, hard 5, final 6. ch. 14 「滑」 (design-ch14.md §3): the chapter's beat is rest first, pass second — a lean that comes back (2 changes, as in ch. 11) before the close and the opening — mid 3 → 4. ch. 15 「镜」 (design-ch15.md §3): close / open-to-lean / flat / lean — the mirror moves at a press and the bent column is used at two angles — mid 3 → 4. ch. 16 「融」 (design-vol4.md §4, design-ch16.md §3): spring — every rest in the lamp window is a move the player must choose and cannot take back; the chapter's levels rest twice before a close and the finale (LR, mirror, loose stone) closes twice — mid 4 / hard 5 / final 6
+const PAR_MAX_CH = { 11: { hard: 5, final: 6 }, 12: { mid: 4, hard: 5, final: 6 }, 14: { mid: 4 }, 15: { mid: 4 }, 16: { mid: 4, hard: 5, final: 6 }, 17: { mid: 4, hard: 5 }, 18: { mid: 4, hard: 5 }, 19: { mid: 4, hard: 5 }, 20: { mid: 4, hard: 5, final: 6 } };   // ch. 20 「寄」 (design-vol5.md §4): the flap fold, a wait walked while folded, the one close — mid 4 / hard 5 / final 6   // ch. 19 「封」: the sealing close, an opening to cross at the wax, and a close or a lean again — mid 4 / hard 5   // ch. 18 「渡」: a lean that moves her, a close, a lean again — mid 4 / hard 5   // ch. 17 「应」 (design-vol5.md §1.1): a close to open the door and a close to meet, with a wait walked between — mid 4 / hard 5   // ch. 11 「来回」 (design-vol3.md §1.3): a lean that comes back costs 2 changes and no close — hard 4 → 5, final 5 → 6 in this chapter only. ch. 12 「三折」 (design-ch12.md §3.3): the second crease is one or two posture changes of its own (fold the third page; lay it back) — mid 3 → 4, hard 5, final 6. ch. 14 「滑」 (design-ch14.md §3): the chapter's beat is rest first, pass second — a lean that comes back (2 changes, as in ch. 11) before the close and the opening — mid 3 → 4. ch. 15 「镜」 (design-ch15.md §3): close / open-to-lean / flat / lean — the mirror moves at a press and the bent column is used at two angles — mid 3 → 4. ch. 16 「融」 (design-vol4.md §4, design-ch16.md §3): spring — every rest in the lamp window is a move the player must choose and cannot take back; the chapter's levels rest twice before a close and the finale (LR, mirror, loose stone) closes twice — mid 4 / hard 5 / final 6
 const CLOSES_MAX = { main: 2, final: 3, dark: 3, wet: 3 };   // wet: chapter 7 「墨晕」 main path — closes are the chapter's resource (difficulty-v3.md §4.2, roadmap §4 #4)
 const WET_CHAPTER = 7;   // final 2 → 3 (Chitu 10/25, difficulty-v3.md §6: the third close after a closed walk is what held 暗三)
 const CHAPTER_PAR_MAX = 24;
@@ -79,14 +79,19 @@ function flapOf(B, s, b, opts = {}) {
   const b0 = s.face === 2 ? s.a : s.a !== 0 ? null : s.face === 3 ? 180 : 0;
   if (b0 == null || b === b0) return undefined;
   let from = s;
-  if (s.face !== 2) from = { ...s, ...L.flapIn(worldOf(B, s), { c: s.c, r: s.r }), face: 2, a: b0 };
-  if (b >= L.FOLD_MIN && L.flapBlock(worldOf(B, from))) return undefined;   // over a right-page stone / under third-page paper: the fold is refused, not fatal
+  // vol. 5 ch. 20 「寄」 (docs/design-ch20.md §1): she is re-read in the flap's view too, and the flap never folds down onto HER either (flapBlock on her square = refused)
+  if (s.face !== 2) { const w = worldOf(B, s); from = { ...s, ...L.flapIn(w, { c: s.c, r: s.r }), face: 2, a: b0 }; if (s.hc != null) { const h = L.flapIn(w, { c: s.hc, r: s.hr }); from.hc = h.c; from.hr = h.r; } }
+  const blocked = (st) => { const w = worldOf(B, st); return L.flapBlock(w, { c: st.c, r: st.r }) || (st.hc != null && L.flapBlock(w, { c: st.hc, r: st.hr })); };
+  if (b >= L.FOLD_MIN && blocked(from)) return undefined;   // over a right-page stone / under third-page paper: the fold is refused, not fatal
   const n = sweep(B, from, b, opts);
   if (!n) return null;
-  if (b >= L.FOLD_MIN && L.flapBlock(worldOf(B, n), { c: n.c, r: n.r })) return undefined;   // judged again on the rolled board (a stone that rolled off the square over you leaves paper there)
+  if (b >= L.FOLD_MIN && blocked(n)) return undefined;   // judged again on the rolled board (a stone that rolled off the square over you leaves paper there)
   if (b > 0 && b < L.FOLD_MIN) return n;
-  const out = L.flapOut(worldOf(B, n), { c: n.c, r: n.r }, b >= L.FOLD_MIN);
-  return out ? { c: out.c, r: out.r, a: 0, face: b >= L.FOLD_MIN ? 3 : 0, g: n.g } : undefined;
+  const wn = worldOf(B, n), folded = b >= L.FOLD_MIN, out = L.flapOut(wn, { c: n.c, r: n.r }, folded);
+  if (!out) return undefined;
+  const res = { c: out.c, r: out.r, a: 0, face: folded ? 3 : 0, g: n.g };
+  if (n.hc != null) { const ho = L.flapOut(wn, { c: n.hc, r: n.hr }, folded); if (!ho) return undefined; res.hc = ho.c; res.hr = ho.r; }
+  return res;
 }
 // Every flap move from s that is not already a move() (move() turns the flap when s is in its view): [state | null].
 function flaps(B, s, angles = ANGLES, opts = {}) {
