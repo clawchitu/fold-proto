@@ -992,6 +992,15 @@ const LEVELS = [
       '-.xgx.-.',
     ],
   },
+  {
+    id: 'swap18', tier: 'hard', chapter: 18, reply: true, waits: 10, needs: ['needsFold', 'needsReply', 'needsWait', 'needsSwap'],   // 18-4 · hard · a one-sided stack switches whoever WALKS it: her too. You (5,0) on the right page, she (0,2) on the left. Left, down, down (the stone (1,2), the gap (0,3), the page edge: three waits), up (she to (0,1)). Close: stack 3 facing stack 0. One closed step UP: stack 0's upper square (7,0) is paper and its lower (0,0) a gap — she lands on (7,0), YOUR page. Open to 70°: down, down (she walks (7,1) (7,2) with you, face to face), down (the gap (7,3): a wait), right (she to (6,2)). Close: stack 2 facing stack 1; walk up, up, up (the stone (1,1) over the gap (6,1) blocks her stack ahead: three waits), right (stack 1 → 2 for her: (5,2) is a gap, she lands on (2,2) — the left page again), left, down, down (the stone (2,3) under her: three waits) — meet in stack 2 on (2,2). Chase her in the open book and she walks away at the same speed; close at the start without the wait at (0,1) and her stack-0 step lands on (7,1)/(0,1), not (7,0): the rows never line up. hunt.js swap seed 1 #2: len 19, wrong 9, noise 0
+    map: [
+      '-....Sx.',
+      '.-.x.--.',
+      'Gx.x.-..',
+      '-.x...--',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

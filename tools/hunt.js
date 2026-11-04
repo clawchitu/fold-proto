@@ -440,7 +440,7 @@ const T = {
     seed: ['.x...-.G', '.S......', '........'],
     pred: (m, X) => { // 18-1 teach: the lamp is on YOUR bank — the shadow falls on HER page: a lean carries her, not you (no ride of yours anywhere in the solution)
       const H = herRidesOf(X), st = X.states; const mine = st.some((s, i) => i > 0 && s.a !== st[i - 1].a && s.face === st[i - 1].face && (s.c !== st[i - 1].c || s.r !== st[i - 1].r));
-      return [H.length >= 1, !mine, m.needsHerRide, m.needsReply]; } },
+      return [H.length >= 1, !mine, !L.isRight(st[0].c), m.needsHerRide, m.needsReply]; } },   // S on the LEFT bank (seed 1 put S on the right: the lamp was on her side)
   brake: { rows: 4, pages: 2, lamp: null, tiles: '.-xr', par: 3, closes: 1, minpar: 2, need: 'reply+roll+wait', elements: 7, minlen: 9, phases: 0, backs: 0, reply: true,
     seed: ['........', '.S...G.r', '...x....', '........'],
     pred: (m, X) => { // 18-2 mid: a loose stone on her page rolls towards her and STOPS in front of her (she is the brake) — and that stone is the wall she waits against afterwards
