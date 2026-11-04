@@ -22,7 +22,7 @@
   const done = new Set(JSON.parse(localStorage.getItem('fold.done') || '[]'));
 
   let index = 0, state, angle = 0, mode = 'open', won = false;
-  let cells = [], els = [], charEl, tabs = [], walkTimer = null, tween = null;
+  let cells = [], els = [], charEl, herEl = null, tabs = [], walkTimer = null, tween = null;   // vol. 5 ch. 17: herEl — she walks (state.her)
   // vol. 3 ch. 12 「三折」 (docs/design-ch12.md §1): a trifold's third page hangs off the right page's outer edge on a crease of
   // its own. It is drawn as a child of the right page (so flat, it lifts with it: one rigid leaf) and swings on its own
   // left edge while the book lies flat. `angle` is always the hinge IN VIEW: the book's, or (face 2) the third page's —
@@ -37,7 +37,7 @@
   $('#bb-flip').after(ui.bbCrease);
   // the map column (0–11) behind a visible column — what the trifold's texts and hints count in
   const mapCol = (c, r) => (!tri() ? c : c < 0 ? c + N : F.colOf(state, c, r));
-  let shade = new Map(), shadowEls = new Map(), rideSrc = null;
+  let shade = new Map(), shadowEls = new Map(), rideSrc = null, herSrc = null;   // vol. 5: herSrc — the shadow she rides
 
   // ---------- sound: tiny WebAudio synth ----------
   const sound = (() => {
@@ -137,7 +137,7 @@
     ui.crease.setAttribute('aria-pressed', 'false'); ui.bbCrease.setAttribute('aria-pressed', 'false'); ui.crease.classList.remove('on');
     stopWalk();
     for (const page of [ui.left, ui.right, ui.third]) page.querySelectorAll('.cell, .char, .tab, .shadow').forEach((e) => e.remove());
-    shadowEls = new Map(); shade = new Map(); rideSrc = null;
+    shadowEls = new Map(); shade = new Map(); rideSrc = null; herSrc = null;
     // one element per visible column: the right page shows whichever face of the leaf is turned towards the left page.
     // Trifold: one element per MAP column (left | right | third page); viewCells() says which one each visible column is.
     els = Array.from({ length: state.h }, (_, r) => Array.from({ length: tri() ? 3 * N : 2 * N }, (_, m) => {
@@ -154,10 +154,15 @@
     charEl = document.createElement('div');
     charEl.className = 'char';
     charEl.innerHTML = '<i></i>' + (index === 0 ? `<b class="tag" data-i18n="you">${t('you')}</b>` : '');
+    // vol. 5 ch. 17 「应」: her sprite — the figure's mirror, a woman with a letter (state.her; the G tile is only where she started)
+    if (herEl && herEl.parentNode) herEl.remove();
+    herEl = state.her ? document.createElement('div') : null;
+    if (herEl) { herEl.className = 'char her'; herEl.innerHTML = '<i></i>'; }
     header();
     layout();
     paintTiles();
     placeChar(true);
+    placeHer(true);
     shade = F.shadows(state, angle);
     applyAngle();
     hideSheets();
@@ -269,6 +274,16 @@
     charEl.style.setProperty('--x', x); charEl.style.setProperty('--y', r);
     if (!instant) { charEl.classList.remove('hop'); void charEl.offsetWidth; charEl.classList.add('hop'); }
   }
+  // vol. 5 ch. 17: where she stands (two-page books only — the trifold does not reply, design-vol5.md §1.1)
+  function placeHer(instant) {
+    if (!herEl || !state.her) return;
+    const { c, r } = state.her, page = c < N ? ui.left : ui.right, x = c % N;
+    if (herEl.parentNode !== page) { page.appendChild(herEl); instant = true; }
+    herEl.classList.toggle('instant', !!instant);
+    herEl.style.setProperty('--x', x); herEl.style.setProperty('--y', r);
+    if (!instant) { herEl.classList.remove('hop'); void herEl.offsetWidth; herEl.classList.add('hop'); }
+  }
+  const herHome = () => { let g = null; state.grid.forEach((row, r) => row.forEach((tile, c) => { if (tile === 'G') g = { c, r }; })); return g; };
 
   function applyAngle() {
     const a = angle, rad = (a * Math.PI) / 180;
@@ -323,6 +338,7 @@
     const { c, r } = state.char;
     const key = c + ',' + r;
     if (F.crushed(state, state.char, angle) || F.offBook(state, state.char, angle)) return fall();   // ch. 12: closed with the third page open, you on it
+    if (state.her && F.crushed(state, state.her, angle)) return fall(false, true);   // vol. 5: a stone (or the glue's stone) came down on HER — the level starts again
     // vol. 4 ch. 15 (15-2 bend): the press crushed the ice under you — a gap now — but the book is SHUT: you stand on the stacks, as in
     // check.js sweep (the press comes after the ride loop) and native FoldCore. A hand wobble on the shut book moves nothing; the ride
     // is judged again only when the book opens (angle < FOLD_MIN: the gap drops you, as the solver's opening sweep does).
@@ -333,26 +349,40 @@
       if (!to) return fall();
       if (to.c !== c) { state.char = to; placeChar(false); sound.slide(); bus.emit('slide'); }
     } else rideSrc = null;
+    if (state.her) {   // vol. 5: she rides a shadow too, and falls with it (check.js sweep judges her at every 5° like you)
+      const hk = state.her.c + ',' + state.her.r;
+      if (!F.isFloor(F.at(state, state.her.c, state.her.r))) {
+        if (herSrc == null) herSrc = before.get(hk) ?? shade.get(hk) ?? null;
+        const th = F.ride(state, state.her, herSrc, angle);
+        if (!th) return fall(false, true);
+        if (th.c !== state.her.c) { state.her = th; placeHer(false); bus.emit('herSlide'); }
+      } else herSrc = null;
+    }
     if ([...shade.keys()].join() !== [...before.keys()].join()) {
       if (shade.size) sound.tick();
       bus.emit('shade', before);
     }
   }
 
-  function fall(melted = false) {
-    stopWalk(); rideSrc = null;
+  // her: vol. 5 ch. 17 — the hinge killed HER (herStone / herGlue / herMelt / the shadow under her slid away); the level starts again, as for you
+  function fall(melted = false, her = false) {
+    stopWalk(); rideSrc = null; herSrc = null;
     sound.fall();
-    charEl.classList.remove('fall'); void charEl.offsetWidth; charEl.classList.add('fall');
+    const el = her ? herEl : charEl;
+    el.classList.remove('fall'); void el.offsetWidth; el.classList.add('fall');
     // say why: the glue pulled the stone onto you, a stone came down on you, or the shadow you stood on slid away
     // ch. 12: 'off' — the book closed with the third page lying open; it swung out past the left page, with you on it
-    const cause = melted ? 'melt' : F.crushCause(state, state.char, angle), text = t(cause === 'melt' ? 'melted' : cause === 'off' ? 'fellOff' : cause === 'glue' ? 'crushedGlue' : cause ? 'crushed' : 'fell');
+    const cause = melted ? 'melt' : F.crushCause(state, her ? state.her : state.char, angle);
+    const text = t(her ? (cause === 'melt' ? 'herMelted' : cause === 'glue' ? 'herGlue' : cause ? 'herCrushed' : 'herFell') : cause === 'melt' ? 'melted' : cause === 'off' ? 'fellOff' : cause === 'glue' ? 'crushedGlue' : cause ? 'crushed' : 'fell');
     toast(text);
-    bus.emit('crush', { cause: cause || 'fell', text });
+    bus.emit('crush', { cause: cause || 'fell', her, text });
     setTimeout(() => {
-      charEl.classList.remove('fall');
+      el.classList.remove('fall');
       // a trifold starts again laid out flat (the start square may be under the folded third page, or in another view)
       if (tri()) { cancelTween(); F.restart(state); angle = 0; mode = 'open'; refreshView(); bus.emit('fall'); return; }
-      state.char = { ...state.start }; placeChar(true); bus.emit('fall');
+      state.char = { ...state.start }; placeChar(true);
+      if (state.her) { state.her = herHome(); placeHer(true); }   // vol. 5: she goes back to G too (check.js: a death is the start state)
+      bus.emit('fall');
     }, 260);
   }
 
@@ -390,6 +420,7 @@
       const melted = F.melt(state, angle);
       if (melted.length) { paintTiles(); sound.slide(); melted.forEach(({ c, r }) => flash(cells[r][c])); toast(t('melted.n', { n: melted.length })); bus.emit('melt', melted); }
       if (F.meltCause(state, state.char)) fall(true);
+      else if (state.her && F.herCause(state, angle) === 'herMelt') fall(true, true);   // vol. 5: the rest melted the ice under HER
     } else if (angle === 0) {
       const froze = F.freeze(state);
       if (froze.length) { paintTiles(); sound.tick(); toast(t('froze')); bus.emit('freeze', froze); }
@@ -416,6 +447,7 @@
       if (state.pages > 2 && !tri() && !localStorage.getItem('fold.layerRule')) { localStorage.setItem('fold.layerRule', '1'); toast(t('layerRule')); }
       const events = F.stamp(state);
       const was = state.char; state.char = F.carried(events, state.char);   // vol. 3 ch. 10: the crane under your feet flew to its mirror cell, with you (the same stack while closed)
+      if (state.her) { const hw = state.her; state.her = F.carried(events, state.her); if (state.her !== hw) placeHer(true); }   // vol. 5: a crane under her carries her the same way
       // ch. 12: the third page pressed down onto the right page. The solver (check.js flapOf) reads a folded flap as the folded
       // leaf at once (face 3): you stand on its top layer, and there is no walking between the right and the third page. Stay in
       // the flap's view but re-read the figure the same way, so opening the flap again matches the solver exactly.
@@ -528,7 +560,12 @@
       const n = path.shift();
       const ok = F.neighbours(state, state.char, mode, shade).some((p) => p.c === n.c && p.r === n.r);
       if (!ok) { walkTimer = null; bus.emit('arrive', {}); return; }
+      const echo = state.her ? F.echo(state, state.char, n, mode, shade) : null;   // vol. 5 ch. 17: she answers each step you complete (the mirror step on her page; the same stack step when closed)
       state.char = n;
+      if (echo) {
+        if (echo.waited) { toast(t('herWaits')); bus.emit('herWait', state.her); }
+        else { state.her = { c: echo.c, r: echo.r }; herSrc = F.isFloor(F.at(state, echo.c, echo.r)) ? null : shade.get(echo.c + ',' + echo.r) ?? null; placeHer(false); bus.emit('herStep', state.her); }
+      }
       rideSrc = F.isFloor(F.at(state, n.c, n.r)) ? null : shade.get(n.c + ',' + n.r) ?? null;
       placeChar(false);
       sound.step();
@@ -546,7 +583,7 @@
     done.add(index); localStorage.setItem('fold.done', JSON.stringify([...done]));
     setTimeout(() => {
       sound.win();
-      charEl.classList.add('joy');
+      charEl.classList.add('joy'); if (herEl) herEl.classList.add('joy');
       winTexts();
       setTimeout(() => (ui.sheetWin.hidden = false), 300);
       bus.emit('win', { text: ui.winText.textContent, next: ui.next.textContent });
@@ -572,18 +609,18 @@
   // ---------- undo, stepped folding (no precision or timing needed) ----------
   let undoStack = [];
   function pushUndo() {
-    undoStack.push({ grid: state.grid.map((row) => row.slice()), char: { ...state.char }, angle, face: state.face });   // ch. 12: face 2's angle is the third page's
+    undoStack.push({ grid: state.grid.map((row) => row.slice()), char: { ...state.char }, her: state.her && { ...state.her }, angle, face: state.face });   // ch. 12: face 2's angle is the third page's · vol. 5: her square
     if (undoStack.length > 200) undoStack.shift();
   }
   function undo() {
     const s = undoStack.pop();
     if (!s) return false;
     cancelTween(); stopWalk();
-    state.grid = s.grid; state.char = s.char; angle = s.angle; state.face = s.face;
+    state.grid = s.grid; state.char = s.char; state.her = s.her; angle = s.angle; state.face = s.face;
     document.body.dataset.face = state.face;
-    mode = F.modeOf(angle); shade = F.shadows(state, angle); rideSrc = null; won = false;
-    ui.sheetWin.hidden = true; charEl.classList.remove('joy');
-    if (tri()) refreshView(); else { paintTiles(); buildTabs(); placeChar(true); applyAngle(); }
+    mode = F.modeOf(angle); shade = F.shadows(state, angle); rideSrc = null; herSrc = null; won = false;
+    ui.sheetWin.hidden = true; charEl.classList.remove('joy'); if (herEl) herEl.classList.remove('joy');
+    if (tri()) refreshView(); else { paintTiles(); buildTabs(); placeChar(true); placeHer(true); applyAngle(); }
     bus.emit('undo');
     return true;
   }
@@ -708,7 +745,8 @@
     { at: LEVELS.findIndex((l) => l.chapter === 6), ch: 6 }, { at: LEVELS.findIndex((l) => l.chapter === 7), ch: 7 }, { at: LEVELS.findIndex((l) => l.chapter === 8), ch: 8 },
     { at: LEVELS.findIndex((l) => l.chapter === 9), vol: 3, ch: 9 }, { at: LEVELS.findIndex((l) => l.chapter === 10), ch: 10 }, { at: LEVELS.findIndex((l) => l.chapter === 11), ch: 11 },
     { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 },
-    { at: LEVELS.findIndex((l) => l.chapter === 13), vol: 4, ch: 13 }, { at: LEVELS.findIndex((l) => l.chapter === 14), ch: 14 }, { at: LEVELS.findIndex((l) => l.chapter === 15), ch: 15 }, { at: LEVELS.findIndex((l) => l.chapter === 16), ch: 16 }];
+    { at: LEVELS.findIndex((l) => l.chapter === 13), vol: 4, ch: 13 }, { at: LEVELS.findIndex((l) => l.chapter === 14), ch: 14 }, { at: LEVELS.findIndex((l) => l.chapter === 15), ch: 15 }, { at: LEVELS.findIndex((l) => l.chapter === 16), ch: 16 },
+    { at: LEVELS.findIndex((l) => l.chapter === 17), vol: 5, ch: 17 }];   // vol. 5 ch. 17 「应」
   function openLevels() {
     ui.levelGrid.innerHTML = '';
     const head = (cls, text) => { const h = document.createElement('h3'); h.className = cls; h.textContent = text; ui.levelGrid.appendChild(h); };

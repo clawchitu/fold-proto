@@ -39,7 +39,7 @@ function levelNumber(i) {
   return `${ch}-${n}`;
 }
 
-const worldOf = (B, g, face) => ({ grid: B.grids[g], h: B.base.h, w: B.base.w, pages: B.pages, face, start: B.base.start, char: { ...B.base.start }, lamp: B.base.lamp });
+const worldOf = (B, g, face) => ({ grid: B.grids[g], h: B.base.h, w: B.base.w, pages: B.pages, face, start: B.base.start, char: { ...B.base.start }, lamp: B.base.lamp, reply: !!B.base.reply, her: B.base.her ? { ...B.base.her } : null });   // vol. 5 ch. 17: her START square (the sheet cannot print where she is later)
 const tile = (t) => (t === 'S' ? '@' : t);
 const pageName = (w) => (L.trifold(w) ? (w.face === 3 ? 'folded leaf (third page on top, right page through its holes)' : w.face === 2 ? 'third page' : 'right page') : w.face ? 'THIRD page' : 'right page');
 // ch. 12: the MAP column (0–11) behind a visible column — trifold sheets always print map columns
@@ -50,7 +50,7 @@ function flat(w, title) {
   rows.push('        ' + [1, 2, 3, 4].map((c) => c + ' ').join('') + '| ' + [5, 6, 7, 8].map((c) => c + ' ').join('') + `   (cols 1–4 left page | cols 5–8 ${pageName(w)})`);
   for (let r = 0; r < w.h; r++) {
     let line = `row ${r + 1}   `;
-    for (let c = 0; c < w.w; c++) line += tile(L.at(w, c, r)) + ' ' + (c === 3 ? '| ' : '');
+    for (let c = 0; c < w.w; c++) line += (w.her && w.her.c === c && w.her.r === r ? '&' : tile(L.at(w, c, r))) + ' ' + (c === 3 ? '| ' : '');   // vol. 5: & = HER, where she starts
     rows.push(line);
   }
   return rows;
@@ -135,8 +135,8 @@ function closed(wBefore, wAfter, verb) {
     let line = `row ${r + 1}    `;
     for (let q = 0; q < L.N; q++) {
       const top = tile(L.at(wAfter, L.mirror(q), r)), under = tile(L.at(wAfter, q, r));
-      const open = L.cellBlock(wAfter, q, r, 'fold', null) === null;
-      line += (open ? ' ' : '#') + `${top}/${under}` + (open ? ' ' : '#') + '    ';
+      const open = L.cellBlock(wAfter, q, r, 'fold', null) === null, hers = wAfter.her && wAfter.her.r === r && L.proj(wAfter.her.c) === q;   // vol. 5: {..} = her START stack (only if she has not moved)
+      line += (hers ? '{' : open ? ' ' : '#') + `${top}/${under}` + (hers ? '}' : open ? ' ' : '#') + '    ';
     }
     rows.push(line);
   }
@@ -236,6 +236,7 @@ function sheet(lv) {
   const lamp = L.lampOf(B.base);
   const ice = lv.map.join('').includes('~');
   if (lv.thaw) out.push('SPRING (chapter 16 「融」): in THIS level the water never freezes back — not when the book lies flat, not at a press. Every rest in the lamp window melts for good, and what you melt is a gap for the rest of the level: a shadow over it carries you (any angle, any time later), a loose stone sinks in it (paper for good), and when the book is CLOSED a stack whose square under you is water is a HOLE — you land on the facing page (the chapter-6 rule). Ice under a stone is still crushed at the press.');
+  if (lv.reply) out.push(`REPLY (chapter 17 「应」, Book Five): in THIS level SHE WALKS. & is where she STARTS (G, plain paper under her); it is not where she stays. Every step you COMPLETE she answers at once with the MIRROR step on her own page: you step towards the hinge, she steps towards the hinge; you step left, she steps right; up is up, down is down. In the CLOSED book she takes the SAME STACK step as you (stack +1 / −1 / up / down), landing by the stack rule on her side. Where her square ahead is NOT ground — the page edge, the hinge (open), a stone, a gap, a locked door, a gate lying flat — she WAITS: she does not move, and you did. When YOU bump a wall nothing happens to her (only a step that happened is answered). So walking never changes the distance between you EXCEPT at her waits; closing changes nothing either (the stacks keep the distance). The hinge treats her like you: a shadow carries her, a stone on the closing page crushes her (a left-page square under a right-page stone; on glue the stone opposite), a rest melts the ice under her, a crane carries her — any of these starts the level again. WIN = reach HER (not G): closed, you and she in the same stack (either page); open, the same square. Two things this sheet cannot print: where she is after your moves (the mirror of your whole path, minus every step she waited out) and how many stacks apart you are — count them. She starts ${L.proj(B.base.her.c) + 1 === L.proj(B.base.start.c) + 1 ? 'in YOUR stack' : `in stack ${L.proj(B.base.her.c) + 1}; you start in stack ${L.proj(B.base.start.c) + 1}`}.`);
   out.push(`LAMP: ${lamp === 'LR' ? 'TWO lamps, one on each bank — right-page stones shade the left page AND left-page stones shade the lifted page' : lamp === 'L' ? 'on the LEFT bank — the flat left page\'s stones throw their shadows up onto the lifted page (columns 5–8); no shadow falls on the left page' : 'on the right bank (as in every level so far)'}.`);
   out.push('');
   const w0 = worldOf(B, 0, 0);
@@ -376,7 +377,7 @@ ACTIONS (write the route in this grammar, one per line; coordinates are col,row 
 `;
 
 function prompt(lv) {
-  return RULES + '\nBOARD SHEET (every view you can reach in the first seconds, with undo)\n\n' + sheet(lv) +
+  return RULES + (lv.reply ? REPLY_RULE : '') + '\nBOARD SHEET (every view you can reach in the first seconds, with undo)\n\n' + sheet(lv) +
     '\n\nANSWER FORMAT (nothing else):\n```route\n<one action per line, at most 14 lines>\n```\ntrick: <one sentence: what the level wants you to notice>\nconfidence: <0–10 that this route solves it>\n';
 }
 
@@ -404,4 +405,7 @@ if (require.main === module) {
   }
 }
 
-module.exports = { sheet, prompt, verify, RULES, LEANS };
+// vol. 5 ch. 17 「应」: the one new rule, appended to RULES for reply levels
+const REPLY_RULE = `- SHE WALKS (chapter 17 「应」, Book Five; the sheet marks her start with &): every step you complete, she takes the MIRROR step on her own page (towards the hinge when you go towards the hinge, left when you go right, up/down the same); in the closed book she takes the same stack step. Where her square ahead is not ground (page edge, hinge, stone, gap, locked door, flat gate) she WAITS and does not move. Bumping a wall yourself moves her nothing. The hinge judges her like you (shadows carry her, stones crush her, melting drops her: the level starts again). You WIN by reaching HER, wherever she is now: closed = the same stack, open = the same square. G is only where she started.
+`;
+module.exports = { sheet, prompt, verify, RULES, REPLY_RULE, LEANS };

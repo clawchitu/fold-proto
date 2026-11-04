@@ -400,6 +400,10 @@
   bus.on('slide', () => { const ch = G.state.char; say(t('slid', { pos: pos(ch.c, ch.r) })); rebase(); relabel(); });
   // crushed / fell: the reason goes at the end of the fold announcement so "a path connects" cannot drown it
   bus.on('crush', ({ text }) => { pend.fell = text; pend.connected = false; soon(); });
+  // vol. 5 ch. 17 「应」: she is narrated only as exceptions (design-vol5.md §4) — the toasts already say when she waits / is crushed / fell; here, when she arrives on your page
+  let herPage = null; const syncHer = () => { herPage = G.state && G.state.her ? F.isRight(G.state.her.c) : null; };
+  bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer);
+  bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
   bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive) focusCell(ch.c, ch.r); });
   bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) })); });
   bus.on('toast', (t) => say(t));

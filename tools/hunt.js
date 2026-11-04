@@ -399,7 +399,55 @@ const T = {
       for (let i = 1; i < st.length; i++) { const s = st[i]; if (!L.lit(s.a)) continue; const src = X.B.shadowsAt(s.g, s.face, s.a).get(s.c + ',' + s.r);
         if (i < pressAt && src === 'm') before = true; if (pressAt > 0 && i >= pressAt && typeof src === 'number' && taken.includes(src + ',' + s.r)) used = true; }
       return [taken.length > 0, used, before, m.needsMirror, m.needsGlue, m.needsThaw, (m.rests || 0) >= 2]; } },
+  // vol. 5 ch. 17 「应」 (docs/design-vol5.md §1.1 / HANDOFF): she walks — your step's mirror on her page, the same stack step when closed;
+  // where her square ahead is not ground she WAITS. Boards carry reply: true; tiles without r (she is no brake yet) and without m.
+  turn: { rows: 3, pages: 2, lamp: null, tiles: '.-x', par: 2, closes: 1, minpar: 1, need: 'reply+wait', elements: 4, minlen: 4, maxlen: 10, phases: 0, backs: 0, reply: true,
+    seed: ['........', '.S.....G', '........'],
+    pred: (m, X) => { // 17-1 teach: the first step of the solution walks AWAY from the crease (and she, mirrored, cannot answer it: a wait) — turn your back to come closer
+      const st = X.states, W = waitsOf(X), s1 = firstStep(st);
+      const away = s1 > 0 && Math.abs(st[s1].c - 3.5) > Math.abs(st[s1 - 1].c - 3.5);
+      return [away, W.length >= 1, m.needsReply]; } },
+  wall: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 3, closes: 1, minpar: 2, need: 'reply+wait', elements: 6, minlen: 8, phases: 0, backs: 0, reply: true,
+    seed: ['......x.', '.S...G..', '...x....', '........'],
+    pred: (m, X) => { // 17-2 mid: her wait is against a STONE or a gap on her own page (not the page edge or the crease): you use her wall to close the distance
+      const st = X.states, W = waitsOf(X); let wall = false;
+      for (const i of W) { const t = aheadOf(X, i); if (t && (t.tile === 'x' || t.tile === '-' || t.tile === 'D')) wall = true; }
+      return [wall, m.needsReply, m.waits >= 1]; } },
+  shut: { rows: 4, pages: 2, lamp: null, tiles: '.-x', par: 3, closes: 1, minpar: 2, need: 'reply+wait', elements: 7, minlen: 9, phases: 0, backs: 0, reply: true,
+    seed: ['.S-....x', '..-.....', '-.x.-..G', '........'],
+    pred: (m, X) => { // 17-3 mid: in the shut book you walk, she walks the same stack step — make her stop at a blocked stack (≥ 2 closed steps, ≥ 1 wait while closed)
+      const st = X.states, W = waitsOf(X); const closedSteps = stepsOf(st).filter((i) => C.posture(st[i].a) === 'fold').length, closedWaits = W.filter((i) => C.posture(st[i].a) === 'fold').length;
+      return [closedSteps >= 2, closedWaits >= 1, m.needsReply]; } },
+  over: { rows: 4, pages: 2, lamp: null, tiles: '.-xkD', par: 4, closes: 2, minpar: 3, need: 'reply+wait+key', elements: 8, minlen: 12, phases: 0, backs: 0, reply: true,
+    seed: ['.S..D...', '.k.....G', '...-x...', '-..x....'],
+    pred: (m, X) => { // 17-4 hard (design 她头顶是石头): two closes; she crosses to the LEFT page in the shut book, so at the last press she stands where a right-page stone can come down on HER (a right-page figure over a left stone is the stone's back — safe; a left-page figure under a right stone is not) while you are safe; two waits with a press between
+      const st = X.states, W = waitsOf(X), P = pressesOf(st); if (P.length < 2) return [false, false, false, m.needsKey, m.needsReply];
+      const last = P[P.length - 1], pre = st[last - 1], w = wof(X, pre); const herLeft = pre.hc != null && !L.isRight(pre.hc);
+      const over = herLeft && [...Array(4).keys()].some((c) => c !== pre.hc && L.isFloor(L.at(w, c, pre.hr)) && L.isBlock(L.at(w, L.mirror(c), pre.hr)));   // a square of her row on the left page under a right-page stone: one step astray and the press kills her
+      const between = W.length >= 2 && P.some((p) => p > W[0] && p < W[W.length - 1]);
+      return [herLeft, over, between, m.needsKey, m.needsReply]; } },
+  kept: { rows: 4, pages: 2, lamp: null, tiles: '.-xg', par: 4, closes: 2, minpar: 3, need: 'reply+wait+glue', elements: 8, minlen: 12, phases: 1, backs: 0, reply: true,
+    seed: ['.S......', '...g.x.G', '........', '.x......'],
+    pred: (m, X) => { // 17-5 hard (design: her wall is taken): a wait against a stone BEFORE the press that glues that stone to your page — the wall she leaned on is yours now, and she walks again
+      const st = X.states, W = waitsOf(X), P = pressesOf(st); if (!P.length) return [false, false, m.needsGlue, m.needsReply];
+      const g0 = X.B.G[st[P[0] - 1].g], g1 = X.B.G[st[P[0]].g]; const moved = new Set(); for (let r = 0; r < g0.length; r++) for (let c = 0; c < 8; c++) if (g0[r][c] === 'x' && g1[r][c] !== 'x') moved.add(c + ',' + r);
+      const leaned = W.some((i) => { if (i >= P[0]) return false; const t = aheadOf(X, i); return t && moved.has(t.c + ',' + t.r); });
+      const yours = stepsOf(st).some((i) => i > P[0]);   // the solution goes on walking after the glue took her wall
+      return [moved.size >= 1, leaned, yours, m.needsGlue, m.needsReply, m.waits >= 2]; } },
 };
+// ch. 17: her bookkeeping on a path — steps (indices where you walked), waits (steps she could not answer: hc, hr unchanged), presses, the world with her in it, and the square ahead of her at a step
+function stepsOf(st) { const out = []; for (let i = 1; i < st.length; i++) if (st[i].a === st[i - 1].a && st[i].face === st[i - 1].face && (st[i].c !== st[i - 1].c || st[i].r !== st[i - 1].r)) out.push(i); return out; }
+function waitsOf(X) { const st = X.states; return stepsOf(st).filter((i) => st[i].hc != null && st[i].hc === st[i - 1].hc && st[i].hr === st[i - 1].hr); }
+function firstStep(st) { const s = stepsOf(st); return s.length ? s[0] : -1; }
+function pressesOf(st) { const out = []; for (let i = 1; i < st.length; i++) if (C.pressed(st[i - 1], st[i])) out.push(i); return out; }
+const wof = (X, s) => ({ ...X.B.world(s.g, s.face), ...(s.hc != null ? { her: { c: s.hc, r: s.hr }, reply: true } : {}) });
+function aheadOf(X, i) {   // the square (open) or the stack's upper square (closed) her mirrored step aimed at — tile 'x' / '-' / 'D' / 'edge' / 'crease' / '.'
+  const st = X.states, p = st[i - 1], s = st[i]; if (p.hc == null) return null; const w = wof(X, p);
+  if (C.posture(s.a) === 'fold') { const nq = L.proj(p.hc) + (L.proj(s.c) - L.proj(p.c)), r = p.hr + (s.r - p.r); if (nq < 0 || nq >= 4 || r < 0 || r >= w.h) return { tile: 'edge', c: -1, r: -1 };
+    const a = L.at(w, nq, r), b = L.at(w, L.mirror(nq), r); const blk = L.isBlock(a) ? { tile: a, c: nq, r } : L.isBlock(b) ? { tile: b, c: L.mirror(nq), r } : null; return blk || (!L.isFloor(a) && !L.isFloor(b) ? { tile: '-', c: nq, r } : { tile: '.', c: nq, r }); }
+  const c = p.hc - (s.c - p.c), r = p.hr + (s.r - p.r); if (c < 0 || c >= w.w || r < 0 || r >= w.h) return { tile: 'edge', c, r }; if (L.isRight(c) !== L.isRight(p.hc)) return { tile: 'crease', c, r };
+  const tt = L.at(w, c, r); return { tile: L.isBlock(tt) ? tt : L.isFloor(tt) ? '.' : '-', c, r }; }
+
 // ch. 16: the rests of a path — indices of hinge moves that come to rest in the lamp window (each melts, and in spring each is spent)
 function restsOf(st) { const out = []; for (let i = 1; i < st.length; i++) if (st[i].face === st[i - 1].face && st[i].a !== st[i - 1].a && L.lit(st[i].a)) out.push(i); return out; }
 // ch. 14: the passes of a path — [p, s, i] for every hinge move that takes the lifted page through upright

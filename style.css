@@ -207,6 +207,11 @@ body[data-paper="letter"] .page {
 @keyframes hop { 50% { transform: translateY(-18%) scale(1.04, .96); } }
 @keyframes joy { 30% { transform: translateY(-40%) scale(1.1); } 60% { transform: translateY(0) scale(1.15, .85); } }
 .char.fall i { animation: fall .26s ease-in forwards; }
+/* vol. 5 ch. 17 「应」: her — the figure's mirror, a woman with a letter (a paler ink, the letter a small white fold, the eye on the other side) */
+.char.her { z-index: 2; }
+.char.her i { background: color-mix(in srgb, var(--ink) 62%, #fff); box-shadow: 0 8px 10px -6px rgba(0, 0, 0, .35); }
+.char.her i::after { left: 22%; }
+.char.her i::before { content: ""; position: absolute; width: 34%; height: 24%; background: #fff; border: 1px solid var(--ink); bottom: 4%; right: -14%; transform: rotate(-12deg); }
 @keyframes fall { to { transform: translateY(60%) scale(.4); opacity: 0; } }
 
 /* ---------- controls ---------- */
