@@ -1,0 +1,43 @@
+// hunt brake seed 4: 7876 evals, 921 kept
+      '----G.r-',
+      '--.-.rr.',
+      '..r-...-',
+      'xSr---.r',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 7 | dead 0.25 basins 2 | before 0 made 1 ride 0 | phases 0 backs 0 switches 1 | noise 1 irrelevant 3 decoys r@7,3 | F 205.4
+  // open0@1,3 → lean150@1,3 → lean150@0,2 → fold180@0,2 → fold180@7,1 → open0@7,1 → open0@6,3
+
+      '----G.r-',
+      '--.-.rr.',
+      '..r-...-',
+      'rSr---.r',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 7 | dead 0.25 basins 2 | before 0 made 1 ride 0 | phases 0 backs 0 switches 1 | noise 1 irrelevant 3 decoys r@7,3 | F 205.4
+  // open0@1,3 → lean150@1,3 → lean150@0,2 → fold180@0,2 → fold180@7,1 → open0@7,1 → open0@6,3
+
+      '----G.r.',
+      '----.rr.',
+      'S.r-...-',
+      'r.r---.r',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 7 | dead 0.17 basins 2 | before 0 made 1 ride 0 | phases 0 backs 0 switches 1 | noise 1 irrelevant 3 decoys r@7,3 | F 205.4
+  // open0@0,2 → open0@1,3 → lean150@1,3 → lean150@0,2 → fold180@0,2 → fold180@7,1 → open0@7,1 → open0@6,3
+
+      '----G.r-',
+      '--.-.rr.',
+      'S.r-...-',
+      'r.r---.r',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 7 | dead 0.25 basins 2 | before 0 made 1 ride 0 | phases 0 backs 0 switches 1 | noise 1 irrelevant 3 decoys r@7,3 | F 205.4
+  // open0@0,2 → open0@1,3 → lean150@1,3 → lean150@0,2 → fold180@0,2 → fold180@7,1 → open0@7,1 → open0@6,3
+
+      '----G.r-',
+      '--.-.rr.',
+      'S.r-...-',
+      'r.x---.r',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 7 | dead 0.25 basins 2 | before 0 made 1 ride 0 | phases 0 backs 0 switches 1 | noise 1 irrelevant 3 decoys r@7,3 | F 205.4
+  // open0@0,2 → open0@1,3 → lean150@1,3 → lean150@0,2 → fold180@0,2 → fold180@7,1 → open0@7,1 → open0@6,3
+
+      '----G.r-',
+      '--.-.rr.',
+      'S.r-...-',
+      'x.x---.r',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 7 | dead 0.25 basins 2 | before 0 made 1 ride 0 | phases 0 backs 0 switches 1 | noise 1 irrelevant 3 decoys r@7,3 | F 205.4
+  // open0@0,2 → open0@1,3 → lean150@1,3 → lean150@0,2 → fold180@0,2 → fold180@7,1 → open0@7,1 → open0@6,3
+

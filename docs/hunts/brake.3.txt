@@ -1,0 +1,43 @@
+// hunt brake seed 3: 9673 evals, 600 kept
+      '---Gr-.r',
+      '-x...x.-',
+      'r-r-..r.',
+      '-.x-..-S',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 2 | dead 0.17 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 4 | noise 0 irrelevant 2 decoys  | F 199.6
+  // open0@7,3 → fold180@7,3 → open0@7,3 → open0@6,2 → lean150@6,2 → lean150@5,3
+
+      '---Gr-.r',
+      '-x-..-.x',
+      'x-r-..r.',
+      '-.r-..-S',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 2 | dead 0.16 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 4 | noise 0 irrelevant 2 decoys  | F 199.6
+  // open0@7,3 → fold180@7,3 → open0@7,3 → open0@6,2 → lean120@6,2 → lean120@5,3
+
+      '.--Gr-.r',
+      '-x-..x.-',
+      'r-r-..r.',
+      '-.x-..-S',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 2 | dead 0.15 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 4 | noise 0 irrelevant 3 decoys  | F 198.8
+  // open0@7,3 → fold180@7,3 → open0@7,3 → open0@6,2 → lean110@6,2 → lean110@5,3
+
+      '-.-Gr-.r',
+      '-x-..-.x',
+      'x-r-..r.',
+      '-.r-..-S',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 2 | dead 0.15 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 4 | noise 0 irrelevant 3 decoys  | F 198.8
+  // open0@7,3 → fold180@7,3 → open0@7,3 → open0@6,2 → pop90@6,2 → pop90@5,3
+
+      '-.-Gr-.r',
+      '-x-..-.x',
+      'x-r-..r.',
+      '-.x-..-S',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 2 | dead 0.15 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 4 | noise 0 irrelevant 3 decoys  | F 198.8
+  // open0@7,3 → fold180@7,3 → open0@7,3 → open0@6,2 → pop90@6,2 → pop90@5,3
+
+      '-.-Gr-.r',
+      '-x-..x.-',
+      'x-r-..r.',
+      '-.r-..-S',
+  // par 3 steps 14 len 17 closes 1 flips 0 | wrong 11 first 2 | dead 0.15 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 4 | noise 0 irrelevant 3 decoys  | F 198.8
+  // open0@7,3 → fold180@7,3 → open0@7,3 → open0@6,2 → lean120@6,2 → lean120@5,3
+
