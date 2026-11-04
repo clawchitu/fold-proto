@@ -427,7 +427,7 @@ const T = {
       const between = W.length >= 2 && P.some((p) => p > W[0] && p < W[W.length - 1]);
       return [herLeft, over, between, m.needsKey, m.needsReply]; } },
   kept: { rows: 4, pages: 2, lamp: null, tiles: '.-xg', par: 4, closes: 2, minpar: 3, need: 'reply+wait+glue', elements: 8, minlen: 12, phases: 1, backs: 0, reply: true,
-    seed: ['.S......', '...g.x.G', '........', '.x......'],
+    seed: ['........', '.S......', '..g..xG.', '....x...'],
     pred: (m, X) => { // 17-5 hard (design: her wall is taken): a wait against a stone BEFORE the press that glues that stone to your page — the wall she leaned on is yours now, and she walks again
       const st = X.states, W = waitsOf(X), P = pressesOf(st); if (!P.length) return [false, false, m.needsGlue, m.needsReply];
       const g0 = X.B.G[st[P[0] - 1].g], g1 = X.B.G[st[P[0]].g]; const moved = new Set(); for (let r = 0; r < g0.length; r++) for (let c = 0; c < 8; c++) if (g0[r][c] === 'x' && g1[r][c] !== 'x') moved.add(c + ',' + r);
