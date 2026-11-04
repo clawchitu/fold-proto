@@ -1037,6 +1037,16 @@ const LEVELS = [
       'S-xxx~~x',
     ],
   },
+  // ---- Chapter 19 「封」 (docs/design-ch19.md, design-vol5.md §1.3): wax `s` on the left page. The FIRST press seals it to the square
+  // facing it for good: one square across the crease (walk across with the book open), never pressed again, its stone casts no shadow.
+  // Meeting at the wax = you on the wax, she on its mate; stepping in together on the same beat = you pass each other.
+  {
+    id: 'wax19', tier: 'teach', chapter: 19, reply: true, needs: ['needsFold', 'needsReply', 'needsSeal'],   // 19-1 · teaching · close once; after that the book opens and you walk across at the wax. You (3,0), the wax (3,1) under you, she (6,1). Down (there is no row below her: she waits), left (she to (7,1)). Close: the wax (3,1) seals onto (4,1); the closed walk cannot reach her (stacks 1–2 of row 1 hold the stones (1,1) (2,1)). One closed step towards the crease to stack 3 (the page edge: she waits). Open to 60°: right — from the wax straight across the crease onto (4,1) (she to (6,1)), right (she to (5,1)): the same square. hunt.js bridge seed (brute-forced 2-row board): len 7, wrong 0, v2 2, noise 0
+    map: [
+      '.-.S.x..',
+      '.x.s..G.',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

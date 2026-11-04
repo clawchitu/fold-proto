@@ -117,6 +117,8 @@
     u: '<svg viewBox="0 0 40 40"><path d="M7 15q4-4 8 0t8 0 8 0M7 22q4-4 8 0t8 0 8 0M7 29q4-4 8 0t8 0 8 0" fill="none" stroke="#6f8fa6" stroke-width="1.8" stroke-linecap="round"/></svg>',
     // vol. 4 ch. 15 「镜」 (docs/design-ch15.md, objects.md B.3 #4): mirror = a stone with one bright diagonal (╲) — the face that bends the shadow down the column
     m: '<svg viewBox="0 0 40 40"><path d="M11 9L31 29" fill="none" stroke="#fbf6ea" stroke-width="3.4" stroke-linecap="round"/><path d="M15 7l18 18" fill="none" stroke="#fbf6ea" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    s: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // vol. 5 ch. 19: a drop of sealing wax with a small seal mark (objects.md B.3 #6) — the volume's one vermilion
+    w: '<svg viewBox="0 0 40 40"><path d="M2 20H38" stroke="#b8342a" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed: the same drop with the bridge bar that continues onto its mate (.sealed-mate)
   };
 
   function build() {
@@ -198,7 +200,7 @@
     paintTiles(); buildTabs(); applyAngle(); placeChar(true);
     bus.emit('view', { face: state.face });
   }
-  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column)
+  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
   function paintEl(el, t) {
     const kind = KIND[t];
     if (el.dataset.kind === kind) return;
@@ -219,6 +221,7 @@
       el.dataset.kind = kind;
       el.innerHTML = kind === 'empty' ? '' : `<div class="tile">${SVG[t === 'S' ? '' : t === 'I' ? 'i' : t === 'A' ? 'o' : t === 'r' ? 'x' : t] || ''}</div>`;
     }));
+    cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sealed-mate', c < 2 * N && F.at(state, c, r) !== 'w' && F.sealedAt(state, c, r))));   // vol. 5 ch. 19: the square the wax is stuck to carries the other half of the bridge
   }
   function buildTabs() {
     tabs.forEach((t) => t.remove()); tabs = [];
@@ -457,6 +460,8 @@
       }
       if (state.char !== was) { placeChar(true); toast(t('carried', { col: t('col', { c: mapCol(state.char.c, state.char.r) + 1 }) })); }
       lastStamp = events;
+      const sealEv = events.find((e) => e.type === 'seal');   // vol. 5 ch. 19: the first press sealed the wax — the one vermilion beat of the volume
+      if (sealEv) { toast(t('sealed', { a: t('col', { c: mapCol(sealEv.cells[0].c, sealEv.cells[0].r) + 1 }), b: t('col', { c: mapCol(sealEv.cells[1].c, sealEv.cells[1].r) + 1 }) })); bus.emit('sealed', sealEv.cells); }
       if (events.length) {
         paintTiles();
         setTimeout(() => sound.stamp(), 120);
@@ -746,7 +751,7 @@
     { at: LEVELS.findIndex((l) => l.chapter === 9), vol: 3, ch: 9 }, { at: LEVELS.findIndex((l) => l.chapter === 10), ch: 10 }, { at: LEVELS.findIndex((l) => l.chapter === 11), ch: 11 },
     { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 },
     { at: LEVELS.findIndex((l) => l.chapter === 13), vol: 4, ch: 13 }, { at: LEVELS.findIndex((l) => l.chapter === 14), ch: 14 }, { at: LEVELS.findIndex((l) => l.chapter === 15), ch: 15 }, { at: LEVELS.findIndex((l) => l.chapter === 16), ch: 16 },
-    { at: LEVELS.findIndex((l) => l.chapter === 17), vol: 5, ch: 17 }, { at: LEVELS.findIndex((l) => l.chapter === 18), ch: 18 }];   // vol. 5 ch. 17 「应」 · ch. 18 「渡」
+    { at: LEVELS.findIndex((l) => l.chapter === 17), vol: 5, ch: 17 }, { at: LEVELS.findIndex((l) => l.chapter === 18), ch: 18 }, { at: LEVELS.findIndex((l) => l.chapter === 19), ch: 19 }];   // vol. 5 ch. 17 「应」 · ch. 18 「渡」 · ch. 19 「封」
   function openLevels() {
     ui.levelGrid.innerHTML = '';
     const head = (cls, text) => { const h = document.createElement('h3'); h.className = cls; h.textContent = text; ui.levelGrid.appendChild(h); };
