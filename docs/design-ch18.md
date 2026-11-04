@@ -60,3 +60,7 @@
 - 无新输入。
 
 ## 6. 进度
+
+- 11/04 session 1: §0 写完；引擎（她是刹车、`needsHerRide` / `needsHerFly` / `needsSwap`）、`hunt.js` 五个谓词、章文案 ×4、glance FERRY 段、`main.js CHAPTERS` 18 全部提交；**`check.js` 绿：101 关（老关零变化）**。
+- hunt seed 1（五个并行 480 s，评估数被并行压低）：`ferry` 92 kept（第一名 `..x---.. / .-.x.--S / --...G-.`，par 2 len 10 wrong 6——但 S、G 都在右页：谓词要补「你在左页」`!L.isRight(start.c)`，否则"灯在你这岸"不成立）· `swap` **697 kept**（第一名 `--...S-. / Gx.x.-.. / .-...--- / -.x...--`，par 3 len 17 wrong 10 dead 27% basins 7 noise 1 decoy x@2,3，解 `open@5,0 → @4,1 → fold → @4,0 → lean120 → @5,3 → fold → @2,0`：合着走一叠她换到左页，开书后同页，再合）· `brake` 0 / 1061 evals · `odd` 0 / 396 evals · `look` 0 / 1241 evals——三者要单独再跑（seed 2，不并行，或放宽一条：`odd` 去掉开着同格的收尾条件，`look` deadRests ≥ 3，`brake` 先只要 `braked`）。原始输出存 `docs/hunts/<pred>.1.txt`。
+- 未做：levels.js ×5、play.js 实走、一眼 sampler（hard 门禁）、关卡文案 ×4、§3 表、main.js 新 toast 的触发点。见 `~/.tomo/workspace/tmp/vol5/HANDOFF.md`。

@@ -1,0 +1,37 @@
+// hunt ferry seed 1: 3120 evals, 92 kept
+      '..x---..',
+      '.-.x.--S',
+      '--...G-.',
+  // par 2 steps 8 len 10 closes 0 flips 0 | wrong 6 first 4 | dead 0.07 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 0 | noise 0 irrelevant 0 decoys  | F 137.8
+  // open0@7,1 → lean110@7,1 → lean110@7,0 → lean140@7,0 → lean140@6,0
+
+      '..x---..',
+      '--.x.--S',
+      '.-...G-.',
+  // par 2 steps 8 len 10 closes 0 flips 0 | wrong 6 first 4 | dead 0.07 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 0 | noise 0 irrelevant 0 decoys  | F 137.8
+  // open0@7,1 → lean110@7,1 → lean110@7,0 → lean140@7,0 → lean140@6,0
+
+      '.-x---..',
+      '--.x.--S',
+      '.-...G-.',
+  // par 2 steps 8 len 10 closes 0 flips 0 | wrong 6 first 4 | dead 0.07 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 0 | noise 0 irrelevant 0 decoys  | F 137.8
+  // open0@7,1 → lean110@7,1 → lean110@7,0 → lean140@7,0 → lean140@6,0
+
+      '--x---..',
+      '--.x.--S',
+      '.-...G-.',
+  // par 2 steps 8 len 10 closes 0 flips 0 | wrong 6 first 4 | dead 0.07 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 0 | noise 0 irrelevant 0 decoys  | F 137.8
+  // open0@7,1 → lean110@7,1 → lean110@7,0 → lean140@7,0 → lean140@6,0
+
+      '-.x---..',
+      '--.x.--S',
+      '.-...G-.',
+  // par 2 steps 8 len 10 closes 0 flips 0 | wrong 6 first 4 | dead 0.07 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 0 | noise 0 irrelevant 0 decoys  | F 137.8
+  // open0@7,1 → lean110@7,1 → lean110@7,0 → lean140@7,0 → lean140@6,0
+
+      '-.x---..',
+      '.-.x.--S',
+      '.-...G-.',
+  // par 2 steps 8 len 10 closes 0 flips 0 | wrong 6 first 4 | dead 0.07 basins 2 | before 0 made 0 ride 0 | phases 0 backs 0 switches 0 | noise 0 irrelevant 0 decoys  | F 137.8
+  // open0@7,1 → lean110@7,1 → lean110@7,0 → lean140@7,0 → lean140@6,0
+
