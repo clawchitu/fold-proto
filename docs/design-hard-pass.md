@@ -117,3 +117,28 @@
 
 ## 8. 评审落实（2026-11-04，实现者）
 glance.js 三折页改印 `&`；block20 → mid、last20 重测 2/2 → mid（sampler 存于 `docs/hunts/samplers/`）；hint1 ×4；last20 文案 / route.js 修正；20-B 三轮 mut 0 入围（见 design-ch20.md 末节）；章顺序 near20 → under20 → before20 → block20 → last20 → send20（尾声）。vol. 5 仍没有一关通过 hard 门。
+
+### 8.1 20-B 手画（2026-11-04，Fable，只改本文件；head 0efff07）
+
+**为什么 pass 在 20-B 上从来不绑**：`logic.js` 的 `together()` 只从 `openNeighbours()` / `stepBlock()` 调用，两处都带 `mode !== 'fold'`；合着走的 `neighbours()`（fold 分支）和 `isWin()`（fold：同叠同行即赢）里没有先后。所以"只合一次，合上之后合着走进封住的叠"这条路上 meet 模型和真板的图**完全相同**，`needsPass` 恒假——三轮 mut 0 入围不是搜索运气，是引擎里没有这条规则。20-B 原稿（合着谁先进去）在本引擎绑不上。能绑的形状只有 pass19 的形状：唯一一合把蜡封到**空着**的对面格 → 合着走一步换到左页 → 再**打开** → 开着从两边进封住的对，`together` 只在这最后一步有话说。下面的板就是这个形状搬进三折（左 q 对第三页 q+8，两次镜像回家），只合一次仍成立（`send` 谓词的 `sealedWin` 要求终态合着，这板终态是开着的——送检时别用 `send`，看 `needsSeal ∧ needsPass ∧ closes=1` 即可）。
+
+**板**（4 行三折回信，手画，第 3 板；id 暂定 `first20`，final 档）：
+```js
+{
+  id: 'first20', tier: 'final', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait', 'needsShade', 'needsSeal', 'needsPass'],   // 20-7 · final · hand-drawn (design-hard-pass.md §8.1): the one close seals the wax (3,2) onto an EMPTY square (third page (11,2), two mirrors home); the meeting is after it, open, through the sealed pair — and she must be in first
+  map: ['---.--------', '-..-----S-xG', '---s-------.', '------------'],
+},
+```
+你：第三页 (8,1)（折上来 = 叶 (7,1)，四面不通，折前走不动）；她：第三页 (11,1)（叶 (4,1)，对面格 (4,2) 就在她脚下一格）；蜡左页 (3,2)。
+
+**solver**（`tmp/vol5/ev20.js` = `gen.full`）：solvable · par 3 · steps 6 · len 9 · closes 1 · wrong 5 · noise 0 · waits 5 · **needsSeal true · needsPass true** · needsReply true · needsShade true · needsTrifold true · dead 0 · narrow 3。`check.js solve` 真路径：flap → 合（蜡封到空格；你叠 0 / 她叠 3，不赢）→ 合着右一步（叶 (6,1) 是洞，落在左页 (1,1)；她顶着书边等）→ 开到 lean（105–135°：叶 (5,1) 石头的影子落在左页 (3,1) 这个缺口上，蜡的唯一入口）→ 右、右（她两次撞折痕等）→ **上**（她顶叶子上边等）→ **下**（她进对面格 (4,2)）→ 下进蜡 (3,2)：你在蜡上、她在对面格，赢。meet 模型（`gen.bestPath` 步数更少）在"右、右、下"同拍进对，真板 `together` 拒——这就是 needsPass。
+
+`play.js` 实走 SOLVED（hinge 3, steps 6）：
+`node tools/play.js 'tri:reply:---.--------,-..-----S-xG,---s-------.,------------' "flap 0" "fold 0" "step right" "fold 50" "step right" "step right" "step up" "step down" "step down"`
+在 "step right" "step right" 之后直接 "step down" = 被拒，toast「the WAX takes one of you at a time … one of you must be in it first」（不是死，§3 第 3 条）；在影子格 (3,1) **再合一次** = 石头压死（影子合上就没了）——"同拍那格永远和她同叠，再合就赢"这条另解被封住了，没有第二合。
+
+**反转一句**：预期 = send20 的那一合（把她摆到对面格、合上两个人就在一封信里）——可她折前一步都动不了；退一步预期"开着并排走到蜡边一起踏进去"；实际 = 这一合封住的是一个**空格**，之后你那步和她那步同拍进去谁也进不去，得先带她在叶子顶边**空等一步**，让她先进对面格，你再踏上蜡（墨比胶快 → 她比你先）。
+
+**纸 / 风险**（给实现者，照 §3 一眼门禁）：纸能印两叠、洞、影子落点；印不出"同拍被拒"——要把 ch19 的规则和 `&` 的位置一起算到第 6 步之后。她的等 5 次，但前 3 次（书边、折痕 ×2）是走廊里的自动等，玩家只需数最后两次（顶边等、底边等），符合"最多数 4 次"的本意。没用上原稿"折前摊步改叠距"的量：那是 pass 能绑的代价——她折前能动，就能在折前站到对面格、一合就赢。2/2 则按 §3.3 降 hard / mid。章序建议（§7 原话）：near20 → under20 → before20 → send20（回 20-4 教"只合一次"）→ block20 → last20 → **first20**（收卷）。
+
+**四板记录**：① 蜡 (1,1) / 对面叶 (6,1)，左页走廊 (1,3)(1,2)(0,2)(0,1)：par 3 但 needsPass 假——真解是你进蜡后**穿过去**到她那边同格（crossing，她回声一步朝折痕），meet 同路同步数。② 蜡 (3,2) / 对面叶 (4,2)，走廊 row 1，忘画 (3,0) 支路：solver 走到 (3,1) 后**再合一次**同叠赢（closes 2、needsSeal 假、needsReply 假）——教训：同拍那格必然和她同叠，进蜡前那格必须是只在 lean 下存在的影子格（合即死，pass19 的 (3,1) 同理）。③ 上板：绑。第 4 板未用。
