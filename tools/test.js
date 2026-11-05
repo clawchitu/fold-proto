@@ -561,5 +561,11 @@ console.log('ferry tests passed');
   assert.strictEqual(L.neighbours({ ...w, meet: true }, w.char, 'open', new Map()).some((p) => p.c === 3), true, 'solver model meet: it is');
   const rep = C.report({ map: ['.-.S.x..', '.x.s..G.'], reply: true }, false); assert.strictEqual(rep.needsSeal, true, 'the bridge board needs the seal (closed, every stack walk to her is blocked; sealed, you cross at the wax)'); assert.strictEqual(typeof rep.needsPass, 'boolean');
   assert.strictEqual(C.report({ map: ['S......G'], reply: true }, false).needsSeal, undefined, 'no wax: no needsSeal');
+  // solver = engine on her crush (design-hard-pass.md §8.3): she stands on the shadow of the (5,1) stone, rides it left to the cell the stone lands on, and the close crushes her
+  const lv17 = { map: ['---Gx-S.', '--.--x..', '-.-x--.x'], reply: true, lamp: 'R' }, B17 = C.grids(lv17);
+  const wh = L.create(lv17); wh.char = { c: 6, r: 2 }; wh.her = { c: 3, r: 1 };
+  assert.strictEqual(L.crushed(wh, { c: 2, r: 1 }, 155), true, 'engine: the landing cell of the (5,1) stone crushes her');
+  assert.strictEqual(C.move(B17, { c: 6, r: 2, a: 120, face: 0, g: 0, hc: 3, hr: 1 }, 180), null, 'solver: riding into the landing during the close kills her too');
+  assert.strictEqual(C.move(B17, { c: 6, r: 2, a: 125, face: 0, g: 0, hc: 3, hr: 1 }, 180), null, 'solver: same from 125');
 }
 console.log('seal tests passed');
