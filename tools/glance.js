@@ -149,7 +149,7 @@ function closed(wBefore, wAfter, verb) {
 // leaf), the third page on its own crease with the book flat, the third page folded down, and the book closed on it.
 // Columns are MAP columns throughout: 1–4 left | 5–8 right | 9–12 third page.
 function triPrint(w, title) {
-  const rows = [title], T = (c, r) => tile(L.at(w, c, r));
+  const rows = [title], T = (c, r) => { const t = tile(L.at(w, c, r)); return w.her && t === 'G' ? '&' : t; };   // vol. 5: & = HER start on trifold boards too (G would read as the goal)
   if (w.face === 0) {
     rows.push('        1 2 3 4 | 5 6 7 8 ‖ 9 10 11 12   (| the book\'s crease · ‖ the third page\'s own crease)');
     for (let r = 0; r < w.h; r++) { let line = `row ${r + 1}   `; for (let c = 0; c < 12; c++) line += T(c, r) + (c >= 8 ? '  ' : ' ') + (c === 3 ? '| ' : c === 7 ? '‖ ' : ''); rows.push(line); }
@@ -178,7 +178,7 @@ function triSheet(lv) {
   out.push(`LEVEL ${i >= 0 ? levelNumber(i) : '?'} · ${lv.id} · 「${t.zh.name || ''}」 / ${t.en.name || ''} · tier ${lv.tier || '?'}`);
   out.push(`line shown under the title: 「${t.zh.line || ''}」 / “${t.en.line || ''}”`);
   out.push(`board ${B.base.h} rows × 12 columns: a TRIFOLD letter — left page | right page | third page, the third page on its OWN crease at the right page's outer edge.`);
-  out.push('legend: @ you (start, paper)  . paper  - gap  x stone  r LOOSE stone  h PAPER CRANE  k key  D locked door  i ink  I WET ink  g glue  G her (the letter)');
+  out.push('legend: @ you (start, paper)  . paper  - gap  x stone  r LOOSE stone  h PAPER CRANE  k key  D locked door  i ink  I WET ink  g glue  & HER (where she starts; there is no other goal: you win by meeting her, wherever she is)');
   out.push('');
   out.push(...triPrint(W(0, 0), '== VIEW 1 · as the level opens: everything flat (book 180°, third page 180°) =='));
   out.push('');
