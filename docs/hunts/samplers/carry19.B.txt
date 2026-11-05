@@ -1,0 +1,11 @@
+route
+fold 60
+walk 3,3
+fold 0
+fold 180
+walk 2,3
+walk 2,2
+walk 2,3
+walk 3,3
+trick: At 60° the row-2 shadow carries her across the gap to the wax square (6,2) as the book closes. Once the wax seals, her mirror step down from (6,2) to (6,3) puts her on the sealed pair of (3,3). Then I step onto (3,3) to meet her.
+confidence: 5

@@ -1,0 +1,11 @@
+route
+walk 2,2
+fold 80
+walk 3,3
+fold 0
+fold 180
+walk 2,2
+walk 2,3
+walk 3,3
+trick: Her down-step onto the row-2 shadow must happen during a lean, and the earlier down-step at flat must be one she waits out. That makes her ride the shadow onto the wax at (6,2) and survive the seal. After the seal, a down-step takes her onto the sealed pair at (6,3), and my right-step onto (3,3) meets her there while she waits at the gap (5,3).
+confidence: 5
