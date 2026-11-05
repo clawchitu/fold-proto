@@ -1091,6 +1091,14 @@ const LEVELS = [
       '..---..S',
     ],
   },
+  {
+    id: 'carry19', tier: 'mid', chapter: 19, reply: true, lamp: 'L', waits: 6, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait', 'needsHerRide', 'needsSeal'],   // 19-7 · hand-drawn (design-hard-pass.md §8.2): her only ferry out of the pocket is the shadow of the stone the wax will seal — the close that builds your bridge burns hers; carry her first (the closing sweep itself is the last stretch of the ride), then the other stone's shadow lays the mate for her. Sampler label: see design-hard-pass.md §8.2 (tier here is what check.js accepts)
+    map: [
+      'S.--G-xx',
+      '-.x--sx-',
+      'x.s---x-',
+    ],
+  },
   // ---- vol. 5 ch. 20 「寄」 (docs/design-ch20.md): she is on the third page; the flap carries her; two mirrors are none ----
   {
     id: 'near20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 4, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-1 · warm-up · fold the third page first: she lies on the right leaf beside the crease, and every step you take towards her she must wait (the crease) — down (she waits: a gap under her), fold, three steps right (three waits), one close. Hand-drawn (design-ch20.md §3)
