@@ -1125,11 +1125,11 @@ const LEVELS = [
     map: ['xS-..x--.-.-','-.--.xxx.G..','.--...----x.','------------'],
   },
   {
-    id: 'first20', tier: 'final', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait', 'needsShade', 'needsSeal', 'needsPass'],   // 20-6 · final · hand-drawn (design-hard-pass.md §8.1): the one close seals the wax (3,2) onto an EMPTY square (third page (11,2), two mirrors home); the meeting is after it, open, through the sealed pair — and she must be in first
+    id: 'first20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait', 'needsShade', 'needsSeal', 'needsPass'],   // 20-6 · final · hand-drawn (design-hard-pass.md §8.1): the one close seals the wax (3,2) onto an EMPTY square (third page (11,2), two mirrors home); the meeting is after it, open, through the sealed pair — and she must be in first
     map: ['---.--------', '-..-----S-xG', '---s-------.', '------------'],
   },
   {
-    id: 'send20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 2, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-6 · the last letter (moved to the end 11/04, design-hard-pass.md §7: no 20-B was buildable, the wax letter closes the volume) · this letter closes once: with the third page flat a close throws her off the book; up (she waits: the page edge), fold it first, three steps out along the top row to the wax (she waits twice at the leaf's edge), then the one close — the wax (1,1) seals onto her square (third page (9,1), through the right page's hole (8,1)): the two of you in one stack, sealed. Walk flat first and she stands over the right page's stones (5,1) (6,1): the fold is refused until you walk her back. Hand-drawn
+    id: 'send20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 2, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-7 · the last letter (moved to the end 11/04, design-hard-pass.md §7: no 20-B was buildable, the wax letter closes the volume) · this letter closes once: with the third page flat a close throws her off the book; up (she waits: the page edge), fold it first, three steps out along the top row to the wax (she waits twice at the leaf's edge), then the one close — the wax (1,1) seals onto her square (third page (9,1), through the right page's hole (8,1)): the two of you in one stack, sealed. Walk flat first and she stands over the right page's stones (5,1) (6,1): the fold is refused until you walk her back. Hand-drawn
     map: [
       's...xx.-.G..',
       '---S..---...',
