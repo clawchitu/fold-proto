@@ -698,7 +698,7 @@
       before20: ['先', '摊着走的那一步，折上来之后差两叠。', '先折是死路：缺口 (4,2) 让你差一叠到不了她。下（她等：(11,3) 是缺口）、右（摊着：她到 (10,2)，离开了石头 (6,2) 上方）。折第三页：她在右叶的第 7 格上。左（她到第 8 格）、左（叶边：她等）——到 (2,2)，合上。'],
       send20: ['寄', '这封信只合一次。', '摊着合书，她随第三页甩出书外。上（书边：她等）。折第三页：她在右叶第 7 格。左（她到第 8 格）、左（叶边：她等）、左（她等）——你在蜡 (1,1) 上。合上：蜡封到 (8,1)，她的那格。两个人，一叠，封住了。'],
       block20: ['拦', '她被拦住几次，你们就差几叠。', '斜到 70°，在左页绕一大圈（十五步上下，她被缺口和书边拦下四次）；摊平——影子把你送进一格；折第三页；右、下（她再等）；合上，在同一叠相遇。', '现在就折，你会被挡在她的那一叠外面：先摊着，把她赶远。'],
-      last20: ['终', '先在斜着的书里把差距走对，再折、再合。', '斜到 40°，在左页绕一圈（共十几步，她等三次，其余是跟着走）；摊平，折第三页，合上，右、下——第 4 叠相遇。步数不能错一步：每次她等，差距变一。', '她脚下几乎处处是右页的石头：只有角落才折得下去。先想办法把她带到角落。'],
+      last20: ['终', '先在斜着的书里把差距走对，再折、再合。', '斜到 40°，在左页绕一圈（共十几步，她等五次，其余是跟着走）；摊平，折第三页，合上，下、下——第 4 叠相遇。步数不能错一步：每次她等，差距变一。', '她脚下几乎处处是右页的石头：只有角落才折得下去。先想办法把她带到角落。'],
       roll: ['滚', '石头没粘住。', '斜起到 80°：页经过立起那一下，松石往折痕滚一格，掉进你旁边的缺口——缺口成了纸。走过去。', '书立起来，石头就往折痕滚；不用合上。'],
       twice: ['两次', '差两格。', '斜起（它滚一格），再放平（再滚一格）：石头掉进缺口，桥就有了。合上再打开，也是这两次。', '来回一次是两次过立；放平那一下也算。'],
       jump: ['跳', '影子跟着石头。', '斜到 50°：去的路上页立过一次，远处那颗已经滚到第 7 列——它的影子落在 (3,4) 的缺口上，不在你照着图算的那格。走近处那颗的影子 (4,3)，下到 (3,4)，再到 (2,4)；放平、合上，叠合走法通到她。', '影子落在石头滚之后的位置，不是画出来的位置。'],
@@ -829,7 +829,7 @@
       before20: ['First', 'A step taken while the third page lies flat is two stacks after the fold.', 'Fold first and it is dead: the gap (4,2) leaves you one stack short of her. Down (she waits: (11,3) is a gap), right (flat: she to (10,2), off the stone (6,2)). Fold the third page: she is on square 7 of the right leaf. Left (she to square 8), left (the leaf\'s edge: she waits) — to (2,2), close.'],
       send20: ['Send', 'This letter closes once.', 'Close it flat and the third page throws her off the book. Up (the page edge: she waits). Fold the third page: she is on square 7 of the right leaf. Left (she to square 8), left (the edge: she waits), left (she waits) — you are on the wax (1,1). Close: the wax seals onto (8,1), her square. Two people, one stack, sealed.'],
       block20: ['Held', 'Every time she is held, the stacks move.', 'Lean to 70° and walk a big loop on the left page (about fifteen steps; gaps and the page edge hold her four times); lay it flat — the shadow carries you one square; fold the third page; right, down (she waits again); close and meet in one stack.', 'Fold now and you stay shut out of her stack: first, with the book open, drive her away from you.'],
-      last20: ['Last', 'Set the distance right in the leaning book, then fold, then close.', 'Lean to 40° and walk a loop on the left page (a dozen steps, she waits three times, the rest she follows); lay flat, fold the third page, close, right, down — meet in stack 4. One step off and it fails: each wait of hers changes the distance by one.', 'Nearly everywhere she can stand there is a stone beneath her: the fold works only in a corner. Find a way to bring her to one.'],
+      last20: ['Last', 'Set the distance right in the leaning book, then fold, then close.', 'Lean to 40° and walk a loop on the left page (a dozen steps, she waits five times, the rest she follows); lay flat, fold the third page, close, down, down — meet in stack 4. One step off and it fails: each wait of hers changes the distance by one.', 'Nearly everywhere she can stand there is a stone beneath her: the fold works only in a corner. Find a way to bring her to one.'],
       roll: ['Roll', 'The stone is not glued down.', 'Lean to 80°: as the page passes upright the loose stone rolls one square towards the crease and drops into the gap beside you — the gap is paper now. Walk across.', 'Stand the book up and the stone rolls to the crease; no close needed.'],
       twice: ['Twice', 'Two squares short.', 'Lean (it rolls one), flatten (it rolls one more): the stone drops into the gap and the bridge is there. Close and open again would have been the same two passes.', 'A lean that comes back is two passes; flattening counts too.'],
       jump: ['Jump', 'The shadow follows the stone.', 'Lean to 50°: on the way the page passed upright and the far stone has rolled to column 7 — its shadow falls on the gap at (3,4), not where you worked it out from the drawing. Walk the near stone’s shadow at (4,3), down to (3,4), across to (2,4); flatten, close, and the stacks lead to her.', 'The shadow falls where the stone is after its roll, not where it was drawn.'],
@@ -981,7 +981,7 @@
       before20: ['先に', '平らなまま歩いた一歩は、折り重ねたあと二重なりの差になる。', '先に折ると行き止まり：欠け (4,2) でひと重なり届かない。下（彼女は待つ：(11,3) は欠け）、右（平らなまま：彼女は (10,2) へ、石 (6,2) の上から外れる）。三枚目を折る：彼女は右の葉の 7 マス目。左（彼女は 8 マス目へ）、左（葉の端：待つ）——(2,2) で閉じる。'],
       send20: ['寄', 'この手紙は一度しか閉じない。', '平らなまま閉じると、彼女は三枚目ごと本の外へ。上（ページの端：彼女は待つ）。三枚目を折る：彼女は右の葉の 7 マス目。左（彼女は 8 マス目へ）、左（端：待つ）、左（待つ）——きみは蝋 (1,1) の上。閉じる：蝋が (8,1)、彼女のマスに封じる。ふたり、ひとつの重なり、封じた。'],
       block20: ['阻', '彼女が止まるたび、重なりがずれる。', '70°に傾けて左ページを大きく一周（十五歩ほど、穴と端で彼女は四度止まる）。平らにすると影がきみを一マス運ぶ。三枚目を折り、右、下（彼女はまた待つ）。閉じて、同じ重なりで出会う。', '今すぐ折ると彼女の重なりに入れない：まず開いたまま、彼女を遠ざける。'],
-      last20: ['終', '傾けた本で距離を整え、折って、閉じる。', '40°に傾けて左ページを一周（十数歩、彼女は三度待つ、残りは追う）。平らにして三枚目を折り、閉じて、右、下——4番目の重なりで出会う。一歩違えば失敗：彼女が待つたび距離が一つ変わる。', '彼女が立てるほぼどの場所も真下は石：折れるのは隅だけ。彼女を隅へ連れていく方法を探す。'],
+      last20: ['終', '傾けた本で距離を整え、折って、閉じる。', '40°に傾けて左ページを一周（十数歩、彼女は五度待つ、残りは追う）。平らにして三枚目を折り、閉じて、下、下——4番目の重なりで出会う。一歩違えば失敗：彼女が待つたび距離が一つ変わる。', '彼女が立てるほぼどの場所も真下は石：折れるのは隅だけ。彼女を隅へ連れていく方法を探す。'],
     },
     ko: {
       // ---- chapter 1 「접기」 ----
@@ -1119,7 +1119,7 @@
       before20: ['먼저', '펼친 채 걸은 한 걸음은 접고 나면 두 겹 차이예요.', '먼저 접으면 막다른 길: 틈 (4,2) 때문에 한 겹이 모자라요. 아래(그녀는 기다려요: (11,3)은 틈), 오른쪽(펼친 채: 그녀는 (10,2)로, 돌 (6,2) 위에서 벗어나요). 셋째 페이지를 접어요: 그녀는 오른쪽 잎의 7번째 칸. 왼쪽(그녀는 8번째 칸으로), 왼쪽(잎의 가장자리: 기다려요)—(2,2)에서 닫아요.'],
       send20: ['부침', '이 편지는 한 번만 닫혀요.', '펼친 채 닫으면 그녀는 셋째 페이지와 함께 책 밖으로. 위(페이지 가장자리: 그녀는 기다려요). 셋째 페이지를 접어요: 그녀는 오른쪽 잎의 7번째 칸. 왼쪽(그녀는 8번째 칸으로), 왼쪽(가장자리: 기다려요), 왼쪽(기다려요)—너는 밀랍 (1,1) 위. 닫아요: 밀랍이 (8,1), 그녀의 칸에 봉인돼요. 두 사람, 한 겹, 봉인.'],
       block20: ['막힘', '그녀가 막힐 때마다 겹이 어긋나요.', '70°로 기울여 왼쪽 페이지를 크게 한 바퀴 돌아요(열다섯 걸음쯤, 구멍과 가장자리에서 그녀가 네 번 막혀요). 펴면 그림자가 한 칸 옮겨 줘요. 셋째 페이지를 접고 오른쪽, 아래(그녀는 또 기다려요). 닫고 같은 겹에서 만나요.', '지금 접으면 그녀의 겹에 들어갈 수 없어요: 먼저 펼친 채로 그녀를 멀리 보내요.'],
-      last20: ['끝', '기울인 책에서 거리를 맞추고, 접고, 닫아요.', '40°로 기울여 왼쪽 페이지를 한 바퀴 돌아요(열두 걸음쯤, 그녀는 세 번 기다려요). 펼치고 셋째 페이지를 접고 닫은 뒤 오른쪽, 아래—4번째 겹에서 만나요. 한 걸음만 틀려도 실패: 그녀가 기다릴 때마다 거리가 하나 바뀌어요.', '그녀가 설 수 있는 거의 모든 곳 아래에 돌이 있어요: 접히는 곳은 모서리뿐이에요. 그녀를 모서리로 데려갈 길을 찾아요.'],
+      last20: ['끝', '기울인 책에서 거리를 맞추고, 접고, 닫아요.', '40°로 기울여 왼쪽 페이지를 한 바퀴 돌아요(열두 걸음쯤, 그녀는 다섯 번 기다려요). 펼치고 셋째 페이지를 접고 닫은 뒤 아래, 아래—4번째 겹에서 만나요. 한 걸음만 틀려도 실패: 그녀가 기다릴 때마다 거리가 하나 바뀌어요.', '그녀가 설 수 있는 거의 모든 곳 아래에 돌이 있어요: 접히는 곳은 모서리뿐이에요. 그녀를 모서리로 데려갈 길을 찾아요.'],
     },
   };
 
