@@ -152,3 +152,37 @@ glance.js 三折页改印 `&`；block20 → mid、last20 重测 2/2 → mid（sa
 ### 8.3 17-H 手画（2026-11-04，Fable）
 
 **本轮未画**（0/4 板），同上理由。下一轮注意：17-H 需要 `herRides ≥ 2` 且 `needsHerRide` 按 `check.report()`（noHerRide 模型每条同 par 路都死）为真；§2 原稿的 4×8 示意板可作第 1 板。
+
+### 8.2（续）19-H 手画 · 结果（2026-11-04，Fable；head b09d763；上面 §8.2 的「0/4」应读作「尚未试」）
+
+**第 4 板绑住**（前三板见末尾）。灯 **L**：她在右页（被抬起的页），左页石头给她投影；`check.js` 只在灯 L（或有 r）时算 `needsHerRide`，灯 R 的她乘影根本没有谓词——这是 §2 写「灯 L」的真正原因。
+
+```js
+{
+  id: 'carry19', tier: 'hard', chapter: 19, reply: true, lamp: 'L', waits: 6, needs: ['needsFold', 'needsShade', 'needsReply', 'needsWait', 'needsHerRide', 'needsSeal'],   // 19-7 · hand-drawn (design-hard-pass.md §8.2): her only ferry out of the pocket is the shadow of the stone the wax will seal — the close that builds your bridge burns hers; carry her first (the closing sweep itself is the last stretch of the ride), then the other stone's shadow lays the mate for her
+  map: ['S.--G-xx', '-.x--sx-', 'x.s---x-'],
+},
+```
+你 (0,0)；她 (4,0)（口袋：(5,0) 缺口、(4,1) 缺口 X、上边书边）。U = (2,1) 左页石头，d=2：60°（logic 120）影子落 (4,1)=X，30°（150）落 (5,1)；蜡₁ (5,1) 正对 U。V = (0,2) 左页石头，d=4：60° 影子落 (5,2)=M（缺口）；蜡₂ W = (2,2) 正对 M。右页石头 (6,0)(7,0)(6,1)(6,2) 是你走廊 (0,0)(1,0)(1,1)(1,2) 的**顶棚**：除 W 外任何格合书都压死你；W 的叠四面都堵（(6,2) 石、U、(3,2)/(4,2) 双缺口），合着谁都走不动。
+
+**solver**（`tmp/vol5/ev19.js` = `gen.full` + `check.report` + 四个 still 模型）：solvable · par 3 · steps 8 · len 11 · closes 1 · wrong 3 · noise 0 · irrelevant 0 · idle 46% · waits 6 · **needsSeal true（gen 与 check.report 一致；noSeal 模型无解）· needsHerRide true（一致；noHerRide 模型 par 2 的路在真板上死）** · needsReply true（still 无解）· needsShade / needsFold true · before true · needsPass false（本关没有同拍进对，别声明）· dead 19% · v2 13。
+`play.js` 实走 **SOLVED**（hinge 3, steps 8）：
+`node tools/play.js 'reply:L:S.--G-xx,-.x--sx-,x.s---x-' "step right" "fold 60" "step down" "step down" "step right" "fold 0" "fold 60" "step left" "step up" "step down" "step right"`
+右（她顶折痕等）→ 60°（U 的影子罩 X）→ 下（她进 X）→ 下、右到 W（她两次等）→ **合**（合书的扫过 30° 时影子把她从 X 载到 (5,1) 蜡₁上；蜡₁封到 U，U 从此不投影；W 封到空缺口 M）→ 开到 60°（V 的影子罩 M）→ 左、上（她等 (6,1) 石、(5,0) 缺口）→ 下（她进 M）→ 右回 W：你在蜡₂、她在它的对面格，赢。
+
+**门禁数**：len 11 / wrong 3 不到 hard 线（15 / 6），**过 mid 线**（11 / 3 / noise ≤ 2 / idle / par ≤ 4）。同 first20：标签靠一眼门禁，不靠长度。
+
+**反转一句**：预期（wax19 / pass19 / once19 教的）= 封是第一步——先合一次把蜡封好，桥就有了，她的事开着再办；实际 = 她唯一的渡船是**那块将被封住的石头**的影子，造你的桥的那一合同时烧掉她的船，她必须在合之前就在船上——而合书的动作本身就是船的最后一段。
+
+**自然错法**：① 直接走到 W 合书（走廊上只有这一格不被压）→ 封了，U 暗；再斜到 60° 时 (4,1) 没有影子，她永远在 (4,0)——**无 toast 的死局**，看见的只是"影子没了"（dark19 教过为什么）。② 在 (0,0)(1,0)(1,1)(1,2) 合书 → 「A stone on the closing page came down on you」。③ 60° 下她进了 X 就放平 → 她掉下去。④ 终局站在 W 上等她 → 她不动；得离开 W 绕 (1,2)→(1,1)→(1,2) 让她 (5,1)→等→等→(5,2)。
+**纸 / 风险**：VIEW 2 印得出 U 在 60° 罩 X、V 在 60° 罩 M，VIEW 3 印得出封后 U 无影；印不出"她在合书扫过时被载到 (5,1)"和终局她的两次等从哪个格起数。2/2 则按 §3.3 降 mid。
+
+**前三板**（灯 R，均漏）：① `..-G.-S.,..s--x..,.-..-.s.,....-..-`：X 下面是纸，她走着穿过被罩的缺口，不用载。② `x.-G--.S,.s.--.x.,xxs--...`：合着从 (5,2) 的叠上一格进她落点的叠，合着就会。③ `xx-G---S,.s.---x.,xs----..`：她走到蜡₂、你站对面格、合书同叠即赢（par 3，封无正面作用，needsSeal 假）——**教训**：任何"蜡对"都有一个合着同叠的便宜孪生解，除非对面格是**只在斜着时存在的影子缺口**（她站上去合书就掉），这和 §8.1 的「进蜡前那格必须是影子格」是同一条引擎事实；第 4 板的 M 就是这样一个格。
+
+### 8.3（续）17-H 手画 · 结果（2026-11-04，Fable；上面 §8.3 的「0/4」应读作「尚未试」）
+
+**没绑住，2 板 solver 试过，停**。灯 R（十七章全章如此；灯 R 下 `needsHerRide` 无谓词，只能看 `solve(…,{noHerRide:true})`）。
+- ① `reply:------.S,G--.--.x,--.--..x`（她 (0,1) 口袋，(7,1) 石载她过 (1,1)(2,1) 到 (3,1)，再下到 (3,2) 被 (7,2) 石的影子载回 (2,2)）：par 2、herRides 0——(7,2) 在 45° 罩 (1,2)，她从 (1,1) 直接下去再走到 (2,2)，一次都不用载。
+- ② `reply:---Gx-S.,--.--x..,-.-x--.x`（她 (3,0)，(5,1) 石 60° 罩 (3,1)、30° 载她到 (2,1)；(7,2) 石 60° 罩 (2,2)，合书扫过 45° 载她到 (1,2)，你在 (6,2) 同叠）：**两次载的路 `play.js` 实走 SOLVED**（`"fold 60" "step down" "fold 30" "fold 60" "step down" "fold 0"`，hinge 4, steps 2，len 6）——但 gen / check 报 par 2 的另一条路（60° 下、下、合）在 `play.js` 里是「A stone on the closing page came down on HER」：**solver 的合书扫描里，她乘影到石头的落点不算压死，引擎算**。这是工具 ≠ 引擎的第二处（第一处 §8.1 needsPass），修好之前十七章任何 solver 数字都不可信。
+- **结构原因**（两板之外纸上又杀了三种摆法）：灯 R 下每一行的影子只落 1–3 列，第二次载的落点必然在第一次载的路径正下方（她停在路径任一格再下一步就到）或与之相邻（走一步就到）；把这些格全堵成石头后剩下的就是 ② 那种 6 步的关。「第二次从第一次落点起」在这个引擎里做不长。
+- **建议**：kept17 维持 mid（§实现记录）；十七章 hard 换概念，不要再搜「两次载」。先修 solver 的合书压死判定，再谈十七章。
