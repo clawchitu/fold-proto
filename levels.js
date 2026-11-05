@@ -1129,7 +1129,7 @@ const LEVELS = [
     map: ['xS--.x.--x.-','--...x--.G.x','x-...xx-....','------------'],
   },
   {
-    id: 'last20', tier: 'hard', chapter: 20, trifold: true, reply: true, waits: 6, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-6 · hard (wrong 6 < the final gate's 8, so not final) · mut20 from the 20-A seed: lean to 40° and walk the left page a long way (a dozen steps, five waits of hers), lay flat, fold the third page onto the right page, close, then down, down in the stacks (the closed step down also switches page; the sixth wait is the last step). Fixed 11/04: the old note said three waits and right, down. One-shot gate 0/2 (design-ch20.md §3.3)
+    id: 'last20', tier: 'mid', chapter: 20, trifold: true, reply: true, waits: 6, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-6 · mid (re-gated 11/04 with the fixed sheet: 2/2 sonnet one-shots solved it, docs/hunts/samplers/last20.*; was hard on a poisoned 0/2) · mut20 from the 20-A seed: lean to 40° and walk the left page a long way (a dozen steps, five waits of hers), lay flat, fold the third page onto the right page, close, then down, down in the stacks (the closed step down also switches page; the sixth wait is the last step). Fixed 11/04: the old note said three waits and right, down. One-shot gate 0/2 (design-ch20.md §3.3)
     map: ['xS-..x--.-.-','-.--.xxx.G..','.--...----x.','------------'],
   },
 ];

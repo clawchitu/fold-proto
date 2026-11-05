@@ -1,0 +1,17 @@
+```route
+fold 60
+walk 2,3
+fold 80
+fold 70
+walk 3,3
+fold 80
+fold 70
+walk 3,3
+fold 80
+fold 180
+flap 0
+fold 0
+walk 4,1
+```
+trick: In the leaning book, a ride on the slow shadow moves me without moving her. Each close-step-open cycle shifts her one column towards col 12 while I end up back on (4,3), so after the fold and close we meet in stack 4.
+confidence: 6

@@ -1,0 +1,2 @@
+last20 re-gate 11/04 (head after glance.js & fix): sheet = last20.sheet.txt (glance.js --prompt last20); two fresh sonnet one-shots, answers saved verbatim as last20.A.txt / last20.B.txt (their tool use: one Read of the sheet).
+Verified with glance.js --verify and play.js: A SOLVED (9 hinge moves, 6 steps; found a shorter ride-and-reclose route), B SOLVED (5 hinge moves, 14 steps). Both stated confidence 5-6, neither wrote the intended trick (push her to the corner), but both solved it -> mid, honestly.

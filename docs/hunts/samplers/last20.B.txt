@@ -1,0 +1,18 @@
+```route
+fold 40
+walk 4,1
+walk 2,2
+walk 2,1
+walk 3,1
+walk 3,2
+walk 2,2
+walk 2,1
+walk 2,2
+fold 60
+walk 4,3
+fold 180
+flap 0
+fold 0
+```
+trick: She can only be met in closed stack 4, row 3 (her at 12,3 and me at 4,3), so I use her mirror steps and where she waits (a gap, the 11,3 stone, the page edge) to steer her to 12,3 before folding the third page down and closing.
+confidence: 5
