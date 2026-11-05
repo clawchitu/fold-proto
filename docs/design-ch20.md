@@ -44,6 +44,7 @@
 | 20-1 | `near20` | easy（热身） | 3×12，你 (1,1)、她第三页 (12,2) | 先折再走：折着时她每等一次近一叠 | 走路不改叠距，只有她的等改 | 先走再折：她落在别的叠 | 2 / 6 |
 | 20-2 | `under20` | easy | 她在第三页上、正下方右页石头 (6,2)；(7,2) 也是石头 | 第三页折不到她身上，也折不到她脚下的石头上 | `flapBlock` 对她的格（本章新规则） | 直接折：被拒；先右一步：她到另一块石头上方，还是被拒 | 2 / 6 |
 | 20-3 | `before20` | easy（按 hard 设计，§0 #1） | 缺口 (4,2) 让先折的人差一叠 | 摊着走的那一步，折上来之后差两叠 | 纸印得出折后的板，印不出"先走几步再折"后她在哪 | 先折：死路（缺口）；摊着往左：她到石头上方，折被拒 | 2 / 6 |
+| 20-6 | `first20` | 一眼 **hard**（sampler 0/2）；levels.js 暂标 easy（check.js：easy 过，mid 差长度，hard/final 差长度和 wrong） | design-hard-pass.md §8.1 手画板，原样；你第三页 (8,1)、她第三页 (11,1)、蜡左页 (3,2) | 这一合封住的是空格；封住之后开着走，蜡一次只收一个人，她要先进 | 预期=同拍进蜡；实际=空等一步让她先进对面格 | 右、右、下同拍进蜡：被拒；影子格再合一次：压死 | par 3 / len 9 / wrong 5 |
 | 20-6 | `send20` | easy（尾声；11/04 从 20-4 挪到末尾，见末节） | 蜡 (1,1) 透过右页洞 (8,1) 对第三页 (9,1)；右页 (5,1) (6,1) 石头 | 这封信只合一次 | 摊着合书 = 她甩出书外（`herOff`）；唯一一合在折上来之后 | 摊着往左走：她到石头上方，折被拒；折着立刻合、合着往外走也到得了（等长，不经蜡——`needsSeal` 假） | 2 / 6 |
 
 **未入库**：`cover20`（她在右页、第三页的纸盖下来——折被拒；但摊着合书也能赢，`needsTrifold` 假，弃）；两盏灯（`lamp: 'LR'` 在三折上未验证引擎）、鹤（鹤把她带到右页后引擎读折叠叶顶层——玩家会糊涂）未画。**本章没有通过 `check.js` 门禁的 hard / final**：hard 需 len ≥ 15、final ≥ 18，手画三折回信关只到 len 6；三折回信的 hunt（`even` / `send` 各 3 seed × 600 s，`loose20` / `seal20` 各 2 seed × 420 s）全部 0 kept（trifold + reply 的 solver 每 600 s 只跑 2–5k evals）。章 par 8。
@@ -99,3 +100,7 @@
 - block20 → mid；两关加 `hint1` ×4（不点路：block20 "先摊着把她赶远"，last20 "只有角落折得下去"）。
 - **20-B 没造出来**（`mut20b/c/d.js`，三轮各 ≤5 分钟，`docs/hunts/mut20b.{1,2,3}.txt`，0 KEPT）：谓词 needsSeal ∧ needsPass ∧ 只合一次 ∧ par ≤ 7 ∧ noise ≤ 3。第一轮按路径长爬山漂向 3 次合上 / par 9；第二轮加 seal / pass 代理分，needsSeal 常成立但 needsPass 始终假（单次合的封住对里，meet 模型总能走出同价路——`send20` 自己也是 needsSeal 假 needsPass 假）；第三轮加重 pass 权重，爬山漂走（best 14）。结论：要么手画（让她在合上那刻差奇数叠、叠路上有一次必须的等），要么放宽"只合一次"。未做。
 - **章顺序（最终）**：near20 easy → under20 easy → before20 easy → block20 mid → last20 mid → send20 easy（尾声：这封信只合一次）。没有 hard / final；par 上限 `PAR_MAX_CH[20]` 不动。
+
+
+### first20 收卷（2026-11-04）
+板为 design-hard-pass.md §8.1 原样，未改。顺序 near20 → under20 → before20 → block20 → last20 → first20 → send20（尾声）。check.js 数字：difficulty 5（easy）、par 3、steps 6、len 9、wrong 5、narrow 3/3、closes 1、needsSeal true、needsPass **false**（§8.1 的 solver 写 true，二者不一致，未追）。tier 门：mid 需 len ≥ 11；hard 需 len ≥ 15 且 wrong ≥ 6；final 需 len ≥ 18、wrong ≥ 8、difficulty ≥ 6 —— 故暂标 easy，板不动。一眼测试：2 个新 sonnet one-shot（docs/hunts/samplers/first20.*）都写了同一条：合上、开到斜、walk 4,3 进蜡再 walk 5,3，即同拍进封住的对；play.js 在 walk 4,3 被拒（蜡一次只收一个人），没人想到先让她进。这是掉进显眼的路，不是看错表 → 一眼标签 hard。是否加长板以过 check.js 的 hard 门留给评审。
