@@ -81,3 +81,7 @@
 - `isWin`：reply 关 = 同行且（合同叠 ｜ 开同格），不看 `G`。
 - a11y `herEvents`：只播 `herWaits`（toast）、`herHere`（她换到你这页）、被压 / 落水（toast）。
 - 不动：`roll` 不把她当刹车；三折不应（十八 / 二十再扩）。
+
+## 卷五 hard 补关（2026-11-04）
+
+`kept17` 降为 **mid**（一眼 2/2，见 §3.3），十七章暂无 hard。17-H（影子载她两次）：`mut17.js` 以简报板为种子，3 路 × 4 分钟（共 ~3800 评估，谓词 `needsHerRide ∧ herRides ≥ 2 ∧ len ≥ 15 ∧ wrong ≥ 6 ∧ noise ≤ 1 ∧ par ≤ 5`）**0 入围**——第二次乘影要求她落点旁再有缺口，板上能同时让 `herRides ≥ 2` 和 `noise ≤ 1` 的变体没有出现；放弃，不改引擎。

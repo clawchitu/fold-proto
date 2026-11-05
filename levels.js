@@ -984,7 +984,7 @@ const LEVELS = [
     ],
   },
   {
-    id: 'kept17', tier: 'hard', chapter: 17, reply: true, waits: 8, needs: ['needsFold', 'needsShade', 'needsGlue', 'needsReply', 'needsWait'],   // 17-5 · hard · the stone the glue takes lands on HER page. You (0,0), she (4,2) beside the crease with the stone (4,3) under her. Down: she waits against that stone. Close: the glue (3,3) takes it — her way down is open — and the glue (6,1) takes the (1,1) stone: a stone on her page now, her new wall. Open to 50° (logic 130): right, right (the crease answers for her), down (she to (4,3)), right (wait), left, up, left (she to (6,2)), up (the glued stone (6,1) stops her). Lean to 55° (125): the (7,0) stone's shadow carries you from (1,0) to (2,0); down, down (the gap (6,3) and the page edge: two waits), right (she to (5,2)). Close: stack 3 facing stack 2; one step left — her stack ahead holds the (1,2) stone, she waits — meet in stack 2 on (2,2). Close first and walk later and the two waits you need are gone with the stones; walk first without the press and she never leaves (4,2). hunt.js kept seed 1 #1: len 17, wrong 6, noise 0
+    id: 'kept17', tier: 'mid', chapter: 17, reply: true, waits: 8, needs: ['needsFold', 'needsShade', 'needsGlue', 'needsReply', 'needsWait'],   // 17-5 · hard · the stone the glue takes lands on HER page. You (0,0), she (4,2) beside the crease with the stone (4,3) under her. Down: she waits against that stone. Close: the glue (3,3) takes it — her way down is open — and the glue (6,1) takes the (1,1) stone: a stone on her page now, her new wall. Open to 50° (logic 130): right, right (the crease answers for her), down (she to (4,3)), right (wait), left, up, left (she to (6,2)), up (the glued stone (6,1) stops her). Lean to 55° (125): the (7,0) stone's shadow carries you from (1,0) to (2,0); down, down (the gap (6,3) and the page edge: two waits), right (she to (5,2)). Close: stack 3 facing stack 2; one step left — her stack ahead holds the (1,2) stone, she waits — meet in stack 2 on (2,2). Close first and walk later and the two waits you need are gone with the stones; walk first without the press and she never leaves (4,2). hunt.js kept seed 1 #1: len 17, wrong 6, noise 0
     map: [
       'S--...-x',
       '.x----g-',
@@ -1123,6 +1123,14 @@ const LEVELS = [
       '---S..---...',
       '------------',
     ],
+  },
+  {
+    id: 'block20', tier: 'hard', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-5 · hard · mut20 from the 20-A seed (design-hard-pass.md): lean the book to 70° and walk the left page (she answers, four waits at the gaps and the crease), lay it flat, fold the third page with her on it, one step, lay it back, close, three steps down the stacks. One-shot gate 0/2 (design-ch20.md §3.3). Not the 20-A concept as drawn: the flap refusal is not the trick, the long lean-walk is
+    map: ['xS--.x.--x.-','--...x--.G.x','x-...xx-....','------------'],
+  },
+  {
+    id: 'last20', tier: 'hard', chapter: 20, trifold: true, reply: true, waits: 6, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-6 · hard (wrong 6 < the final gate's 8, so not final) · mut20 from the 20-A seed: lean to 40° and walk the left page a long way (six of her answers, three waits), lay flat, fold the third page onto the right page, close, one step right and one down in the stacks. One-shot gate 0/2 (design-ch20.md §3.3)
+    map: ['xS-..x--.-.-','-.--.xxx.G..','.--...----x.','------------'],
   },
 ];
 

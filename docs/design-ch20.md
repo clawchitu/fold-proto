@@ -79,3 +79,15 @@
 - 11/04 session 1（短）：§0 / §1 / §2 / §4 / §5；`check.js` / `gen.js` `flapOf` 带她过活页 + 拒绝折到她身上；`PAR_MAX_CH[20]`；`hunt.js` `even` / `send` / `pass2`；文案 ×4（章首、信、笺）；8 个 hunt 启动。**check.js 绿 111。**
 - 11/04 session 2：`main.js` / `play.js` 她过活页（`flapIn` / `flapOut` / `flapBlock` 她的格；toast `no.flapHer` ×4；`refreshView` 摆她）；`glance.js` 三折回信页（按实测叠距写）；8 个 hunt 读完：三折回信 0 kept，`pass2` → `far19`（一眼 2/2 → mid）；手画四关 `near20` / `under20` / `before20` / `send20`（easy，len 6）+ 文案 ×4；`hunt.js` `loose20` / `seal20`；§1 实测段、§3 表。**check.js 绿 116。**
 - 未做：本章 hard / final（要 hunt 出 len ≥ 15 / 18 的三折回信板）；两盏灯 / 鹤两关；`test.js` 的 `seal()` face 3 单元块；`cover20` 的修法（堵死摊着合书的叠路）。见 `~/.tomo/workspace/tmp/vol5/HANDOFF.md`。
+
+## 卷五 hard 补关（2026-11-04，design-hard-pass.md 的实现）
+
+`~/.tomo/workspace/tmp/vol5/mut20.js`（以 20-A 手画种子出发，`C.solve` 路径长度爬山，长的再 `full()` 过 len ≥ 15 / wrong ≥ 6 / noise ≤ 1 / par ≤ 5 / waits ≤ 5）。求解很快（9 ms），所以 4 路 × 4 分钟就出几十块；不是 hunt。
+
+| 关 | id | 标 | 板 | 一眼门禁 | 备注 |
+|---|---|---|---|---|---|
+| 20-5 | block20 | hard | `xS--.x.--x.- / --...x--.G.x / x-...xx-.... / 空行`，len 18 par 4 wrong 7 noise 1 waits 5 | 0/2：两个 sonnet 都信心 1，没读出反转（一个以为要进第 2 叠的 G 袋，一个没找到入口），`--verify` 均未解 | 长斜 70° 左页走一圈（缺口和书边把她拦下几次）→ 摊平被影子送一格 → 折第三页 → 右、下 → 合。**不是 20-A 概念原样**：折被拒不是 trick，长的是斜着走的那段（`play.js` 实走 SOLVED）|
+| 20-6 | last20 | hard（不是 final：wrong 6 < final 门 8） | `xS-..x--.-.- / -.--.xxx.G.. / .--...----x. / 空行`，len 18 par 4 wrong 6 noise 0 waits 6 | 0/2：4 个 sonnet 里（含一块被换掉的板）都把 G 当目标走过去——提示里"目标是她"被忽略；`--verify` 未解 | 斜 40° 绕左页一圈，摊平，折第三页，合，右、下。**注意**：这条 0/2 部分是"误读目标"，不是读出反转后走错；评审要看它算不算真 hard |
+
+被换掉的 block20 旧板（`-S.-....xx../--x..x---G-x/...`，len 17 wrong 12）：一眼 0/2，但 `check.js` 的"15° 步可解"不过（解需要 70° 落点不在 15° 格上），不能入库。
+20-B（只合一次·谁先进去）、20-C（影子在折叶上）本轮没做：mut20 的 `ok` 谓词里没有 seal / pass / 乘影；`send20` 仍是 20-4 easy。章顺序 near20 → under20 → before20 → send20 → block20 → last20。

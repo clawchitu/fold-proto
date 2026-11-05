@@ -90,3 +90,7 @@
 趣味（主人的尺子）：一句话能写出"玩家以为 X，其实 Y"；啊哈只有一个；她的等玩家最多数 4 次；不靠重读规则才懂的死法；文案 ×4 按 `l10n-glossary.md`；`play.js` 逐步实走写 hint。
 
 做法提示：3 行三折回信板 len 封顶 6，**用 4 行**；`mut.js` 从手画种子出发每次改 1–2 格、`full(lv,false)` 粗筛、全过才算 v2（三折回信一次评估 ≈ 0.2 s，10 分钟 3000 次足够）；不跑宽 hunt。每关入库：`play.js` 实走、texts ×4、`check.js` 绿、设计稿 §3 行、HANDOFF 更新、单独提交。不碰卷四关。
+
+## 实现记录（2026-11-04）
+- 20-A 取得 block20 / last20（两块 hard，一眼 0/2，见 design-ch20.md 末节，**不是概念原样**）；20-B / 20-C 未做；17-H 0 入围，kept17 → mid；19-H 未开始。
+- 工具：`~/.tomo/workspace/tmp/vol5/mut20.js` / `mut17.js` / `ev20.js` / `route.js`（solver 路径 → play.js 动作）。
