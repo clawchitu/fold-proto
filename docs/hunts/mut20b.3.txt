@@ -1,0 +1,2 @@
+seed score 37
+evals 35973 best 14 s.--.x--.G-.,...Sx-.xx-.x,..x-.-.-----

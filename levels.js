@@ -1117,20 +1117,20 @@ const LEVELS = [
     ],
   },
   {
-    id: 'send20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 2, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-4 · the last letter · this letter closes once: with the third page flat a close throws her off the book; up (she waits: the page edge), fold it first, three steps out along the top row to the wax (she waits twice at the leaf's edge), then the one close — the wax (1,1) seals onto her square (third page (9,1), through the right page's hole (8,1)): the two of you in one stack, sealed. Walk flat first and she stands over the right page's stones (5,1) (6,1): the fold is refused until you walk her back. Hand-drawn
+    id: 'block20', tier: 'mid', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-4 · mid (design-hard-pass.md §7: long, not a reversal; relabelled from hard) · mut20 from the 20-A seed (design-hard-pass.md): lean the book to 70° and walk the left page (she answers, four waits at the gaps and the crease), lay it flat, fold the third page with her on it, one step, lay it back, close, three steps down the stacks. One-shot gate 0/2 (design-ch20.md §3.3). Not the 20-A concept as drawn: the flap refusal is not the trick, the long lean-walk is
+    map: ['xS--.x.--x.-','--...x--.G.x','x-...xx-....','------------'],
+  },
+  {
+    id: 'last20', tier: 'mid', chapter: 20, trifold: true, reply: true, waits: 6, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-5 · mid (re-gated 11/04 with the fixed sheet: 2/2 sonnet one-shots solved it, docs/hunts/samplers/last20.*; was hard on a poisoned 0/2) · mut20 from the 20-A seed: lean to 40° and walk the left page a long way (a dozen steps, five waits of hers), lay flat, fold the third page onto the right page, close, then down, down in the stacks (the closed step down also switches page; the sixth wait is the last step). Fixed 11/04: the old note said three waits and right, down. One-shot gate 0/2 (design-ch20.md §3.3)
+    map: ['xS-..x--.-.-','-.--.xxx.G..','.--...----x.','------------'],
+  },
+  {
+    id: 'send20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 2, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-6 · the last letter (moved to the end 11/04, design-hard-pass.md §7: no 20-B was buildable, the wax letter closes the volume) · this letter closes once: with the third page flat a close throws her off the book; up (she waits: the page edge), fold it first, three steps out along the top row to the wax (she waits twice at the leaf's edge), then the one close — the wax (1,1) seals onto her square (third page (9,1), through the right page's hole (8,1)): the two of you in one stack, sealed. Walk flat first and she stands over the right page's stones (5,1) (6,1): the fold is refused until you walk her back. Hand-drawn
     map: [
       's...xx.-.G..',
       '---S..---...',
       '------------',
     ],
-  },
-  {
-    id: 'block20', tier: 'mid', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-5 · mid (design-hard-pass.md §7: long, not a reversal; relabelled from hard) · mut20 from the 20-A seed (design-hard-pass.md): lean the book to 70° and walk the left page (she answers, four waits at the gaps and the crease), lay it flat, fold the third page with her on it, one step, lay it back, close, three steps down the stacks. One-shot gate 0/2 (design-ch20.md §3.3). Not the 20-A concept as drawn: the flap refusal is not the trick, the long lean-walk is
-    map: ['xS--.x.--x.-','--...x--.G.x','x-...xx-....','------------'],
-  },
-  {
-    id: 'last20', tier: 'mid', chapter: 20, trifold: true, reply: true, waits: 6, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-6 · mid (re-gated 11/04 with the fixed sheet: 2/2 sonnet one-shots solved it, docs/hunts/samplers/last20.*; was hard on a poisoned 0/2) · mut20 from the 20-A seed: lean to 40° and walk the left page a long way (a dozen steps, five waits of hers), lay flat, fold the third page onto the right page, close, then down, down in the stacks (the closed step down also switches page; the sixth wait is the last step). Fixed 11/04: the old note said three waits and right, down. One-shot gate 0/2 (design-ch20.md §3.3)
-    map: ['xS-..x--.-.-','-.--.xxx.G..','.--...----x.','------------'],
   },
 ];
 

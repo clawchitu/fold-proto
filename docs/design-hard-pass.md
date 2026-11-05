@@ -114,3 +114,6 @@
 **章作为终卷**：near20 → under20 → before20 → block20(mid) → last20(hard) → send20。send20 是 `letter.20`「两个人在一封信里」写的那一合，现在排第 4、全卷收在一盘没有蜡的赶羊题上，主题断了；没有 final 档。在 20-B 做出来之前把 send20 放末尾当尾声；做出来后 send20 回 20-4 教学位、20-B 收卷。
 
 **下一个概念：20-B**。理由：`send` 谓词 / `seal()` face 3 / `needsPass` 都已在引擎，mut20 一次 solve 9 ms 可直接扩 `ok`；它正是 letter.20 的内容，补的是 final 档；20-C 要先验引擎（face 3 影子、ride），17-H 3,800 评估 0 入围说明双载过约束。
+
+## 8. 评审落实（2026-11-04，实现者）
+glance.js 三折页改印 `&`；block20 → mid、last20 重测 2/2 → mid（sampler 存于 `docs/hunts/samplers/`）；hint1 ×4；last20 文案 / route.js 修正；20-B 三轮 mut 0 入围（见 design-ch20.md 末节）；章顺序 near20 → under20 → before20 → block20 → last20 → send20（尾声）。vol. 5 仍没有一关通过 hard 门。
