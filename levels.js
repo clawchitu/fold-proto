@@ -1125,7 +1125,7 @@ const LEVELS = [
     ],
   },
   {
-    id: 'block20', tier: 'hard', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-5 · hard · mut20 from the 20-A seed (design-hard-pass.md): lean the book to 70° and walk the left page (she answers, four waits at the gaps and the crease), lay it flat, fold the third page with her on it, one step, lay it back, close, three steps down the stacks. One-shot gate 0/2 (design-ch20.md §3.3). Not the 20-A concept as drawn: the flap refusal is not the trick, the long lean-walk is
+    id: 'block20', tier: 'mid', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait'],   // 20-5 · mid (design-hard-pass.md §7: long, not a reversal; relabelled from hard) · mut20 from the 20-A seed (design-hard-pass.md): lean the book to 70° and walk the left page (she answers, four waits at the gaps and the crease), lay it flat, fold the third page with her on it, one step, lay it back, close, three steps down the stacks. One-shot gate 0/2 (design-ch20.md §3.3). Not the 20-A concept as drawn: the flap refusal is not the trick, the long lean-walk is
     map: ['xS--.x.--x.-','--...x--.G.x','x-...xx-....','------------'],
   },
   {
