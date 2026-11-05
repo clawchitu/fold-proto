@@ -1125,7 +1125,7 @@ const LEVELS = [
     map: ['xS-..x--.-.-','-.--.xxx.G..','.--...----x.','------------'],
   },
   {
-    id: 'first20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait', 'needsShade', 'needsSeal', 'needsPass'],   // 20-6 · final · hand-drawn (design-hard-pass.md §8.1): the one close seals the wax (3,2) onto an EMPTY square (third page (11,2), two mirrors home); the meeting is after it, open, through the sealed pair — and she must be in first
+    id: 'first20', tier: 'easy', chapter: 20, trifold: true, reply: true, waits: 5, needs: ['needsFold', 'needsTrifold', 'needsReply', 'needsWait', 'needsShade', 'needsSeal', 'needsPass'],   // 20-6 · tier easy is PROVISIONAL (check.js gate: easy passes; mid TOO SHORT 9<11; hard/final TOO SHORT + TOO READABLE) — sampler label hard, 2/2 failed on the natural same-beat entry (docs/hunts/samplers/first20.*) · hand-drawn (design-hard-pass.md §8.1): the one close seals the wax (3,2) onto an EMPTY square (third page (11,2), two mirrors home); the meeting is after it, open, through the sealed pair — and she must be in first
     map: ['---.--------', '-..-----S-xG', '---s-------.', '------------'],
   },
   {

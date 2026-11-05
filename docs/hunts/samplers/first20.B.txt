@@ -1,0 +1,10 @@
+flap 0
+fold 0
+walk 2,2
+fold 60
+walk 4,3
+fold 180
+walk 5,3
+
+trick: Fold the third page down and close the book to seal the wax at 4,3 onto the leaf. Then reopen to a lean, cross the gap at 4,2 on the shadow, and meet her at the sealed square. Her mirror step on my final "down" puts her there.
+confidence: 5

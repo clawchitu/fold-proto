@@ -1,0 +1,10 @@
+flap 0
+fold 0
+walk 2,2
+fold 70
+walk 4,3
+fold 180
+walk 5,3
+
+trick: Fold the third page down and close the book once so the wax seals 4,3 to the folded leaf. After the close, walk through the stack to the left page. Then reopen to 70°, where the stone's shadow bridges the gap at 4,2. Cross the sealed crease at row 3 to reach her.
+confidence: 5
