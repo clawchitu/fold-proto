@@ -87,7 +87,7 @@ Squares are visible columns at the moment of the event. Several squares are join
 | `roll:c,r>c,r` + suffix | a loose stone rolled. Suffix: `:s<n>` if it slid over n ice squares, then one of `:w` sank in water, `:i` broke through the last ice, `:f` filled a gap |
 | `slide:c,r` | a shadow carried you here |
 | `herSlide:c,r` | … her |
-| `die:<cause>` | someone died (§3); from here on both stand at home |
+| `die:<cause>` | someone died (§3); from here on you, or both of you, stand at home |
 | `bleed:n` | wet ink spread over n squares |
 | `crack:squares` | ice crushed into gaps |
 | `door:c,r>c,r` | key square, door square |
@@ -119,11 +119,11 @@ The hinge moves from its angle to the target in sub-steps of at most 5°: `next 
 2. If exactly one of `a0`, `a` is ≥ 90, the loose stones roll, both of you acting as brakes. The ridden shadows are forgotten.
 3. **You.** Crushed or off the book → die. On floor → nothing, forget the ridden shadow. Otherwise you ride: the shadow remembered; if none, the one on your square at `a0` (on the board as it is after the roll), else the one at `a`. `ride` gives the square, or you die (`fell`).
 4. **She**, by the same rule, with her own remembered shadow — not judged if you just died.
-5. If someone died, both go home, both shadows are forgotten. **In a trifold the level starts again instead: map as drawn, face 0, angle 0, not pressed, and the turn ends here.** Otherwise the turn goes on with this sub-step.
+5. If someone died, both shadows are forgotten and you go home; the turn goes on with this sub-step. **In a trifold, and on every level with `reply`, the level starts again instead: map as drawn, both at home, face 0, angle 0, not pressed, and the turn ends here** (so there is one `die:` in it, and no press after it).
 6. If nobody died and someone changed column: win?
 7. If the posture changed (open / standing 60–120 / shut ≥ 155): on shutting, the press; then win?
 
-A death does not stop the page. If a home square is under a stone too, `die:` comes again at each further sub-step.
+Without `reply`, and not in a trifold, a death does not stop the page. If the home square is under a stone too, `die:` comes again at each further sub-step.
 
 **The press**: wet ink bleeds, ice is crushed, keys / ink / glue square by square, cranes fly, water freezes, wax seals; then the crane under you carries you, then the one under her. In face 2, both are then read again on the folded leaf (`flapOut` folded, then `flapIn` from face 3), with no event. It happens once per shutting: moving a shut book does not press again.
 
@@ -131,7 +131,7 @@ The shadow remembered lasts from sub-step to sub-step and from action to action.
 
 ## 7. Rest
 
-Nothing after a win or in face 2. In the lamp window (91 ≤ `a` < 155): the lit page's ice under no shadow melts (`melt:`, row by row, columns ascending). Then, new melt or not: you on water → `die:melt`; else she on water → `die:herMelt`. A death leaves the hinge where it is, except in a trifold, which is laid out flat as in §6. At `a` = 0: water freezes back (`froze:`), unless the level has `thaw`.
+Nothing after a win or in face 2. In the lamp window (91 ≤ `a` < 155): the lit page's ice under no shadow melts (`melt:`, row by row, columns ascending). Then, new melt or not: you on water → `die:melt`; else she on water → `die:herMelt`. A death leaves the hinge where it is, except in a trifold and with `reply`: laid out flat as in §6, with the ice as drawn and no `froze:`. At `a` = 0: water freezes back (`froze:`), unless the level has `thaw`.
 
 ## 8. Steps and taps
 
@@ -145,7 +145,7 @@ Refused before anything else, in face 2: `no:folded` while the third page is fol
 
 ## 9. Flip, crease
 
-**`f`**: refused per `flipBlock`. The other page presses on the left one. If it crushes you, or her, that is a `die:` and the level starts again under the shut book: map as drawn, face 0, both at home, not pressed, the angle as it is. Otherwise the press of §6, then win?
+**`f`**: refused per `flipBlock`. The other page presses on the left one. If it crushes you, or her, that is a `die:` and the level starts again under the shut book: map as drawn, face 0, both at home, not pressed, the angle as it is (with `reply` 0, the book flat; no level has both a page to turn and `reply`). Otherwise the press of §6, then win?
 
 **`c`**: from face 0 or 3, only at `a` ≤ 3 (`crease:bookFirst`): face 2, at 0 from face 0 and at 180 from face 3. From face 2, only at `a` ≤ 3 or ≥ 155 (`crease:flapFirst`): face 0 or face 3, at 0. Folded, the refusals of the third page apply here too. You and she are read again in the new view, then win?
 
@@ -181,7 +181,7 @@ Written with the rules of volume five as they are since 2026-12-22 (A2). The sol
 | `vol2.jsonl` | 5963 | 376933 | `cf1c57441447349e` |
 | `vol3.jsonl` | 4682 | 313840 | `a6bbf1025d065643` |
 | `vol4.jsonl` | 3950 | 263165 | `fb66a323c1d12fb6` |
-| `vol5.jsonl` | 12302 | 767851 | `f59659974049c060` |
+| `vol5.jsonl` | 12352 | 745334 | `1c3cb74f9a1b27f5` |
 
 What A2 changed in them, against the ones written by A1:
 
@@ -191,3 +191,5 @@ What A2 changed in them, against the ones written by A1:
 - `s15` uses 165° again.
 - Over the letter in face 2 is not a win: `isWin` reads that view as an open book.
 - `pathBlock`: among blockers equally near the target, `together` comes first, then `door`, `card`, `stone`, `crease`, `gap`.
+
+What the death rule changed (2026-12-22, `design-vol5.md` §1: with `reply` a death starts the level again, §6, §7): 65 of the 252 trajectories in `vol5.jsonl`, 20 of chapter 17, 21 of chapter 18, 24 of chapter 19, each from its first death on. Chapter 20 is all trifolds and does not change. `vol1`–`vol4` are the same bytes.

@@ -78,7 +78,7 @@
 
 - `Level.reply: Bool`；`GameState.her: Cell?`（开局取 `G`；`restart` 复位）。`GameModel` **没有新输入**。
 - `step()` 成功后调用 `echo(from, to, mode, shadows)`：开 → 镜像步，`openNeighbours(her)` 里才动；合 → 同叠步 + `land`；返回 `{cell, waited}` 作为事件（`herStepped` / `herWaited`）。
-- 合页：`ride` / `carried` / `crushCause` / `meltCause` 对 `her` 跑同一段；任一为死 → 和你的 `fall` 一样整关重来（两人都回开局）。
+- 合页：`ride` / `carried` / `crushCause` / `meltCause` 对 `her` 跑同一段；任一为死 → 整关重来（两人都回开局，板和书也回开局；2026-12-22 起引擎和网页版真的照做，`design-vol5.md` §1）。
 - `isWin`：reply 关 = 同行且（合同叠 ｜ 开同格），不看 `G`。
 - a11y `herEvents`：只播 `herWaits`（toast）、`herHere`（她换到你这页）、被压 / 落水（toast）。
 - 不动：`roll` 不把她当刹车；三折不应（十八 / 二十再扩）。

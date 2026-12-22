@@ -8,7 +8,8 @@
 //   2. you: crushed / off the book / carried by the shadow you stand on / fallen     3. she: the same (not after your death)
 //   4. a slide may have brought you together: win?
 //   5. the posture changed: shut = the press (stamp, then the crane under you, then the one under her); win?
-// A death sends both of you home and the page goes on to where it was going (a trifold is laid out flat instead and the turn ends).
+// A death sends you home and the page goes on to where it was going. On a level with her (`reply`) and on a trifold it starts the level over
+// instead: the board as drawn, both of you at home, the book flat, and the turn ends (docs/design-vol5.md §1).
 //
 // Angles are FOLD angles (0 flat … 180 shut) of the crease in view: the book's, or with s.face === 2 the third page's own.
 'use strict';
@@ -21,6 +22,7 @@
     return { s: L.create(level), angle: 0, src: null, herSrc: null, won: false, pressed: false, mode: 'open', undo: [] };
   }
   const shade = (e) => L.shadows(e.s, e.angle);
+  const startsOver = (s) => L.trifold(s) || !!s.reply;   // what a death does here
   const onFlap = (e) => L.trifold(e.s) && e.s.face === 2;
   // the map column behind a visible column (trifold face 2: the left page lies aside at −4…−1)
   const mapCol = (s, c, r) => (c < 0 ? c + L.N : L.colOf(s, c, r));
@@ -29,14 +31,13 @@
     if (!e.won && L.isWin(e.s, e.mode)) { e.won = true; ev.push({ type: 'win' }); }
     return e.won;
   }
-  // Someone died: both go home. A trifold starts again as the level began, laid out flat: true = the turn is over.
+  // Someone died: you go home, or the level starts over, laid out flat: true = the turn is over.
   function die(e, cause, ev) {
     const s = e.s;
     ev.push({ type: 'die', cause });
     e.src = e.herSrc = null;
-    if (L.trifold(s)) { L.restart(s); e.angle = 0; e.mode = 'open'; e.pressed = false; return true; }
+    if (startsOver(s)) { L.restart(s); e.angle = 0; e.mode = 'open'; e.pressed = false; return true; }
     s.char = { ...s.start };
-    if (s.reply) s.init.forEach((row, r) => { const c = row.indexOf('G'); if (c >= 0) s.her = { c, r }; });
     return false;
   }
 
@@ -203,9 +204,10 @@
     ev.push({ type: 'flip' });
     e.src = e.herSrc = null;
     const was = s.char, { events, crush } = L.flip(s);
-    if (crush || c) {   // the level starts again under the shut book
+    if (crush || c) {   // the level starts again under the shut book (with her in it: laid out flat, as after any death)
       ev.push({ type: 'die', cause: crush || (c === 'glue' ? 'herGlue' : 'herStone') });
       L.restart(s); e.pressed = false;
+      if (s.reply) { e.angle = 0; e.mode = 'open'; }
       return { ev };
     }
     s.char = was; press(e, events, ev);
@@ -272,6 +274,6 @@
     return r;
   }
 
-  const api = { SUB, create, shade, onFlap, mapCol, turn, rest, steps, way, route, step, stepTo, follow, walk, flip, creaseBlock, crease, pushUndo, undo, restart, act };
+  const api = { SUB, create, shade, startsOver, onFlap, mapCol, turn, rest, steps, way, route, step, stepTo, follow, walk, flip, creaseBlock, crease, pushUndo, undo, restart, act };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldEngine = api;
 })(this);

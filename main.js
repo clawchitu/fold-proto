@@ -23,7 +23,7 @@
   const done = new Set(JSON.parse(localStorage.getItem('fold.done') || '[]'));
 
   // g: the game (tools/engine.js); state = g.s, its board. `angle` is the hinge as DRAWN: g.angle, except while a new level's book still
-  // swings open and for the moment a fall is shown on a trifold (the engine has already laid it flat).
+  // swings open and for the moment a fall is shown that starts the level over (the engine has already laid it flat).
   let index = 0, g, state, angle = 0;
   const mode = () => g.mode;
   const intro = () => LEVELS[index].id === 'bridge';   // the first level of the whole game: the one with the ghost hand. The page also runs with volume five alone (tools/build-vol5.js), so what belongs to a level goes by the level, not by its number
@@ -33,6 +33,7 @@
   // left edge while the book lies flat. `angle` is always the hinge IN VIEW: the book's, or (face 2) the third page's —
   // logic.js reads face 2 as an ordinary book right | third, so every rule below applies unchanged.
   const tri = () => !!state && F.trifold(state);
+  const startsOver = () => !!state && E.startsOver(state);   // a death lays this level out flat, as it began (volume five, trifolds)
   ui.third = document.createElement('div'); ui.third.className = 'page third'; ui.third.id = 'page-third'; ui.third.hidden = true;
   ui.third.innerHTML = '<div class="light"></div>'; ui.right.appendChild(ui.third);
   ui.book.addEventListener('click', (e) => { if (!e.target.closest('.cell') && e.target !== ui.grab && state && !g.won && !demo) { const u = underneath(e); if (covered(u)) sayCovered(u.c, u.r); } });   // on its margin, over a square of the flat page
@@ -353,7 +354,7 @@
     const has = (type) => ev.some((x) => x.type === type), dead = ev.find((x) => x.type === 'die');
     const rolls = ev.filter((x) => x.type === 'roll'), events = stampsOf(ev);
     shade = E.shade(g);
-    if (dead && tri()) return fall(dead.cause);   // the level has started again, laid out flat: shown once the fall is over
+    if (dead && startsOver()) return fall(dead.cause);   // the level has started again, laid out flat: shown once the fall is over
     // Loose stones (vol. 3 ch. 9): the page passed upright and they rolled. Say what moved.
     if (rolls.length) {
       paintTiles(); sound.slide();
@@ -391,11 +392,11 @@
   }
 
   // Someone died (vol. 5: you or HER) and the level starts again. The engine has it at its start already; here it is said why, and shown for
-  // a moment before the figures stand at home. A trifold starts again laid out flat, and the hand on the crease lets go of it.
+  // a moment before the figures stand at home. A trifold, and every level with her, starts over laid out flat, and the hand on the crease lets go of it.
   let fallT = null, letGo = false;
   function fall(cause, turned = false) {
     stopWalk();
-    const her = cause.startsWith('her'), el = her ? herEl : charEl, flat = tri();
+    const her = cause.startsWith('her'), el = her ? herEl : charEl, flat = startsOver();
     const text = t(turned && cause === 'stone' ? 'crushedFlip' : I18N.DEATHS[cause]);
     if (flat) { cancelTween(); letGo = true; }
     sound.fall();
@@ -447,7 +448,7 @@
       }
     } else if (a < F.FOLD_MIN - 10) setAngle.blocked = false;
     show(ev, was);
-    if (fallT && tri()) return;   // the letter as it was, until the fall is over
+    if (fallT && startsOver()) return;   // the letter as it was, until the fall is over
     angle = g.angle;
     if (g.mode === 'fold' && !demo) document.body.classList.remove('coach-fold');
     applyAngle();
@@ -459,9 +460,9 @@
   // landed, the slider was released) — the same beat on every device; the hinge of a folding phone is not an input (design-duo.md).
   // Leaning, the lit page's unshadowed ice melts (under your feet: you fall); laid flat, the water freezes back. Moving melts nothing.
   function rest() {
-    if (!state || g.won || demo || angle !== g.angle || (fallT && tri())) return;
+    if (!state || g.won || demo || angle !== g.angle || (fallT && startsOver())) return;
     const { ev } = E.rest(g), melted = ev.find((x) => x.type === 'melt'), froze = ev.find((x) => x.type === 'froze'), dead = ev.find((x) => x.type === 'die');
-    if (melted) { const at = melted.cells; if (!dead || !tri()) paintTiles(); sound.slide(); at.forEach(({ c, r }) => flash(cells[r][c])); toast(t('melted.n', { n: at.length })); bus.emit('melt', at); }
+    if (melted) { const at = melted.cells; if (!dead || !startsOver()) paintTiles(); sound.slide(); at.forEach(({ c, r }) => flash(cells[r][c])); toast(t('melted.n', { n: at.length })); bus.emit('melt', at); }
     if (froze) { paintTiles(); sound.tick(); toast(t('froze')); bus.emit('freeze', froze.cells); }
     else if (angle === 0 && !E.onFlap(g) && state.thaw && state.grid.some((row) => row.includes('u'))) toast(t('thawed'));   // vol. 4 ch. 16: spring — the water stays
     if (dead) fall(dead.cause);
@@ -781,7 +782,7 @@
   document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { save(hold()); tweenTo(+b.dataset.a); }));
   $('#btn-flip').onclick = flipBook;
 
-  // the hand lets go of the hinge: the magnets, then it rests. After a fall that laid a trifold flat there is nothing left to let go of.
+  // the hand lets go of the hinge: the magnets, then it rests. After a fall that laid the letter flat there is nothing left to let go of.
   function letDown() { if (letGo) { if (!fallT) applyAngle(); return; } snap(); if (!tween) bus.emit('settle'); }   // a magnet pulling it settles when it gets there
   ui.slider.addEventListener('input', () => { const a = +ui.slider.value; if (!sliding) { save(hold()); sliding = true; } setAngle(a); });
   // `change` ends a drag, but the browser leaves it out when the slider is back at the value it began with (a fall lays the letter flat: 0 again).
@@ -813,7 +814,7 @@
     if (e.gamma == null) return;
     const target = Math.min(1, Math.abs(e.gamma) / 70) * 180;
     tiltA += (target - tiltA) * 0.25;
-    if (letGo) { if (fallT) return; letGo = false; tiltA = 0; }   // a trifold laid flat by a fall: the tilt takes hold again from there
+    if (letGo) { if (fallT) return; letGo = false; tiltA = 0; }   // the letter laid flat by a fall: the tilt takes hold again from there
     setAngle(tiltA);
   }
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) {

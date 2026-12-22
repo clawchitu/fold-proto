@@ -84,7 +84,35 @@ function run(levels, opts, out = { edges: 0, states: 0, bad: [] }) {
   for (const lv of levels) level(lv, opts, out);
   return out;
 }
-module.exports = { run, load, turn };
+// The solver takes a death for the end of a road. This search does not: it plays the game itself, dies, and goes on from wherever the game leaves it.
+// Fewest turns, then fewest steps: { turns, steps, acts, deaths }, or null. The solver's answer must be no dearer (roof19 once was: she was crushed, and the wax stuck).
+function throughDeaths(lv, angles) {
+  const copy = (e) => ({ ...e, s: { ...e.s, grid: e.s.grid.map((row) => row.slice()), char: { ...e.s.char }, her: e.s.her && { ...e.s.her } }, undo: [] });
+  const key = (e) => { const { char: y, her: h, face, grid } = e.s; return [y.c, y.r, h ? h.c : '', h ? h.r : '', face, e.angle, e.src, e.herSrc, grid.map((row) => row.join('')).join('/')].join(); };
+  const first = { e: E.create(lv), steps: 0, from: null, x: null, deaths: 0 }, seen = new Set();
+  let layer = [[first]];   // the states reached with this many turns, by steps
+  for (let turns = 0; layer.length; turns++) {
+    const next = [];
+    for (let steps = 0; steps < layer.length; steps++) for (let i = 0, b = layer[steps] || []; i < b.length; i++) {   // `b` grows: taking the other crease is free
+      const n = b[i], k = key(n.e);
+      if (n.e.won) { const acts = []; for (let m = n; m.from; m = m.from) acts.unshift(m.x); return { turns, steps, acts, deaths: n.deaths }; }
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const go = (x, to, at) => {
+        const e = copy(n.e), r = E.act(e, x);
+        if (r.no && !r.ev.length && e.angle === n.e.angle) return;
+        (to[at] || (to[at] = [])).push({ e, from: n, x, deaths: n.deaths + (has(r.ev, 'die') ? 1 : 0) });
+      };
+      if (L.trifold(n.e.s)) go(['c'], layer, steps); else if (n.e.s.pages > 2) go(['f'], next, steps);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) go(['s', dc, dr], layer, steps + 1);
+      if (L.sealedAt(n.e.s, n.e.s.char.c, n.e.s.char.r) && n.e.mode !== 'fold') go(['w', L.mirror(n.e.s.char.c), n.e.s.char.r], layer, steps + 1);   // through the wax: one step
+      for (const a of angles) if (a !== n.e.angle) go(['a', a], next, steps);
+    }
+    layer = next;
+  }
+  return null;
+}
+module.exports = { run, load, turn, throughDeaths };
 
 if (require.main === module) {
   const LEVELS = require('../levels.js'), ids = process.argv.slice(2).filter((x) => !x.startsWith('-'));
