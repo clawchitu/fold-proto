@@ -809,7 +809,9 @@ console.log('rule tests passed');
   assert.strictEqual(row('S...y...', 90, 0, 5).row, 'S...y...', 'somebody stands there');
   // the shut book: flat paper — no crush, its square a gap
   { const { e, types } = row('S......y', 180); assert.deepStrictEqual(types, ['press']); assert.ok(L.foldOpen(e.s, 0, 0)); assert.ok(!L.foldOpen(L.create({ map: ['S--..y..'] }), 2, 0)); assert.ok(!L.foldOpen(L.create({ map: ['S.x..y..'] }), 2, 0)); }
-  assert.strictEqual(L.cellBlock(L.create({ map: ['S..y....'] }), 3, 0, 'open'), 'goat'); assert.strictEqual(L.cellBlock(L.create({ map: ['S-....y.'] }), 1, 0, 'fold'), 'gap');
+  assert.strictEqual(L.cellBlock(L.create({ map: ['S..y....'] }), 3, 0, 'open'), 'goat'); assert.strictEqual(L.cellBlock(L.create({ map: ['S-....y.'] }), 1, 0, 'fold'), 'goat');
+  assert.deepStrictEqual(row('S...yr..').types, ['met'], 'face to face: said'); assert.deepStrictEqual(row('S...y.r.').types, ['roll'], 'they meet: the stone is what moved');
+  { const s = L.create({ map: ['S.-...G.', '-.x-----', '-.......'], relay: true }); assert.deepStrictEqual(L.pathBlock(s, { c: 3, r: 0 }, 'open', new Map()), { why: 'gap', c: 2, r: 0 }, 'the blocker that would open the road'); }
   // glue takes it as a goat; not onto somebody. a crane does not land on it. ice is not crushed. it shades like a stone
   assert.strictEqual(row('Sg....y-', 180).row, 'Sy......'.replace(/.$/, '-')); assert.strictEqual(row('Sg....y-', 180, 0, 1).row, 'Sg....y-'); assert.strictEqual(row('Sh....y-', 180).row, 'Sh....y-'); assert.strictEqual(row('S~....y-', 180).row, 'S~....y-');
   for (const a of [100, 120, 140]) assert.deepStrictEqual([...L.shadows(L.create({ map: ['S-----y-'] }), a).keys()], [...L.shadows(L.create({ map: ['S-----x-'] }), a).keys()]);

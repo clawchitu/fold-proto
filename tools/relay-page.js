@@ -54,6 +54,20 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     await pass(); assert.strictEqual(e.s.phase, 1, q); if (lamp.join() === 'R,R') { E.turn(e, 0); await p.evaluate(() => FoldGame.foldTo(0)); await p.waitForTimeout(600); await pass(); assert.ok(e.won); assert.ok(await p.evaluate(() => !document.querySelector('#sheet-win').hidden)); }
   }
   console.log('carried to the door: page = engine');
+  // The hand leaves the book between two marks and he walks out: the angle she gets keeps the posture, and nothing passes upright by it
+  const slide = async (v) => { await p.evaluate((x) => { const s = document.querySelector('#fold'); s.value = x; s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); }, v); await p.waitForTimeout(450); };
+  for (const [from, v, want, mode] of [[130, 152, 150, 'open'], [0, 58, 55, 'open'], [130, 121, 125, 'open'], [0, 63, 65, 'pop']]) {
+    await p.goto(`${root0}?board=....S..G,--------`); await p.waitForTimeout(400); await p.evaluate((a) => FoldGame.foldTo(a), from); await p.waitForTimeout(600); await slide(v);
+    await p.evaluate(() => FoldGame.tap(7, 0)); await p.waitForTimeout(2800);
+    assert.deepStrictEqual(await p.evaluate(() => [FoldGame.state.phase, FoldGame.angle, FoldGame.mode, FoldGame.state.morning.angle]), [1, want, mode, want], 'left at ' + v);
+  }
+  // … and a turn is judged at the marks only, as the engine does it: here the shadow is gone by the next one
+  {
+    await p.goto(`${root0}?board=x---..-G,----S...`); await p.waitForTimeout(400); const e = E.create({ map: ['x---..-G', '----S...'], relay: true, lamp: ['L', 'R'] });
+    for (const a of [150, { c: 6, r: 0 }, 180]) { if (a.c) { E.walk(e, a); await p.evaluate(({ c, r }) => FoldGame.tap(c, r), a); } else { E.turn(e, a); await p.evaluate((x) => FoldGame.foldTo(x), a); } await settle(engine(e)); await p.waitForTimeout(700); }
+    assert.strictEqual(await page(), engine(e), 'between the marks nothing is judged');
+  }
+  console.log('between the marks: page = engine');
   // A hand on the crease, trembling round 90°: the page passes upright once, whichever way it came; stones and goats move one square for it.
   const base = root0, loose = LEVELS.find((l) => l.chapter === 9).id;
   for (const [url, relay] of [[`${base}?board=S......G,....-..r,....y...`, true], [`${base}?level=${loose}`, false]]) {

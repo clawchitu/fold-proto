@@ -127,7 +127,7 @@
   };
 
   // vol. 6 「羊」: one sheet folded along the back and stood up like a small tent — an outline, a bent horn, one fold
-  SVG.y = '<svg viewBox="0 0 40 40"><path class="hide" d="M6.5 34L8.5 17.5 5.5 13.5 11 16.5 23.5 16 28.5 9 36 14.5 34 17.5 29.5 18.5 29.5 34H26L22.5 25H14L10 34z"/><path class="fold" d="M8.5 17.5L23.5 16 29.5 18.5 29.5 22 22.5 25 14 25 8 22z"/><path class="hide" d="M28.5 9C26.5 2.5 18.5 1.5 13.5 7C18.5 6 22.5 7.5 24.7 13.8z"/><path class="hair" d="M8.5 17.5L29.5 18.5"/></svg>';
+  SVG.y = '<svg viewBox="0 0 40 40"><ellipse class="ground" cx="18.5" cy="34" rx="14.5" ry="2.6"/><path class="hide" d="M6.5 34L8.5 17.5 5.5 13.5 11 16.5 23.5 16 28.5 9 36 14.5 34 17.5 29.5 18.5 29.5 34H26L22.5 25H14L10 34z"/><path class="fold" d="M8.5 17.5L18 16.7V25H14L10 34H6.5z"/><path class="hide" d="M28.5 9C26.5 2.5 18.5 1.5 13.5 7C18.5 6 22.5 7.5 24.7 13.8z"/><path class="hair" d="M8.5 17.5L29.5 18.5"/></svg>';
 
   // vol. 6: the two ends of the walk — home (a roof and two walls, lit from inside at night) and the door (one small square of red paper, nothing written on it)
   const RELAY_SVG = {
@@ -235,6 +235,11 @@
       paintEl(el, t);
     }));
     if (relay()) cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('over-stone', c >= N && 'xrm'.includes(F.at(state, F.mirror(c), r)))));   // shut, the sheet over a stone shows that nobody can be there
+    if (relay()) {   // where last night moved a stone, a crane or a goat, the place it stood keeps a faint red ring all morning: it belongs to the red line
+      const was = state.phase === 1 && state.morning ? state.morning.grid : null, kin = (t) => (t === 'r' ? 'x' : t);
+      const stuck = state.init.join('').split('h').length > state.grid.flat().join('').split('h').length;   // a crane is missing: it lies on the glue it came down on
+      cells.forEach((row, r) => row.forEach((el, c) => { const t0 = state.init[r][c]; el.classList.toggle('was-here', !!was && 'xrhy'.includes(t0) && kin(was[r][c]) !== kin(t0)); el.classList.toggle('was-round', t0 === 'r'); el.classList.toggle('flat-crane', stuck && t0 === 'g' && F.at(state, c, r) === '.'); }));
+    }
     if (relay()) cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sunk', state.init[r][c] === '-' && F.at(state, c, r) === '.')));   // vol. 6: the stone that filled this gap still shows, a ring in the paper
     cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sealed-mate', c < 2 * N && F.at(state, c, r) !== 'w' && F.sealedAt(state, c, r))));   // vol. 5 ch. 19: the square the wax is stuck to carries the other half of the bridge
   }
@@ -303,12 +308,18 @@
   }
   const herHome = () => { let g = null; state.grid.forEach((row, r) => row.forEach((tile, c) => { if (tile === 'G') g = { c, r }; })); return g; };
 
-  // How much of the night's own view there is at hinge angle a (0–1). vol. 6: by the lamp in the house the shadows fall on the page that is lifted, so
-  // while it leans the book turns further and you look onto that page (it would stand edge-on to you at 60°); past 48° you see them through the paper.
+  // How much of the night's own view there is at hinge angle a (0–1). vol. 6: at night the shadows fall on the page that
+  // is lifted, and by day the way to the door is on it: while it leans the book turns further and you look onto that page (it would stand edge-on to
+  // you at 60°). Below 38° (page angle) you see it through the paper. Night and morning alike, so that at dawn nothing moves but the light.
   function night(a) {
-    if (!relay() || state.lamp !== 'L' || a <= 90) return 0;
-    const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    return ease((a - 90) / 14) * (1 - ease((a - 132) / 12));
+    const near = relay() && a <= 142.5;
+    if (relay() && near !== night.near) {   // the camera changes sides by itself: from facing the lifted page to looking through it
+      if (night.near != null) { ui.book.classList.add('swing'); clearTimeout(night.t); night.t = setTimeout(() => ui.book.classList.remove('swing'), 320); }
+      night.near = near;
+    }
+    if (!near || a <= 90) return 0;
+    const x = Math.min(1, (a - 90) / 14);
+    return x * x * (3 - 2 * x);
   }
   function applyAngle() {
     const a = angle, rad = (a * Math.PI) / 180;
@@ -318,11 +329,11 @@
     still.style.transform = '';
     // the camera orbits a little mid-fold so the standing page faces you, and recentres when closed
     const pw = ui.left.offsetWidth, shift = (pw / 2) * (1 - Math.cos(rad)) / 2 + (tri() && state.face !== 3 ? -pw / 2 : 0);   // ch. 12: three pages wide, centred
-    const by = 24 * Math.sin(rad), more = night(a), T = by + (Math.max(24, a - 72) - by) * more;   // vol. 6: turned further, and kept in the middle
+    const by = 24 * Math.sin(rad), more = night(a), T = by + (Math.min(62, Math.max(24, a - 72)) - by) * more;   // vol. 6: turned further, and kept in the middle
     const mid = (Math.cos((T * Math.PI) / 180) - Math.max(0, Math.cos(((a - T) * Math.PI) / 180))) * pw / 2;
-    ui.book.style.transform = `rotateX(16deg) translateX(${shift + (mid - shift) * more}px) rotateY(${T}deg)`;
+    ui.book.style.transform = `rotateX(16deg) translateX(${shift + (mid - shift) * more}px) translateZ(${(-0.45 * pw * more * Math.max(0, Math.sin((T * Math.PI) / 180))).toFixed(1)}px) rotateY(${T}deg)`;
     // tracing paper: the closing page's paper turns see-through, its tiles stay solid
-    const veil = a < 110 ? 1 : 1 - 0.62 * Math.min(1, (a - 110) / 70);
+    const veil = relay() && a > 142.5 ? 0.4 : a < 110 ? 1 : 1 - 0.62 * Math.min(1, (a - 110) / 70);
     lifted.style.backgroundColor = relay() ? '' : `rgba(247, 244, 238, ${veil.toFixed(3)})`; still.style.backgroundColor = '';
     lifted.style.setProperty('--veil', veil.toFixed(3));   // vol. 6: night and morning paint the paper in style.css
     ui.left.querySelector('.shade').style.opacity = flap ? '0' : (Math.sin(rad) * 0.55).toFixed(3);
@@ -337,13 +348,22 @@
     paintShadows();
     ui.book.dataset.mode = mode;
     ui.slider.value = Math.round(a);
-    ui.angleNum.textContent = Math.round(a) + '°';
+    const said = Math.round(relay() ? 180 - a : a);   // vol. 6: the page's angle, the one the texts speak of
+    ui.angleNum.textContent = said + '°';
     ui.modeWord.textContent = t('mode.' + (mode !== 'fold' && a >= F.SHADE_MIN ? 'lean' : mode));
-    ui.slider.setAttribute('aria-valuetext', `${ui.modeWord.textContent} ${Math.round(a)}°`);
+    ui.slider.setAttribute('aria-valuetext', `${ui.modeWord.textContent} ${said}°`);
     bus.emit('angle');
   }
 
   // Shadows of right-page stones, foreshortened by the lean of the page.
+  // vol. 6: below 38° the lifted page lies over the left one. The squares of it that hide the figure, or a shadow on the left page, turn to glass.
+  function covered() {
+    if (!relay()) return;
+    const low = mode !== 'fold' && angle > 142.5, hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > a.width * 0.2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height * 0.2;
+    const see = low ? [...(F.isRight(state.char.c) ? [] : [charEl]), ...ui.left.querySelectorAll('.shadow')].map((el) => el.getBoundingClientRect()) : [];
+    cells.forEach((row) => row.forEach((el, c) => c >= N && el.classList.toggle('glass', see.length > 0 && see.some((b) => hit(b, el.getBoundingClientRect())))));
+  }
+  bus.on('arrive', covered); bus.on('dawn', covered); bus.on('undo', () => setTimeout(covered, 480)); bus.on('passAgain', () => setTimeout(covered, 480));
   function paintShadows() {
     const squash = Math.max(0.3, -Math.cos((angle * Math.PI) / 180));
     for (const [key, el] of shadowEls) if (!shade.has(key)) { el.remove(); shadowEls.delete(key); }
@@ -355,7 +375,7 @@
         el.style.setProperty('--y', r); ((tri() && state.face === 2) || q >= N ? ui.right : ui.left).appendChild(el); shadowEls.set(key, el);   // q ≥ N: the left-bank lamp throws them onto the lifted page   // face 2: the right page is the flat page
       }
       el.style.setProperty('--x', q % N); el.style.setProperty('--squash', squash.toFixed(3));
-      el.dataset.src = src;
+      el.dataset.src = src; el.classList.toggle('on-water', relay() && !F.isFloor(F.at(state, q, r)));
     }
   }
 
@@ -423,7 +443,10 @@
 
   // ---------- fold angle ----------
   let lastA = 0, lastT = 0;
-  function setAngle(a, fromUser = true) {
+  // the hinge rests between two marks (or a tap comes while it moves): judge that angle too, once
+  function rested() { if (state && relay() && angle % 5 && !won && !dying && !dawnSteps && !demo) { updateShade(); if (!dying && !dawnSteps) paintShadows(); } }
+  bus.on('settle', () => { rested(); covered(); });
+  function setAngle(a, fromUser = true, onWay = false) {
     a = Math.max(0, Math.min(180, a));
     if (dying || (fromUser && (dragDead || dawnHeld()))) { ui.slider.value = Math.round(angle); return; }   // vol. 6: the pass is starting again; this drag is over
     if (fromUser && dawnSteps) finishDawn();
@@ -438,12 +461,11 @@
     if (relay() && !won) for (let up = a > angle; ;) {
       const mark = (up ? Math.floor(angle / 5 + 1e-9) + 1 : Math.ceil(angle / 5 - 1e-9) - 1) * 5;
       if (up ? mark >= a : mark <= a) break;
-      setAngle(mark, false);
+      setAngle(mark, false, true);
       if (dying || dawnSteps || won) { if (!won) return; break; }
     }
     const now = performance.now(), dt = Math.max(1, now - lastT);
-    sound.rustle(Math.abs(a - lastA) / dt * 16);
-    lastA = a; lastT = now;
+    if (!onWay) { sound.rustle(Math.abs(a - lastA) / dt * 16); lastA = a; lastT = now; }
     clearTimeout(setAngle.quiet); setAngle.quiet = setTimeout(() => sound.rustle(0), 90);
     // ch. 12: the third page will not fold down onto a stone under your feet — the fold stops short, with a toast (not a death)
     const folding = state && tri() && state.face === 2 && a >= F.FOLD_MIN;
@@ -459,7 +481,7 @@
     if (a !== prevA) heading = Math.sign(a - prevA);
     if (won) { shade = F.shadows(state, a); mode = next; applyAngle(); return; }   // nothing moves any more, the page only turns
     if (state && F.passes(prevA, a)) rollStones();   // vol. 3: the lifted page passed upright — loose stones roll before the shadows are read
-    if (!demo && state) updateShade();
+    if (!demo && state && (!relay() || a % 5 === 0)) updateShade();   // vol. 6: judged where the engine judges — at the 5° marks, and where the hinge comes to rest (rested)
     if (dying || dawnSteps) { applyAngle(); return; }   // crushed or fallen, or he is out of the door: nothing more happens on this sheet
     if (next !== mode) changeMode(mode, next);
     if (next === 'fold' && !demo) document.body.classList.remove('coach-fold');
@@ -485,14 +507,29 @@
   bus.on('settle', rest);
 
   // Loose stones (vol. 3 ch. 9): the page passed upright. Roll them, repaint, say what moved.
+  // vol. 6: one pass of the page, in one line — what filled the river, what rolled and climbed, who held whom
+  function passWords(events) {
+    const col = (e) => t('col', { c: e.cells[1].c + 1 }), of = (k) => events.filter((e) => e.type === k), out = [];
+    for (const e of of('roll')) if (e.filled) out.push(t('relay.filled', { pos: t('pos', { r: e.cells[1].r + 1, c: e.cells[1].c + 1 }) }));
+    const r = of('roll').filter((e) => !e.filled), y = of('climb');
+    if (r.length && y.length) out.push(t('relay.both', { a: col(r[r.length - 1]), b: col(y[y.length - 1]) }));
+    else if (r.length) out.push(t('rolled', { col: col(r[r.length - 1]) }));
+    else if (y.length) out.push(t('climbed', { col: col(y[y.length - 1]) }));
+    if (of('climbHeld').length) out.push(t('climbHeld'));
+    if (of('met').length) out.push(t('relay.met'));
+    return out.map((x) => (out.length > 1 && !/[。.]$/.test(x) ? x + ('zh ja'.includes(window.I18N.lang) ? '。' : '.') : x)).join('zh ja'.includes(window.I18N.lang) ? '' : ' ');
+  }
+  function shove(events) {   // held: the goat tries the step and the stone stirs
+    for (const e of events) if (e.type === 'met' || e.type === 'climbHeld') { const [g, s] = e.cells; flash(cells[g.r][g.c], 'tries'); if (s) flash(cells[s.r][s.c], 'stirs'); }
+  }
   function rollStones() {
     const events = F.roll(state);
     if (!events.length) return;
     paintTiles(); sound.slide();
     events.forEach((e) => { const to = e.cells[e.cells.length - 1]; flash(cells[to.r][to.c]); });
     const last = events[events.length - 1];
-    if (last.type === 'climbHeld') { toast(t('climbHeld')); bus.emit('roll', events); return; }
-    toast(t(last.type === 'climb' ? 'climbed' : last.sank ? 'rolledSank' : last.slid ? 'rolledSlid' : last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: mapCol(last.cells[1].c, last.cells[1].r) + 1 }) }));   // vol. 4 ch. 14: on ice it slid, or sank
+    if (relay()) { toast(passWords(events)); shove(events); bus.emit('roll', events); return; }
+    toast(t(last.sank ? 'rolledSank' : last.slid ? 'rolledSlid' : last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: mapCol(last.cells[1].c, last.cells[1].r) + 1 }) }));   // vol. 4 ch. 14: on ice it slid, or sank
     bus.emit('roll', events);
   }
 
@@ -604,6 +641,7 @@
     if (won || dying) return;
     if (dawnHeld()) return;
     if (dawnSteps) return finishDawn();   // a tap while the day breaks: get on with it
+    rested(); if (dying || dawnSteps) return;
     stopWalk();
     if (tri() && state.face === 2 && mode === 'fold') { sound.nope(); const text = t('tri.walkFolded'); toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'folded', text }); return; }
     if (tri() && state.face === 2 && state.char.c < 0) { sound.nope(); const text = t('tri.aside'); toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'aside', text }); return; }
@@ -613,7 +651,8 @@
       sound.nope(); flash(cells[r][c], 'nope');
       const b = F.pathBlock(state, target, mode, shade) || { why: 'gap', c, r };
       const why = mode === 'fold' && b.why === 'stone' ? 'stoneTop' : mode === 'fold' && b.why === 'card' ? 'stoneUnder' : b.why;
-      const text = t('cantReachWhy', { why: t('why.' + why), pos: t('pos', { r: b.r + 1, c: (mode === 'fold' ? b.c : mapCol(b.c, b.r)) + 1 }) });
+      const stack = relay() && mode === 'fold' && t('relay.stack', { r: b.r + 1, c: b.c + 1 });
+      const text = stack ? (b.why === 'goat' ? t('relay.flatGoat', { pos: stack }) : t('cantReachWhy', { why: t('why.' + why), pos: stack })) : t('cantReachWhy', { why: t('why.' + why), pos: t('pos', { r: b.r + 1, c: (mode === 'fold' ? b.c : mapCol(b.c, b.r)) + 1 }) });
       toast(text);
       bus.emit('blocked', { c, r, why: 'path', reason: b.why, text });
       return;
@@ -630,6 +669,7 @@
     if (won || demo || dying) return;
     if (dawnHeld()) return;
     if (dawnSteps) return finishDawn();
+    rested(); if (dying || dawnSteps) return;
     stopWalk();
     if (tri() && state.face === 2 && (mode === 'fold' || state.char.c < 0)) { sound.nope(); const text = t(mode === 'fold' ? 'tri.walkFolded' : 'tri.aside'); toast(text); bus.emit('blocked', { why: 'step', reason: 'flap', text }); return; }
     const ch = state.char, col = (p) => (mode === 'fold' ? F.proj(p.c) : p.c);
@@ -790,7 +830,10 @@
     // a book still moving stops where it is as he steps out (tools/relay.js ends the night on that step too); shut is shut all the way
     stopWalk(); cancelTween(); dragDead = dragging; tiltHold = true;
     // … on the 5° step the rules look at next, so that the sheet she gets is one the solver knows
-    if (mode === 'fold' ? angle < 180 : angle % 5) { settling(); angle = mode === 'fold' ? 180 : (heading > 0 ? Math.ceil(angle / 5) : Math.floor(angle / 5)) * 5; applyAngle(); }
+    if (mode === 'fold' ? angle < 180 : angle % 5) {
+      const up = Math.ceil(angle / 5) * 5, down = Math.floor(angle / 5) * 5, keeps = (x) => F.modeOf(x) === mode && !F.passes(angle, x);
+      settling(); angle = mode === 'fold' ? 180 : keeps(heading > 0 ? up : down) ? (heading > 0 ? up : down) : heading > 0 ? down : up; applyAngle();
+    }
     const quick = reduced.matches, long = !quick && !localStorage.getItem('fold.dawn'), b = document.body.classList;
     b.toggle('long-dawn', long);
     const door = ui.book.querySelector('.cell[data-kind="goal"]');
@@ -801,7 +844,9 @@
         F.dawn(state, angle); sound.air(); ui.toast.classList.remove('show'); door.classList.remove('lit');
         nightTrail = trail; trail = []; hintRung = 0; rideSrc = null;
         b.add('dawning'); clearTimeout(breakDay.t); breakDay.t = setTimeout(() => b.remove('dawning', 'long-dawn'), long ? 3000 : 1900);
-        shade = F.shadows(state, angle); daylight(quick); settling(); applyAngle();
+        if (!quick) for (const el of shadowEls.values()) { const old = el.cloneNode(); old.classList.add('fades'); el.parentNode.appendChild(old); setTimeout(() => old.remove(), long ? 1400 : 700); }
+        shade = F.shadows(state, angle); daylight(quick); paintTiles(); settling(); applyAngle();
+        if (!quick) for (const el of shadowEls.values()) if (el.parentNode === ui.left) { el.classList.add('grows'); el.style.animationDelay = (long ? 2.3 : 0.95) + 's'; }
       }],
       [long ? 2600 : 1150, () => { header(); placeChar(true); void charEl.offsetWidth; charEl.classList.remove('gone'); sound.morning(); bus.emit('dawn', { text: t('relay.dawn') }); }],
     ];
@@ -811,7 +856,7 @@
   }
   // A tap or a drag while the day breaks gets on with it — but the first dawn holds for its first second and a half.
   const dawnHeld = () => !!dawnSteps && performance.now() < dawnSteps.hold;
-  function finishDawn() { const left = dawnSteps; if (!left) return; clearTimeout(left.timer); dawnSteps = null; left.forEach(([, f]) => f()); }
+  function finishDawn() { const left = dawnSteps; if (!left) return; clearTimeout(left.timer); dawnSteps = null; left.forEach(([, f]) => f()); document.querySelectorAll('.shadow.grows').forEach((el) => el.classList.remove('grows')); document.querySelectorAll('.shadow.fades').forEach((el) => el.remove()); }
   function dropDawn() { if (dawnSteps) clearTimeout(dawnSteps.timer); dawnSteps = null; document.body.classList.remove('dawning', 'long-dawn'); if (charEl) charEl.classList.remove('gone', 'joy'); }
   // the book moves to where the sheet was left, without passing anything on the way (undo, a pass started again)
   function settling() { const b = ui.book.classList; b.add('settling'); clearTimeout(settling.t); settling.t = setTimeout(() => b.remove('settling'), 480); }

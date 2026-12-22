@@ -262,6 +262,7 @@
       if (isStone(R) || (isStone(L) && !isFloor(R))) return 'stone';
       if (isStone(L)) return 'card';
       if (L === 'D' || R === 'D' || L === 'A' || R === 'A') return 'door';
+      if (L === 'y' || R === 'y') return 'goat';
       return 'gap';
     }
     const t = at(s, c, r);
@@ -301,10 +302,27 @@
         if (b && b.why !== 'edge') cands.push(b);
       }
     }
+    if (s.relay) return nearestCure(s, target, mode, sh, cands) || { why: 'gap', c: col(target.c), r: target.r };
     const rank = { together: 0, door: 1, card: 2, stone: 3, goat: 3, crease: 4, gap: 5 };   // ch. 19: the wax first — that way is open, only not in this beat: it is the step you are refused on the way there
     const dist = (b) => Math.abs(b.c - col(target.c)) + Math.abs(b.r - target.r);
     cands.sort((a, b) => dist(a) - dist(b) || rank[a.why] - rank[b.why]);
     return cands[0] || { why: 'gap', c: col(target.c), r: target.r };
+  }
+
+  // vol. 6: which of the blockers to name. The one that, out of the way, would open the shortest road to the target; when no single one would,
+  // the first there is of a goat, a gap, the crease, a stone — the nearest of its kind.
+  function nearestCure(s, target, mode, sh, cands) {
+    const rank = { goat: 0, gap: 1, crease: 2, door: 3, card: 4, stone: 4 }, col = (c) => (mode === 'fold' ? proj(c) : c);
+    const far = (b) => Math.abs(b.c - col(target.c)) + Math.abs(b.r - target.r);
+    const cured = (b) => {
+      if (b.why === 'crease' || b.why === 'edge') return Infinity;
+      const w = { ...s, grid: s.grid.map((row) => row.slice()) };
+      for (const c of mode === 'fold' ? [b.c, mirror(b.c)] : [b.c]) if (mode !== 'fold' || isBlock(at(w, c, b.r)) || c === b.c) put(w, c, b.r, '.');
+      const p = findPath(w, target, mode, sh); return p ? p.length : Infinity;
+    };
+    const all = cands.map((b) => ({ b, len: cured(b), k: rank[b.why] ?? 5, d: far(b) }));
+    all.sort((x, y) => (x.len === y.len ? x.k - y.k || x.d - y.d : x.len - y.len));
+    return all.length ? all[0].b : null;
   }
 
   // Standing on nothing but a shadow? Then the shadow carries the character when the angle changes.
@@ -530,14 +548,18 @@
       put(s, d, r, ahead === '.' ? 'r' : '.');
       events.push({ type: 'roll', cells: [{ c, r }, { c: d, r }], filled: ahead !== '.', slid, sank });
     }
-    events.push(...climb(s, held));
+    const up = climb(s, held);
+    // a loose stone and a goat that hold each other, and neither moved: worth a word
+    if (!events.length && !up.length) for (let r = 0; r < s.h; r++) for (let c = N; c < 2 * N - 1; c++) if (at(s, c, r) === 'y' && at(s, c + 1, r) === 'r') up.push({ type: 'met', cells: [{ c, r }, { c: c + 1, r }] });
+    events.push(...up);
     return events;
   }
   // Paper goat (vol. 6 「过年」, docs/design-vol6.md §6): 'y'. On the same beat, after the stones, every goat on the lifted page climbs ONE cell
   // away from the crease — onto plain paper only; anything else ahead (a gap, a stone, whoever stands there, the page edge) and it stays. The one
   // farthest from the crease goes first. Standing it blocks the way and the light like a stone; in the shut book it lies flat: it crushes
   // nothing, and its square is a gap there (shutBlock). Goats on the flat left page never move. Events: { type: 'climb', cells: [from, to] },
-  // { type: 'climbHeld', cells: [goat] } when it would have climbed but for somebody.
+  // { type: 'climbHeld', cells: [goat] } when it would have climbed but for somebody; roll() adds { type: 'met', cells: [goat, stone] } when
+  // nothing on the page moved and the two stand face to face.
   function climb(s, held) {
     const events = [];
     for (let r = 0; r < s.h; r++) for (let c = 2 * N - 2; c >= N; c--) {
