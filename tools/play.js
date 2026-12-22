@@ -110,7 +110,7 @@ function render() {
 }
 // What a death says; sayDeath adds where everybody is now.
 const WHY = { off: 'The book closed with the third page lying open: it swung out past the left page onto the table, and you went with it — off the book.', glue: 'You stood on glue: closing pulled the stone opposite onto your square.', stone: 'A stone on the closing page came down on you.', fell: 'The shadow slid away and you fell.', melt: 'The ice under your feet melted: you fell into the river.',
-  herGlue: 'SHE stood on glue: closing pulled the stone opposite onto her square.', herStone: 'A stone on the closing page came down on HER.', herOff: 'A stone on the closing page came down on HER.', herFell: 'The shadow under HER slid away and she fell.', herMelt: 'The ice under HER melted: she fell into the river.' };
+  herGlue: 'SHE stood on glue: closing pulled the stone opposite onto her square.', herStone: 'A stone on the closing page came down on HER.', herOff: 'The book closed with the third page lying open: it swung out past the left page onto the table, with HER on it — off the book.', herFell: 'The shadow under HER slid away and she fell.', herMelt: 'The ice under HER melted: she fell into the river.' };
 function sayDeath(cause) {
   if (TRI) say(WHY[cause] + ' Back to the start: the letter laid out flat again as the level began.');
   else say(WHY[cause] + ` Back to the start (col ${s.start.c + 1}, row ${s.start.r + 1}${s.her ? `; she is back at G, col ${herHome().c + 1}, row ${herHome().r + 1}` : ''}; the book stays as it is${s.face ? ', third page still turned towards the left page' : ''}).`);

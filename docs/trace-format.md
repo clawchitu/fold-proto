@@ -168,12 +168,22 @@ Every action except `u` first saves map, face, both figures, angle and the press
 
 Files by volume: chapters 1–4, 5–8, 9–12, 13–16, 17–20.
 
-## 12. Open until A2
+## 12. The files
 
-These fixtures show the engine as it is. Where A2 changes a rule they are written again, so the native side should start from A2's.
+Written with the rules of volume five as they are since 2026-12-22 (A2). The solver and the engine agree on every edge (`tools/parity.js`), so nothing here is provisional.
 
-- D1: shut, `findPath` marks squares visited by stack, not by square.
-- D2: a turn that starts from a shut book judges squares again at every sub-step ≥ 155. Native holds you there. (The turn that shut the book does hold.)
-- `s15` avoids 165° because of D3.
-- `pathBlock` has no rank for `together` among equally near blockers. No line of the present fixtures depends on it.
-- The other known differences between solver and engine are listed in `tools/parity.js` `KNOWN`.
+| File | Lines | Bytes | SHA-256, first 16 digits |
+|---|---|---|---|
+| `vol1.jsonl` | 5328 | 321226 | `2217755b50d7fd60` |
+| `vol2.jsonl` | 5936 | 374486 | `7a62e384183fd7de` |
+| `vol3.jsonl` | 4652 | 310914 | `743a43e355870bae` |
+| `vol4.jsonl` | 3926 | 260615 | `58a75369d5f8cce7` |
+| `vol5.jsonl` | 12255 | 763825 | `d1713cb61bc9e71b` |
+
+What A2 changed in them, against the ones written by A1:
+
+- The shut book holds whoever stands on it for as long as `a` ≥ 155, also in a later turn.
+- `best` rests at another angle in three shipped levels (same squares, turns and steps): `settle`, third lean 110° instead of 100°; `bend`, last lean 140° instead of 150°; `river`, first lean after the close 140° instead of 150°.
+- `s15` uses 165° again.
+- Over the letter in face 2 is not a win: `isWin` reads that view as an open book.
+- `pathBlock`: among blockers equally near the target, `together` comes first, then `door`, `card`, `stone`, `crease`, `gap`.

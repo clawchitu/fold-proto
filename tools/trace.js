@@ -11,8 +11,6 @@ const G = require('./gen.js');
 const E = require('./engine.js');
 const CASES = require('./trace-cases.js');
 
-// 15° steps without 165°: the solver would press the shut book a second time there (D3, tools/parity.js). A2 puts 165 back: use C.STEPPED.
-const STEPPED = C.STEPPED.filter((a) => a !== 165);
 const FIRST = LEVELS.findIndex((l) => l.chapter === 6);   // the levels before chapter 6 do not name their chapter (check.js CHAPTER_START)
 const volumeOf = (lv) => (lv.chapter ? Math.ceil(lv.chapter / 4) : LEVELS.indexOf(lv) >= 25 && LEVELS.indexOf(lv) < FIRST ? 2 : 1);
 
@@ -159,7 +157,7 @@ if (!arg) { console.log('node tools/trace.js <dir> | --self'); process.exit(1); 
 if (arg === '--self') {
   let bad = 0;
   const attempt = (f) => { try { f(); } catch (err) { bad++; console.log('✗ ' + err.message); } };
-  for (const lv of LEVELS) { attempt(() => solved(lv, 'best', C.ANGLES)); attempt(() => solved(lv, 's15', STEPPED)); }
+  for (const lv of LEVELS) { attempt(() => solved(lv, 'best', C.ANGLES)); attempt(() => solved(lv, 's15', C.STEPPED)); }
   CASES.forEach((k) => attempt(() => negative(k)));
   console.log(bad ? `${bad} FAILED` : `${LEVELS.length} levels: the shortest solution and the shortest in 15° steps win in the engine; ${CASES.length} cases that must fail do (${took()})`);
   process.exit(bad ? 1 : 0);
@@ -171,7 +169,7 @@ for (let v = 1; v <= 5; v++) {
   const out = [head];
   for (const lv of LEVELS.filter((l) => volumeOf(l) === v)) {
     const best = solved(lv, 'best', C.ANGLES);
-    out.push(...best.lines, ...solved(lv, 's15', STEPPED).lines);
+    out.push(...best.lines, ...solved(lv, 's15', C.STEPPED).lines);
     const [n, len] = lv.reply ? RANDOM.reply : RANDOM.old;
     for (let i = 0; i < n; i++) out.push(...randomPlay(lv, i, len, best.acts).lines);
     for (const k of CASES.filter((x) => x.level === lv.id)) out.push(...negative(k).lines);

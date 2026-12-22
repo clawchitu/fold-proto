@@ -1,9 +1,6 @@
 // Solver against engine: every edge the solver explores (tools/check.js: a turn of the hinge or of the third page, a flip, a step), replayed
 // in the game (tools/engine.js) from the same state, must end in the same state: figures, angle, face, every square, won or not,
 // dead, or refused. tools/test.js runs a sample; `node tools/parity.js [level id …]` runs every edge on every level.
-//
-// KNOWN is for a disagreement that has to stay open for a while: { name: (edge, solver, engine) => true for exactly that shape }. Those are
-// counted, not failed. Empty since A2 (2026-12-22): D2, D3 and N1–N6 of the A1 pull request are fixed.
 'use strict';
 const L = require('../logic.js');
 const C = require('./check.js');
@@ -41,9 +38,7 @@ function turn(e, a, flap) {
   return { ev, no };
 }
 
-const KNOWN = {};
-
-function level(lv, { angles = C.ANGLES, every = 1, offset = 0, } = {}, out) {
+function level(lv, { angles = C.ANGLES, every = 1, offset = 0 } = {}, out) {
   const B = C.grids(lv); B.level = lv;
   const start = C.startOf(B), seen = new Set([C.keyOf(start)]), queue = [start];
   const add = (n) => { if (n) { const k = C.keyOf(n); if (!seen.has(k)) { seen.add(k); queue.push(n); } } };
@@ -51,8 +46,6 @@ function level(lv, { angles = C.ANGLES, every = 1, offset = 0, } = {}, out) {
   const report = (x, want, got) => {
     out.edges++;
     if (want === got) return;
-    const known = Object.keys(KNOWN).find((k) => KNOWN[k](x, want, got));
-    if (known) { (out.known[known] = out.known[known] || {})[lv.id] = (out.known[known][lv.id] || 0) + 1; return; }
     out.bad.push({ level: lv.id, from: show(B, x.s), edge: x.kind === 'turn' ? `${x.flap ? 'flap ' : ''}→ ${x.a}°` : x.kind + (x.n ? ` ${x.n.c},${x.n.r}` : ''), solver: want, engine: got });
   };
   for (let i = 0; i < queue.length; i++) {
@@ -87,11 +80,11 @@ function level(lv, { angles = C.ANGLES, every = 1, offset = 0, } = {}, out) {
   out.states += queue.length;
 }
 
-function run(levels, opts, out = { edges: 0, states: 0, known: {}, bad: [] }) {
+function run(levels, opts, out = { edges: 0, states: 0, bad: [] }) {
   for (const lv of levels) level(lv, opts, out);
   return out;
 }
-module.exports = { run, load, turn, KNOWN };
+module.exports = { run, load, turn };
 
 if (require.main === module) {
   const LEVELS = require('../levels.js'), ids = process.argv.slice(2).filter((x) => !x.startsWith('-'));
@@ -99,10 +92,10 @@ if (require.main === module) {
   let bad = 0;
   for (const [name, angles] of [['the solver\'s angles', C.ANGLES], ['15° steps', C.STEPPED]]) {
     const out = run(pick, { angles });
-    console.log(`${name}: ${pick.length} levels, ${out.states} states, ${out.edges} edges, ${out.bad.length} unexplained; known ${JSON.stringify(out.known)}`);
+    console.log(`${name}: ${pick.length} levels, ${out.states} states, ${out.edges} edges, ${out.bad.length} disagreements`);
     const seen = {};
     for (const b of out.bad) { seen[b.level] = (seen[b.level] || 0) + 1; if (seen[b.level] <= 2) console.log(JSON.stringify(b, null, 1)); }
-    if (out.bad.length) console.log('unexplained per level', JSON.stringify(seen));
+    if (out.bad.length) console.log('per level', JSON.stringify(seen));
     bad += out.bad.length;
   }
   console.log(`${((Date.now() - t0) / 1000).toFixed(1)} s`);
