@@ -155,7 +155,7 @@ const CASES = {
     for (const motion of ['no-preference', 'reduce']) {
       await p.emulateMedia({ reducedMotion: motion }); await level(lv); await p.click('.presets [data-a="90"]'); await idle(); assert.strictEqual((await get()).angle, 90);
       await p.evaluate(() => { const raf = window.requestAnimationFrame; window.requestAnimationFrame = (f) => { window.requestAnimationFrame = raf; return raf(() => { window.early = true; f(performance.now() - 60); }); }; });
-      await p.click('.presets [data-a="135"]'); await idle(); assert.strictEqual(await p.evaluate(() => window.early), true);
+      await p.click('.presets [data-a="135"]'); await p.waitForFunction(() => FoldGame.angle === 135, null, { timeout: 10000 }).catch(() => {}); await idle(); assert.strictEqual(await p.evaluate(() => window.early), true);
       assert.deepStrictEqual([(await get()).angle, await rows()], [135, after(90, 135)], motion);
     }
     await p.emulateMedia({ reducedMotion: 'no-preference' });
