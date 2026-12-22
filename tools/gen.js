@@ -56,73 +56,14 @@ function prep(level) {
   };
   const goal = C.goalOf(base);
   // events of the first close, plus anything a turn adds: used by roles() for the 'moved' stone role
-  return { level, base, G, press, roll, carry, melt, freeze, ice, pages, traj, h: base.h, w: base.w, world, shadowsAt, goal,
+  return { level, base, grids: G, G, press, roll, carry, melt, freeze, ice, pages, traj, h: base.h, w: base.w, world, shadowsAt, goal,
     start: base.start ? C.startOf({ base }) : null };
 }
 const wof = (B, s) => (s.hc != null ? { ...B.world(s.g, s.face), her: { c: s.hc, r: s.hr }, reply: true } : B.world(s.g, s.face));   // vol. 5 ch. 17: her square rides in the state
 const act = (c, face) => (face === 2 ? c + L.N : face === 1 && c >= L.N ? c + L.N : c);   // grid column behind a visible column (trifold face 3: see L.colOf)
 
-// One hinge move from s.a to a1 in 5° steps, riding shadows; loose stones roll each time the lifted page passes upright
-// (the grid changes mid-sweep); a close presses after the sweep. The next state, or null (fell / crushed).
-function move(B, s, a1, opts = {}) {
-  if (s.face === 2) return flapOf(B, s, a1, opts);   // trifold (ch. 12): the flap's own crease (check.js flapOf)
-  return sweep(B, s, a1, opts);
-}
-function sweep(B, s, a1, opts = {}) {
-  let cur = { c: s.c, r: s.r }, g = s.g, her = s.hc != null ? { c: s.hc, r: s.hr } : null;
-  const step = a1 > s.a ? 5 : -5;
-  const rolls = !opts.noFro || a1 >= L.FOLD_MIN || s.a >= L.FOLD_MIN;   // ch. 11: opts.noFro = passes count only with a press (check.js move)
-  const forced = opts.openPass && s.a >= L.FOLD_MIN && a1 < L.FOLD_MIN && !L.passes(s.a, a1);   // ch. 11: opts.openPass = every opening rolls
-  // in segments of one grid (a pass rolls the stones and forgets the ridden shadow); each figure rides alone: B.traj (check.js grids)
-  // vol. 5: she rides / falls / is crushed like you (ch. 18: opts.noHerRide = the hinge moves only you)
-  const first = s.a + step;
-  let x0 = first;
-  const run = (x1) => {
-    cur = B.traj(g, s.face, x0, x1, step, cur); if (!cur) return false;
-    if (her && !opts.noHerRide) { her = B.traj(g, s.face, x0, x1, step, her); if (!her) return false; }
-    return true;
-  };
-  for (let a = first; step > 0 ? a <= a1 : a >= a1; a += step) {
-    if ((rolls && L.passes(a - step, a)) || (forced && a === first)) {
-      if (a !== x0 && !run(a - step)) return null;
-      g = B.roll(g, s.face, cur, !!opts.noSlide, her); x0 = a;   // ch. 14: opts.noSlide = ice is paper to the stone (one square and stop)
-    }
-  }
-  if (step > 0 ? x0 <= a1 : x0 >= a1) { if (!run(a1)) return null; }
-  if (a1 >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // ch. 18: opts.noHerFly = cranes carry only you   // ch. 10: the crane carries you
-  if (B.ice) { if (L.lit(a1)) { g = B.melt(g, s.face, a1, !!opts.noShelter); const wm = B.world(g, s.face); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a1 === 0) g = B.freeze(g); }   // ch. 13: the rest melts the lit page's unshadowed ice; flat, it freezes back (vol. 5: under her too)
-  return her ? { c: cur.c, r: cur.r, a: a1, face: s.face, g, hc: her.c, hr: her.r } : { c: cur.c, r: cur.r, a: a1, face: s.face, g };
-}
-// Trifold (ch. 12, docs/design-ch12.md §1): the second crease to b — only while the book lies flat (check.js flapOf).
-const isTri = (B) => B.w === 3 * L.N;
-function flapOf(B, s, b, opts = {}) {
-  if (!isTri(B) || opts.noFlap) return undefined;
-  const b0 = s.face === 2 ? s.a : s.a !== 0 ? null : s.face === 3 ? 180 : 0;
-  if (b0 == null || b === b0) return undefined;
-  let from = s;
-  if (s.face !== 2) { const w = wof(B, s); from = { ...s, ...L.flapIn(w, { c: s.c, r: s.r }), face: 2, a: b0 }; if (s.hc != null) { const h = L.flapIn(w, { c: s.hc, r: s.hr }); from.hc = h.c; from.hr = h.r; } }   // ch. 20: she is re-read in the flap's view too
-  const blocked = (st) => { const w = wof(B, st); return L.flapBlock(w, { c: st.c, r: st.r }) || (st.hc != null && L.flapBlock(w, { c: st.hc, r: st.hr })); };   // ch. 20: the flap never folds down onto her either
-  if (b >= L.FOLD_MIN && blocked(from)) return undefined;   // a refused fold (logic.js flapBlock)
-  const n = sweep(B, from, b, opts);
-  if (!n) return null;
-  if (b >= L.FOLD_MIN && blocked(n)) return undefined;
-  if (b > 0 && b < L.FOLD_MIN) return n;
-  const wn = wof(B, n), folded = b >= L.FOLD_MIN, out = L.flapOut(wn, { c: n.c, r: n.r }, folded);
-  if (!out) return undefined;
-  const res = { c: out.c, r: out.r, a: 0, face: folded ? 3 : 0, g: n.g };
-  if (n.hc != null) { const ho = L.flapOut(wn, { c: n.hc, r: n.hr }, folded); if (!ho) return undefined; res.hc = ho.c; res.hr = ho.r; }
-  return res;
-}
-// Turning the closed book over: next state, null when it crushes, undefined when not allowed here.
-function flipOf(B, s) {
-  if (B.pages < 3 || isTri(B) || s.a < L.FOLD_MIN || L.isRight(s.c)) return undefined;
-  const w = { ...wof(B, s), char: { c: s.c, r: s.r } };
-  if (L.crushed({ ...w, face: s.face ^ 1 }, w.char, s.a)) return null;
-  if (s.hc != null && L.crushed({ ...w, face: s.face ^ 1 }, { c: s.hc, r: s.hr }, s.a)) return null;   // vol. 5: the turn crushes her too
-  const to = B.carry(s.g, s.face ^ 1, { c: s.c, r: s.r });
-  const th = s.hc != null ? B.carry(s.g, s.face ^ 1, { c: s.hc, r: s.hr }) : null;
-  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1), ...(th ? { hc: th.c, hr: th.r } : {}) };
-}
+// The moves are check.js's: one hinge move (null = fell / crushed), the third page's crease (undefined = refused), a turn of the shut book.
+const { move, flapOf, flipOf, isTri } = C;
 
 // ---------- the whole state graph ----------
 // A state's key: packed into one number when every field is in range (cells −8…55, rows 0…63, angles 0…315 in 5° steps,
@@ -130,10 +71,10 @@ function flipOf(B, s) {
 // vol. 5: her square is part of the key.
 const stateKey = (s) => {
   const her = s.hc != null;
-  if (s.c >= -8 && s.c < 56 && s.r >= 0 && s.r < 64 && s.a >= 0 && s.a < 320 && s.a % 5 === 0 && s.g < 1048576
+  if (s.src == null && s.hsrc == null && s.c >= -8 && s.c < 56 && s.r >= 0 && s.r < 64 && s.a >= 0 && s.a < 320 && s.a % 5 === 0 && s.g < 1048576
     && (!her || (s.hc >= -8 && s.hc < 56 && s.hr >= 0 && s.hr < 64)))
     return (((((s.g * 4 + s.face) * 64 + s.a / 5) * 64 + s.c + 8) * 64 + s.r) * 65 + (her ? s.hc + 9 : 0)) * 64 + (her ? s.hr : 0);
-  return [s.c, s.r, s.a, s.face, s.g].join() + (her ? ',' + s.hc + ',' + s.hr : '');
+  return C.keyOf(s);
 };
 // nodes: key -> state; fwd: key -> [[key, hinge]]; kills: key -> {n, paper}; wins: Set
 function explore(B, angles = ANGLES, from = B.start, opts = {}) {
@@ -167,7 +108,7 @@ function explore(B, angles = ANGLES, from = B.start, opts = {}) {
       const nk = key(f); out.push([nk, 1]); if (!nodes.has(nk)) { nodes.set(nk, f); queue.push(f); }
     }
     for (const nb of L.neighbours(w, w.char, mode, B.shadowsAt(s.g, s.face, s.a))) {
-      const n = C.stepTo(w, { c: s.c, r: s.r, a: s.a, face: s.face, g: s.g, ...(s.hc != null ? { hc: s.hc, hr: s.hr } : {}) }, nb, mode, B.shadowsAt(s.g, s.face, s.a), opts.still), nk = key(n);
+      const n = C.stepTo(w, s, nb, mode, B.shadowsAt(s.g, s.face, s.a), opts.still), nk = key(n);
       out.push([nk, 0]);
       if (!nodes.has(nk)) { nodes.set(nk, n); queue.push(n); }
     }

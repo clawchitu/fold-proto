@@ -12,6 +12,7 @@
 // Angles: the game folds in 5° steps from the current angle, so standing on a shadow you ride it (or fall) on the way.
 'use strict';
 const L = require('../logic.js');
+const E = require('./engine.js');   // the state machine: the order things happen in when the hinge turns, a figure steps, a press lands
 const LEVELS = require('../levels.js');
 global.window = global; global.localStorage = { getItem: () => null, setItem() {} }; Object.defineProperty(global, "navigator", { value: { language: "en" }, configurable: true });
 global.document = { documentElement: { lang: '' }, querySelectorAll: () => [] };
@@ -24,16 +25,17 @@ const lv = id && id.includes(',') ? draft(id) : LEVELS.find((l) => l.id === id);
 if (!lv) { console.log('no level ' + id); process.exit(1); }
 let text; try { text = I.level(lv.id); } catch (e) { text = { name: lv.id, line: '', hint: '(this level has no hint text yet)', hint1: null }; }   // a candidate not yet in i18n.js
 if (lv.text) text = { ...text, ...lv.text };   // a candidate may carry its draft name / line / hint / hint1 on the level itself
-const s = L.create(lv);
+const e = E.create(lv), s = e.s;
 const TRI = L.trifold(s);
-let flapA = 180;                                      // ch. 12: the second crease, physical (180 = flat, 0 = folded onto the right page)
-let angle = 180, rung = 0, hintsUsed = 0, log = [], undo = [], won = false, turns = 0, steps = 0;
-const fold = () => 180 - (s.face === 2 ? flapA : angle);   // logic.js angle: 0 flat … 180 closed (face 2: the flap's crease)
+let angle = 180, flapA = 180;                         // physical angles, 180 = flat: the book's crease, and (ch. 12) the third page's own
+let rung = 0, hintsUsed = 0, log = [], won = false, turns = 0, steps = 0;
+const fold = () => e.angle;                           // logic.js angle: 0 flat … 180 closed (face 2: the flap's crease)
+const sync = () => { angle = s.face === 2 ? 180 : 180 - e.angle; flapA = s.face === 2 ? 180 - e.angle : s.face === 3 ? 0 : 180; won = e.won; };
 // ch. 12: a visible column ↔ the map column behind it (1-based for print), and the map column a player names → visible
-const mapCol = (c, r) => (c < 0 ? c + L.N : L.colOf(s, c, r));
+const mapCol = (c, r) => E.mapCol(s, c, r);
 const visOf = (c) => (!TRI ? c : s.face === 2 ? c - L.N : s.face === 3 && c >= 2 * L.N ? 4 * L.N - 1 - c : c);
 const pageOf = (c, r) => { const m = mapCol(c, r); return m < L.N ? 'left page' : m < 2 * L.N ? (s.face === 1 ? 'third page' : 'right page') : 'third page'; };
-const mode = () => L.modeOf(fold());
+const mode = () => e.mode;
 const shade = () => L.shadows(s, fold());
 const say = (m) => log.push(m);
 // vol. 5 ch. 17 「应」: she walks (s.her); G on the map is only where she started. herHome() = that G tile (where she restarts).
@@ -107,93 +109,83 @@ function render() {
   }
   return rows.join('\n');
 }
-function reach() { const set = new Set(); const q = [s.char]; const key = (p) => p.c + ',' + p.r; set.add(key(s.char)); while (q.length) { const x = q.shift(); for (const n of L.neighbours({ ...s, char: x }, x, mode(), shade())) if (!set.has(key(n))) { set.add(key(n)); q.push(n); } } return set; }
-// vol. 6: he is at the door → the day breaks, she starts from S on this sheet. true when the level is over (she is at the door).
-function arrive() {
-  if (L.dawns(s, mode())) { L.dawn(s, fold()); say(`he is at the door. THE DAY BREAKS: she stands at home (col ${s.start.c + 1}, row ${s.start.r + 1}) on the sheet exactly as he left it, the book at ${angle}°; the lamp is on the ${s.lamp === 'L' ? 'LEFT' : 'RIGHT'} bank now. She has to reach the door too.`); return false; }
-  return L.isWin(s, mode());
+// What a death says; sayDeath adds where everybody is now.
+const WHY = { off: 'The book closed with the third page lying open: it swung out past the left page onto the table, and you went with it — off the book.', glue: 'You stood on glue: closing pulled the stone opposite onto your square.', stone: 'A stone on the closing page came down on you.', fell: 'The shadow slid away and you fell.', melt: 'The ice under your feet melted: you fell into the river.',
+  herGlue: 'SHE stood on glue: closing pulled the stone opposite onto her square.', herStone: 'A stone on the closing page came down on HER.', herOff: 'The book closed with the third page lying open: it swung out past the left page onto the table, with HER on it — off the book.', herFell: 'The shadow under HER slid away and she fell.', herMelt: 'The ice under HER melted: she fell into the river.' };
+function sayDeath(cause) {
+  if (s.relay) return say(WHY[cause] + (s.phase ? ' Back to the start of the MORNING: the sheet as he left it.' : ' Back to the start of the NIGHT: the sheet as drawn.'));
+  if (TRI) say(WHY[cause] + ' Back to the start: the letter laid out flat again as the level began.');
+  else say(WHY[cause] + ` Back to the start (col ${s.start.c + 1}, row ${s.start.r + 1}${s.her ? `; she is back at G, col ${herHome().c + 1}, row ${herHome().r + 1}` : ''}; the book stays as it is${s.face ? ', third page still turned towards the left page' : ''}).`);
 }
-function push() { undo.push({ relay: s.relay && { phase: s.phase, lamp: s.lamp, morning: s.morning }, grid: s.grid.map((r) => r.slice()), char: { ...s.char }, her: s.her && { ...s.her }, angle, flapA, face: s.face }); }
-function die(why) {
-  if (s.relay) { angle = 180 - L.restart(s); say(why + (s.phase ? ' Back to the start of the MORNING: the sheet as he left it.' : ' Back to the start of the NIGHT: the sheet as drawn.')); return; }
-  if (TRI) { say(why + ' Back to the start: the letter laid out flat again as the level began.'); L.restart(s); angle = 180; flapA = 180; return; } say(why + ` Back to the start (col ${s.start.c + 1}, row ${s.start.r + 1}${s.her ? `; she is back at G, col ${herHome().c + 1}, row ${herHome().r + 1}` : ''}; the book stays as it is${s.face ? ', third page still turned towards the left page' : ''}).`); s.char = { ...s.start }; if (s.her) s.her = herHome(); }
+// vol. 6: he was at the door → she starts from S on this sheet
+const sayDawn = (ev) => ev.some((x) => x.type === 'dawn') && (say(`he is at the door. THE DAY BREAKS: she stands at home (col ${s.start.c + 1}, row ${s.start.r + 1}) on the sheet exactly as he left it, the book at ${angle}°; the lamp is on the ${s.lamp === 'L' ? 'LEFT' : 'RIGHT'} bank now. She has to reach the door too.`), true);
+const PRESS = {
+  door: () => 'the key opened the door', ink: () => 'the ink printed onto the facing page', glue: () => 'the glue pulled a stone across',
+  bleed: (x) => 'the wet ink bled one ring outward (' + x.cells.length + ' squares)',
+  crack: (x) => 'the stones came down on the ice: ' + x.cells.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ') + ' CRUSHED — a gap for good',
+  freeze: (x) => 'closed, the water froze back (' + x.cells.length + ' squares)',
+  seal: (x) => `the WAX at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} SEALED onto col ${x.cells[1].c + 1}, row ${x.cells[1].r + 1}: those two squares are one now (step across the crease between them while the book is open; that stack is never pressed again; a stone in it casts no shadow). Meet her there: you on the wax, she on its mate`,
+  crane: (x) => (x.held ? `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} stays: you stand where it would land` : x.inked ? `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} faced wet ink: it is soaked and will not fly again` : x.glued ? `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} flew onto the glue at col ${x.cells[1].c + 1}: stuck there, plain paper now` : `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} flew to col ${x.cells[1].c + 1} on the other page`),
+};
+const sayRoll = (x) => say(`the lifted page passed upright: the loose stone at col ${x.map[0] + 1}, row ${x.cells[0].r + 1} ${x.slid ? `rolled onto the ice and SLID ${x.slid} square${x.slid > 1 ? 's' : ''} along it` : 'rolled'} to col ${x.map[1] + 1}` + (x.sank === 'water' ? ' and SANK in the water there: that square is paper now, for good (the stone is gone)' : x.sank === 'ice' ? ' where the ice ends against a block: it broke through and SANK — that square is paper now, for good (the stone is gone)' : x.filled ? ' and dropped into the gap there: that square is paper now (the stone is gone)' : ''));
+function sayRefused(no) {   // the third page stopped short (engine.js turn): why
+  const at = 180 - e.angle, { c, r } = s.char;
+  if (no === 'flap:her') say(`the third page will not fold down: it would fold onto HER (map col ${s.her.c + L.N + 1}, row ${s.her.r + 1}; it stops at ${at}°). Move her off first.`);
+  else if (no === 'flap:cover') say(`the third page will not fold down: its paper at map col ${L.mirror(c) + L.N + 1}, row ${r + 1} would lie on you (it stops at ${at}°). Stand under one of its holes, or step off the right page.`);
+  else say(`the third page will not fold down: you stand on it right over the stone at map col ${mapCol(L.mirror(c), r) + 1}, row ${r + 1} on the right page (it stops at ${at}°). Step off it first.`);
+}
+// Turn the hinge in view (physical degrees), let it rest, and tell what happened on the way. The page stops where a death happened.
 function setAngle(target, isFlap) {
   target = Math.max(0, Math.min(180, Math.round(target / 5) * 5));
-  let a1 = 180 - target;
-  const refuse = () => { const why = L.flapBlock(s); if (!why) { if (s.her && L.flapBlock(s, s.her)) { a1 = L.FOLD_MIN - 5; say(`the third page will not fold down: it would fold onto HER (map col ${s.her.c + L.N + 1}, row ${s.her.r + 1}; it stops at ${180 - a1}°). Move her off first.`); return true; } return false; } a1 = L.FOLD_MIN - 5; say(why === 'cover' ? `the third page will not fold down: its paper at map col ${L.mirror(s.char.c) + L.N + 1}, row ${s.char.r + 1} would lie on you (it stops at ${180 - a1}°). Stand under one of its holes, or step off the right page.` : `the third page will not fold down: you stand on it right over the stone at map col ${mapCol(L.mirror(s.char.c), s.char.r) + 1}, row ${s.char.r + 1} on the right page (it stops at ${180 - a1}°). Step off it first.`); return true; };
-  if (isFlap && a1 >= L.FOLD_MIN) refuse();
-  if (isFlap && a1 >= L.FOLD_MIN) a1 = 180;
-  const a0 = fold(), step = a1 > a0 ? 5 : -5;
-  const set = (a) => { if (s.face === 2) flapA = 180 - a; else angle = 180 - a; };
-  let src = null, hsrc = null, prevMode = mode(), carriedFrom = null, herFrom = null;
-  for (let a = a0 + step; step > 0 ? a <= a1 : a >= a1; a += step) {
-    if (L.passes(a - step, a)) { const mc = (c, r) => (TRI ? mapCol(c, r) : c); const pre = L.roll({ ...s, grid: s.grid.map((x) => x.slice()) }).map((e) => [mc(e.cells[0].c, e.cells[0].r), mc(e.cells[1].c, e.cells[1].r)]); L.roll(s).forEach((e, i) => say(`the lifted page passed upright: the loose stone at col ${pre[i][0] + 1}, row ${e.cells[0].r + 1} ${e.slid ? `rolled onto the ice and SLID ${e.slid} square${e.slid > 1 ? 's' : ''} along it` : 'rolled'} to col ${pre[i][1] + 1}` + (e.sank === 'water' ? ' and SANK in the water there: that square is paper now, for good (the stone is gone)' : e.sank === 'ice' ? ' where the ice ends against a block: it broke through and SANK — that square is paper now, for good (the stone is gone)' : e.filled ? ' and dropped into the gap there: that square is paper now (the stone is gone)' : ''))); }
-    const onShadow = !L.isFloor(L.at(s, s.char.c, s.char.r));
-    if (onShadow) { if (src == null) src = L.shadows(s, a - step).get(s.char.c + ',' + s.char.r) ?? null; } else src = null;
-    if (isFlap && a >= L.FOLD_MIN && refuse()) { set(a - step); say(`third page at ${flapA}°`); return; }   // judged again on the rolled board
-    const cause = L.crushCause(s, s.char, a);
-    const to = L.ride(s, s.char, src, a);
-    set(a);
-    if (!to) { die(cause === 'off' ? 'The book closed with the third page lying open: it swung out past the left page onto the table, and you went with it — off the book.' : cause === 'glue' ? 'You stood on glue: closing pulled the stone opposite onto your square.' : cause ? 'A stone on the closing page came down on you.' : 'The shadow slid away and you fell.'); return; }
-    if (to.c !== s.char.c) { if (!carriedFrom) carriedFrom = { ...s.char }; s.char = to; }
-    if (s.her) {   // vol. 5: she rides a shadow too, falls with it, is crushed on glue / under a stone — the level starts again
-      if (!L.isFloor(L.at(s, s.her.c, s.her.r))) { if (hsrc == null) hsrc = L.shadows(s, a - step).get(s.her.c + ',' + s.her.r) ?? null; } else hsrc = null;
-      const hc = L.crushCause(s, s.her, a), th = L.ride(s, s.her, hsrc, a);
-      if (!th) { die(hc === 'glue' ? 'SHE stood on glue: closing pulled the stone opposite onto her square.' : hc ? 'A stone on the closing page came down on HER.' : 'The shadow under HER slid away and she fell.'); return; }
-      if (th.c !== s.her.c) { if (!herFrom) herFrom = { ...s.her }; s.her = th; }
-    }
-  }
-  if (carriedFrom) say(`the shadow carried you from col ${carriedFrom.c + 1} to col ${s.char.c + 1}, row ${s.char.r + 1} (you are there now)`);
-  if (herFrom) say(`the shadow carried HER from col ${herFrom.c + 1} to col ${s.her.c + 1}, row ${s.her.r + 1}`);
-  const before = reach().size;
-  if (mode() === 'fold' && prevMode !== 'fold') {
-    const ev = L.stamp(s);
-    const was = s.char; s.char = L.carried(ev, s.char);   // ch. 10: the crane under you flew to the other page, with you
-    const herWas = s.her; if (s.her) s.her = L.carried(ev, s.her);
-    const desc = (e) => e.type === 'door' ? 'the key opened the door' : e.type === 'ink' ? 'the ink printed onto the facing page' : e.type === 'glue' ? 'the glue pulled a stone across' : e.type === 'bleed' ? 'the wet ink bled one ring outward (' + e.cells.length + ' squares)'
-      : e.type === 'crack' ? 'the stones came down on the ice: ' + e.cells.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ') + ' CRUSHED — a gap for good' : e.type === 'freeze' ? 'closed, the water froze back (' + e.cells.length + ' squares)'
-      : e.type === 'seal' ? `the WAX at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} SEALED onto col ${e.cells[1].c + 1}, row ${e.cells[1].r + 1}: those two squares are one now (step across the crease between them while the book is open; that stack is never pressed again; a stone in it casts no shadow). Meet her there: you on the wax, she on its mate`
-      : e.held ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} stays: you stand where it would land` : e.inked ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} faced wet ink: it is soaked and will not fly again` : e.glued ? `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} flew onto the glue at col ${e.cells[1].c + 1}: stuck there, plain paper now` : `the crane at col ${e.cells[0].c + 1}, row ${e.cells[0].r + 1} flew to col ${e.cells[1].c + 1} on the other page`;
-    say((s.face === 2 ? 'the third page pressed down onto the right page' : 'book closed') + (ev.length ? ': ' + ev.map(desc).join(', ') : '') +
-      (s.char !== was ? ` — it carried you: you are on col ${s.char.c + 1}, row ${s.char.r + 1} (the other page) now` : '') + (s.her && s.her !== herWas ? ` — the crane carried HER to col ${s.her.c + 1}, row ${s.her.r + 1}` : ''));
-  } else say(s.face === 2 ? `third page at ${flapA}°` : `book at ${angle}°`);
+  if (isFlap && target <= 180 - L.FOLD_MIN) target = 0;   // down is all the way down
+  const { ev, no } = E.turn(e, 180 - target, { stopOnDeath: true });
+  ev.filter((x) => x.type === 'roll').forEach(sayRoll);
+  if (no) sayRefused(no);
+  const died = ev.find((x) => x.type === 'die'), rides = (type) => ev.filter((x) => x.type === type), slid = rides('slide'), herSlid = rides('herSlide');
+  sync();
+  if (died) { sayDeath(died.cause); return; }
+  if (slid.length) say(`the shadow carried you from col ${slid[0].from.c + 1} to col ${slid[slid.length - 1].to.c + 1}, row ${s.char.r + 1} (you are there now)`);
+  if (herSlid.length) say(`the shadow carried HER from col ${herSlid[0].from.c + 1} to col ${herSlid[herSlid.length - 1].to.c + 1}, row ${s.her.r + 1}`);
+  const stamps = ev.filter((x) => PRESS[x.type]), carry = ev.find((x) => x.type === 'carry'), herCarry = ev.find((x) => x.type === 'herCarry');
+  if (ev.some((x) => x.type === 'press')) say((s.face === 2 ? 'the third page pressed down onto the right page' : 'book closed') + (stamps.length ? ': ' + stamps.map((x) => PRESS[x.type](x)).join(', ') : '') +
+      (carry ? ` — it carried you: you are on col ${carry.to.c + 1}, row ${carry.to.r + 1} (the other page) now` : '') + (herCarry ? ` — the crane carried HER to col ${herCarry.to.c + 1}, row ${herCarry.to.r + 1}` : ''));
+  else say(s.face === 2 ? `third page at ${flapA}°` : `book at ${angle}°`);
+  if (sayDawn(ev) || no) return;
   // vol. 4 ch. 13: the hinge came to rest. Leaning, the lit page's unshadowed ice melts (under your feet: you fall); flat, the water freezes back.
-  if (mode() !== 'fold' && L.lit(fold())) {
-    const melted = L.melt(s, fold());
-    if (melted.length) say(`at rest at ${s.face === 2 ? flapA : angle}°: the ice at ${melted.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ')} melted (no shadow covered it)` + (L.litCols(s).length < 2 * L.N ? '' : ''));
-    if (L.meltCause(s, s.char)) { die('The ice under your feet melted: you fell into the river.'); return; }
-    if (s.her && L.herCause(s, fold()) === 'herMelt') { die('The ice under HER melted: she fell into the river.'); return; }
-  } else if (fold() === 0) { const froze = L.freeze(s); if (froze.length) say(`laid flat: the river froze back (${froze.length} squares of water are ice again)`); else if (s.thaw && s.grid.some((row) => row.includes('u'))) say('laid flat: spring — the water stays water'); }
-  if (TRI && s.face === 2 && (flapA === 180 || flapA === 0)) {   // the flap reached flat or folded: back to the book's view
-    const out = L.flapOut(s, s.char, flapA === 0);
-    if (!out) { die('Folded onto a stone under your feet.'); return; }
-    const herOut = s.her ? L.flapOut(s, s.her, flapA === 0) : null;   // vol. 5 ch. 20 「寄」: she goes through the flap too (check.js flapOf)
-    if (s.her && !herOut) { die('Folded onto a stone under HER feet.'); return; }
-    s.char = out; if (herOut) s.her = herOut; s.face = flapA === 0 ? 3 : 0;
+  for (const x of E.rest(e).ev) {
+    if (x.type === 'melt') say(`at rest at ${angle}°: the ice at ${x.cells.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ')} melted (no shadow covered it)`);
+    else if (x.type === 'froze') say(`laid flat: the river froze back (${x.cells.length} squares of water are ice again)`);
+    else if (x.type === 'die') { sync(); sayDeath(x.cause); return; }
+  }
+  if (e.angle === 0 && s.face !== 2 && s.thaw && s.grid.some((row) => row.includes('u'))) say('laid flat: spring — the water stays water');
+  if (!won && s.face === 2 && (flapA === 180 || flapA === 0)) {   // the flap reached flat or folded: back to the book's view
+    const back = E.crease(e);
+    if (back.no) { say('the third page will not lie there: ' + back.no); return; }
+    sync();
     say(flapA === 0 ? 'the third page lies folded on the right page now: the right leaf has two layers (holes in the third page show the right page)' : 'the third page lies flat again beside the right page');
   }
-  if (arrive()) won = true;
 }
 for (const act of actions) {
   if (won) break;
   const [verb, arg] = act.trim().split(/\s+/);
-  if (verb === 'fold') { if (TRI && s.face === 2) { say('The third page is half-way up: lay it flat or fold it all the way onto the right page before you move the book.'); continue; } push(); turns++; setAngle(+arg); }
+  if (verb === 'fold') { if (TRI && s.face === 2) { say('The third page is half-way up: lay it flat or fold it all the way onto the right page before you move the book.'); continue; } E.pushUndo(e); turns++; setAngle(+arg); }
   else if (verb === 'flap') {
     if (!TRI) { say('This letter has no third page on a crease of its own.'); continue; }
     if (s.face !== 2 && angle !== 180) { say('Open the book flat first: only one crease moves at a time.'); continue; }
-    if (s.face !== 2) { const from = s.face === 3 ? 0 : 180; if (+arg === from) { say('the third page is already there'); continue; } const herIn = s.her && L.flapIn(s, s.her); s.char = L.flapIn(s, s.char); if (herIn) s.her = herIn; s.face = 2; flapA = from; }   // vol. 5 ch. 20: her square in the flap's view too
-    push(); turns++; setAngle(+arg, true);
+    if (s.face !== 2) { const from = s.face === 3 ? 0 : 180; if (+arg === from) { say('the third page is already there'); continue; } E.crease(e); sync(); }
+    E.pushUndo(e); turns++; setAngle(+arg, true);
   }
   else if (verb === 'flip') {
     const why = L.flipBlock(s, fold());
     if (why) say({ open: 'Close the book first, then turn it over.', leaf: 'You are standing on the leaf you would turn.', single: 'This letter has only two pages.' }[why]);
     else {
-      push(); turns++;
-      const { events, crush } = L.flip(s);
-      say((s.face ? 'Turned over: the left page now faces the third page' : 'Turned back: the left page faces the right page again') +
-        (events.length ? '; ' + events.map((e) => ({ door: 'the key opened the door', ink: 'the ink printed', glue: 'the glue pulled a stone across', bleed: 'the wet ink bled one ring outward (' + e.cells.length + ' squares)' })[e.type]).join(', ') : ''));
-      if (crush) { L.restart(s); say('The page you turned to has a stone over your square. Back to the start, the book turned back as the level began.'); }
-      else if (L.isWin(s, mode())) won = true;
+      E.pushUndo(e); turns++;
+      const over = !s.face, { ev } = E.flip(e), died = ev.find((x) => x.type === 'die'), stamps = ev.filter((x) => PRESS[x.type]);
+      const SHORT = { ink: () => 'the ink printed', bleed: PRESS.bleed, door: PRESS.door, glue: PRESS.glue };
+      say((over ? 'Turned over: the left page now faces the third page' : 'Turned back: the left page faces the right page again') +
+        (stamps.length ? '; ' + stamps.map((x) => (SHORT[x.type] || PRESS[x.type])(x)).join(', ') : ''));
+      if (died) say('The page you turned to has a stone over your square. Back to the start, the book turned back as the level began.');
+      sync();
     }
   } else if (verb === 'walk' || verb === 'step') {
     let target;
@@ -204,16 +196,17 @@ for (const act of actions) {
     const path = L.findPath(s, target, mode(), shade());
     if (!path) { const b = L.pathBlock(s, target, mode(), shade()) || { why: 'gap' }; const closed = mode() === 'fold'; say(`cannot get to ${closed ? 'stack' : 'col'} ${(closed ? L.proj(target.c) : target.c) + 1}, row ${target.r + 1} (from ${closed ? 'stack' : 'col'} ${(closed ? L.proj(s.char.c) : s.char.c) + 1}, row ${s.char.r + 1}): ${({ stone: closed ? `a stone on the upper (${s.face ? 'third' : 'right'}) page covers that stack` : 'a stone blocks the way', card: 'a left-page stone lies under the paper of that stack: blocked', door: 'a locked door', gap: closed ? 'neither side of that stack is paper' : 'a gap', edge: 'the edge of the book', crease: 'the crease (pages only join when closed, or on standing tabs)', together: 'the WAX takes one of you at a time — your step and her mirror step would enter the two halves of the sealed pair in the same beat, so neither of you moves (one of you must be in it first; make her wait once)' })[b.why]} at ${closed ? 'stack' : 'col'} ${b.c + 1}, row ${b.r + 1}`); }
     else {
-      push(); const closed = mode() === 'fold', hers = [];
-      for (const p of path) {
-        const e = s.her ? L.echo(s, s.char, p, mode(), shade()) : null;   // vol. 5: she answers each step you complete
-        s.char = p; steps++;
-        if (e) { if (e.waited) hers.push(`she WAITS at col ${s.her.c + 1}, row ${s.her.r + 1} (${closed ? 'the stack ahead of her is blocked or off the book' : 'her square ahead is not ground: a stone, a gap, a door, the crease or the page edge'})`); else { s.her = { c: e.c, r: e.r }; hers.push(`she stepped to col ${e.c + 1}, row ${e.r + 1}`); } }
-        if (s.relay && L.dawns(s, mode())) { say('arrived at the door'); arrive(); break; }
-        if (arrive()) { won = true; break; }
+      E.pushUndo(e); const closed = mode() === 'fold', { ev, no } = E.follow(e, path), hers = [];
+      for (const x of ev) {   // vol. 5: she answers each step you complete
+        if (x.type === 'step') steps++;
+        else if (x.type === 'herWait') hers.push(`she WAITS at col ${x.to.c + 1}, row ${x.to.r + 1} (${closed ? 'the stack ahead of her is blocked or off the book' : 'her square ahead is not ground: a stone, a gap, a door, the crease or the page edge'})`);
+        else if (x.type === 'her') hers.push(`she stepped to col ${x.to.c + 1}, row ${x.to.r + 1}`);
       }
-      if (hers.length) say(hers.join('; ')); if (s.char.c === s.start.c && s.char.r === s.start.r && s.relay && s.phase && log[log.length - 1].startsWith('he is at the door')) continue; say(closed ? `arrived at stack ${L.proj(s.char.c) + 1}, row ${s.char.r + 1}, on the ${L.isRight(s.char.c) ? (s.face ? 'THIRD (upper)' : 'RIGHT (upper)') : 'LEFT (under)'} page` : `arrived at col ${(TRI ? mapCol(s.char.c, s.char.r) : s.char.c) + 1}, row ${s.char.r + 1}`); }
-  } else if (verb === 'undo') { const u = undo.pop(); if (!u) say('nothing to undo'); else { if (u.relay) Object.assign(s, u.relay); s.grid = u.grid; s.char = u.char; s.her = u.her; angle = u.angle; flapA = u.flapA; s.face = u.face; say('undone'); } }
+      sync();
+      if (no) hers.push('there you stop: the WAX takes one of you at a time — your next step and her mirror step would enter the two halves of the sealed pair in the same beat');
+      if (sayDawn(ev)) continue;
+      if (hers.length) say(hers.join('; ')); say(closed ? `arrived at stack ${L.proj(s.char.c) + 1}, row ${s.char.r + 1}, on the ${L.isRight(s.char.c) ? (s.face ? 'THIRD (upper)' : 'RIGHT (upper)') : 'LEFT (under)'} page` : `arrived at col ${(TRI ? mapCol(s.char.c, s.char.r) : s.char.c) + 1}, row ${s.char.r + 1}`); }
+  } else if (verb === 'undo') { if (E.undo(e).no) say('nothing to undo'); else { sync(); say('undone'); } }
   else if (verb === 'solvable') {   // design check (not a game action): can the level still be won from here? (docs/design-ch12.md: the obvious route must die)
     const C = require('./check.js'), lvNow = { ...lv, map: s.grid.map((row) => row.join('')) }, B = C.grids(lvNow);
     const r = C.solve(lvNow, C.ANGLES, { c: s.char.c, r: s.char.r, a: fold(), face: s.face, g: 0 }, { B });

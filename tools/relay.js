@@ -11,7 +11,7 @@ const L = require('../logic.js');
 const C = require('./check.js');
 
 const lampsOf = (lv) => { const l = [].concat(lv.lamp || 'R'); return [l[0], l[1] || l[0]]; };
-const keyOf = (s) => s.c + ',' + s.r + ',' + s.a + ',' + s.face + ',' + s.g;
+const keyOf = C.keyOf;
 
 // Everything one pass can reach from `starts`. A pass ends the moment the figure is at G, so states at G have no exits.
 function pass(B, starts, angles) {
@@ -25,7 +25,7 @@ function pass(B, starts, angles) {
     const edges = [];
     for (const a of angles) if (a !== s.a) { const n = C.move(B, s, a); edges.push({ to: n && add(n), hinge: a }); }   // to: null = it kills you
     const f = C.flipOf(B, s); if (f !== undefined) edges.push({ to: f && add(f), flip: true });
-    for (const n of L.neighbours(w, w.char, mode, B.shadowsAt(s.g, s.face, s.a))) edges.push({ to: add({ ...s, c: n.c, r: n.r }), step: true });
+    for (const n of L.neighbours(w, w.char, mode, B.shadowsAt(s.g, s.face, s.a))) edges.push({ to: add(C.stepTo(w, s, n)), step: true });
     out.set(k, edges);
     for (const e of edges) if (e.to) into.get(e.to).push({ from: k, e });
   }
@@ -49,7 +49,8 @@ function analyse(lv, angles = C.ANGLES) {
   const lamps = lampsOf(lv), flat = { ...lv, relay: true };   // relay: the crane rule of the volume (logic.js fly); each pass alone still ends at G
   const B0 = C.grids({ ...flat, lamp: lamps[0] }), B1 = C.grids({ ...flat, lamp: lamps[1] }, B0);
   const s0 = C.startOf(B0), night = pass(B0, [s0], angles), startK = keyOf(s0);
-  const dawnOf = (k) => { const s = night.node.get(k); return { ...s, c: s0.c, r: s0.r }; };
+  const dawnState = (s) => ({ c: s0.c, r: s0.r, a: L.modeOf(s.a) === 'fold' ? 180 : s.a, face: s.face, g: s.g });   // logic.js dawn: shut is shut all the way
+  const dawnOf = (k) => dawnState(night.node.get(k));
   // a hand-over is what he leaves: the sheet, the hinge, the face — not where he came from
   const hand = new Map();
   for (const k of night.ends) { const d = dawnOf(k), dk = keyOf(d); if (!hand.has(dk)) hand.set(dk, { state: d, from: [] }); hand.get(dk).from.push(k); }
@@ -59,7 +60,7 @@ function analyse(lv, angles = C.ANGLES) {
   const doorD = distances(night, night.ends.map((k) => [k]));            // what he cares about: his own door
   const good = night.ends.filter((k) => dayD.has(keyOf(dawnOf(k))));
   const allD = distances(night, good.map((k) => { const d = dayD.get(keyOf(dawnOf(k))); return [k, d.h, d.st]; }));
-  return { lv, B0, B1, angles, night, day, startK, dawnOf, hand, blocked, dayD, doorD, allD, good };
+  return { lv, B0, B1, angles, night, day, startK, dawnOf, dawnState, hand, blocked, dayD, doorD, allD, good };
 }
 
 // One shortest route from `k` down a distance map (which must have been built on pass P).

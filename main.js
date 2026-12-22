@@ -348,12 +348,12 @@
 
   // The angle moved: shadows shift; a character standing on nothing but shadow goes with them.
   function updateShade() {
-    const before = shade;
+    const before = shade, was = state.char, herWas = state.her;
     shade = F.shadows(state, angle);
     const { c, r } = state.char;
     const key = c + ',' + r;
     if (F.crushed(state, state.char, angle) || F.offBook(state, state.char, angle)) return fall();   // ch. 12: closed with the third page open, you on it
-    if (state.her && F.crushed(state, state.her, angle)) return fall(false, true);   // vol. 5: a stone (or the glue's stone) came down on HER — the level starts again
+    if (state.her && (F.crushed(state, state.her, angle) || F.offBook(state, state.her, angle))) return fall(false, true);   // vol. 5: a stone (or the glue's stone) came down on HER, or (ch. 20) the open third page swung her off the book — the level starts again
     // vol. 4 ch. 15 (15-2 bend): the press crushed the ice under you — a gap now — but the book is SHUT: you stand on the stacks, as in
     // check.js sweep (the press comes after the ride loop) and native FoldCore. A hand wobble on the shut book moves nothing; the ride
     // is judged again only when the book opens (angle < FOLD_MIN: the gap drops you, as the solver's opening sweep does).
@@ -373,6 +373,7 @@
         if (th.c !== state.her.c) { state.her = th; placeHer(false); bus.emit('herSlide'); }
       } else herSrc = null;
     }
+    if (state.char !== was || state.her !== herWas) checkWin();   // a shadow that brings you to the letter, or the two of you together, wins there
     if ([...shade.keys()].join() !== [...before.keys()].join()) {
       if (shade.size) sound.tick();
       bus.emit('shade', before);
@@ -388,7 +389,7 @@
     // say why: the glue pulled the stone onto you, a stone came down on you, or the shadow you stood on slid away
     // ch. 12: 'off' — the book closed with the third page lying open; it swung out past the left page, with you on it
     const cause = melted ? 'melt' : F.crushCause(state, her ? state.her : state.char, angle);
-    const text = t(her ? (cause === 'melt' ? 'herMelted' : cause === 'glue' ? 'herGlue' : cause ? 'herCrushed' : 'herFell') : cause === 'melt' ? 'melted' : cause === 'off' ? 'fellOff' : cause === 'glue' ? 'crushedGlue' : cause ? 'crushed' : 'fell');
+    const text = t(her ? (cause === 'off' ? 'herOff' : cause === 'melt' ? 'herMelted' : cause === 'glue' ? 'herGlue' : cause ? 'herCrushed' : 'herFell') : cause === 'melt' ? 'melted' : cause === 'off' ? 'fellOff' : cause === 'glue' ? 'crushedGlue' : cause ? 'crushed' : 'fell');
     toast(text);
     bus.emit('crush', { cause: cause || 'fell', her, text });
     if (relay()) {   // vol. 6: the pass you are in starts again — the evening's sheet, or the morning's as he left it

@@ -159,7 +159,9 @@
   // The hand-over at hinge angle a. The sheet stays as it is — grid, face, hinge; he is out of the door (he is on no square), she stands
   // on S, the lamp changes sides. `blocked`: the book was left shut on a stone over S, so she could not be there — an illegal level
   // (check.js refuses any level where the night can end that way).
+  // The night can end while the book still moves (a shadow or the press brings him to the door): it stays where it is then, but shut is shut all the way.
   function dawn(s, a) {
+    if (modeOf(a) === 'fold') a = 180;
     s.phase = 1; s.lamp = s.lamps[1]; s.char = { ...s.start };
     s.morning = { grid: s.grid.map((row) => row.slice()), face: s.face, angle: a };
     return { type: 'dawn', blocked: modeOf(a) === 'fold' && !foldOpen(s, proj(s.start.c), s.start.r) };
@@ -294,7 +296,7 @@
         if (b && b.why !== 'edge') cands.push(b);
       }
     }
-    const rank = { door: 0, card: 1, stone: 2, crease: 3, gap: 4 };
+    const rank = { together: 0, door: 1, card: 2, stone: 3, crease: 4, gap: 5 };   // ch. 19: the wax first — that way is open, only not in this beat: it is the step you are refused on the way there
     const dist = (b) => Math.abs(b.c - col(target.c)) + Math.abs(b.r - target.r);
     cands.sort((a, b) => dist(a) - dist(b) || rank[a.why] - rank[b.why]);
     return cands[0] || { why: 'gap', c: col(target.c), r: target.r };
@@ -328,24 +330,22 @@
     return out;
   }
 
-  // BFS from the character to a target cell. When folded, the target is matched by stack (q, r).
+  // BFS from the character to a target cell. It runs over real cells: folded, the page you stand on decides where the next step lands (land),
+  // so a stack reached on one page is not the same as on the other — every square single steps reach, a tap reaches. Only the target is
+  // matched by stack (q, r).
   function findPath(s, target, mode, sh) {
-    const key = (p) => (mode === 'fold' ? proj(p.c) : p.c) + ',' + p.r;
-    const goal = key(target);
-    const startK = key(s.char);
-    if (startK === goal) return [];
-    const prev = new Map([[startK, null]]);
-    const cell = new Map([[startK, s.char]]);
-    const queue = [s.char];
+    const key = (p) => p.c + ',' + p.r;
+    const there = (p) => p.r === target.r && (mode === 'fold' ? proj(p.c) === proj(target.c) : p.c === target.c);
+    if (there(s.char)) return [];
+    const prev = new Map([[key(s.char), null]]), queue = [s.char];
     while (queue.length) {
       const cur = queue.shift();
       for (const n of neighbours(s, cur, mode, sh)) {
-        const k = key(n);
-        if (prev.has(k)) continue;
-        prev.set(k, key(cur)); cell.set(k, n);
-        if (k === goal) {
+        if (prev.has(key(n))) continue;
+        prev.set(key(n), cur);
+        if (there(n)) {
           const path = [];
-          for (let p = k; p !== startK; p = prev.get(p)) path.unshift(cell.get(p));
+          for (let p = n; prev.get(key(p)); p = prev.get(key(p))) path.unshift(p);
           return path;
         }
         queue.push(n);
@@ -616,6 +616,7 @@
 
   function isWin(s, mode) {
     const { c, r } = s.char;
+    if (trifold(s) && s.face === 2) mode = 'open';   // ch. 12: the third page folded over the letter has not brought you to it (12-2): that stack is right | third, the letter's is under the left page
     if (s.reply && s.her) {   // vol. 5: meet her — closed, the same stack; open, the same square (she is on your page)
       if (s.her.r !== r) return false;
       if (mode === 'fold') return proj(s.her.c) === proj(c);
