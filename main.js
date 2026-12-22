@@ -398,7 +398,7 @@
     stopWalk();
     const her = cause.startsWith('her'), el = her ? herEl : charEl, flat = startsOver();
     const text = t(turned && cause === 'stone' ? 'crushedFlip' : I18N.death(cause, state.reply));
-    if (flat) { cancelTween(); letGo = true; }
+    if (flat) { cancelTween(); letGo = true; tiltHold = tiltOn; }
     sound.fall();
     el.classList.remove('fall'); void el.offsetWidth; el.classList.add('fall');
     toast(text);
@@ -833,14 +833,14 @@
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideSheets(); });
 
   // phones: tilt left/right as a stand-in for the hinge sensor
-  let tiltOn = false, tiltA = 0, tiltHold = false;   // tiltHold: an undo, or a level begun, has laid the page elsewhere; the phone takes hold of it again when it comes past there
+  let tiltOn = false, tiltA = 0, tiltHold = false;   // tiltHold: an undo, a level begun or a fall has laid the page elsewhere; the phone takes hold of it again when it comes past there
   function onTilt(e) {
     if (e.gamma == null) return;
     const target = Math.min(1, Math.abs(e.gamma) / 70) * 180;
     const was = tiltA;
     tiltA += (target - tiltA) * 0.25;
-    if (letGo) { if (fallT) return; letGo = tiltHold = false; tiltA = 0; }   // the letter laid flat by a fall: the tilt takes hold again from there
-    if (tiltHold) { if (Math.abs(tiltA - g.angle) > 8 && (was - g.angle) * (tiltA - g.angle) > 0) return; tiltHold = false; }
+    if (letGo && fallT) return;
+    if (tiltHold) { if (Math.abs(tiltA - g.angle) > 8 && (was - g.angle) * (tiltA - g.angle) > 0) return; tiltHold = letGo = false; }
     setAngle(tiltA);
   }
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) {

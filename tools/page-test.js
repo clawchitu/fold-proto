@@ -138,7 +138,7 @@ const CASES = {
       assert.strictEqual(await p.evaluate(() => FoldGame.canUndo()), false, `${what}: the broken drag left nothing to undo`);
     }
   },
-  async 'a tilted phone does not take an undo or a new start back'() {
+  async 'a tilted phone does not take an undo, a new start or a death back'() {
     const ctx = await p.context().browser().newContext({ viewport, hasTouch: true }), was = p;
     p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
     try {
@@ -158,6 +158,15 @@ const CASES = {
         await tilt(120); assert.deepStrictEqual(await board(), start, `${id}: undone, and it stays so while the phone is held as it was`);
         await tilt(2); await tilt(120); await p.click('#btn-reset'); await idle(); const again = await board();
         await tilt(120); assert.deepStrictEqual([await board(), again[2]], [again, 0], `${id}: started over, and it stays so`);
+        await tilt(2); await tilt(60); assert.ok(Math.abs((await board())[2] - 60) < 2, `${id}: the phone takes hold again where the page lies`);
+        await p.click('#btn-tilt');
+      }
+      // a death that lays the letter flat: the phone, still held as it was, does not take you into the next one
+      await p.evaluate(() => { window.deaths = 0; FoldGame.bus.on('crush', () => window.deaths++); });
+      for (const id of ['kept17', 'shut17', 'first20']) {   // you, she, off with the third page
+        await level(at(id)); await p.click('#btn-tilt'); await tilt(0); const start = await board(); await p.evaluate(() => { window.deaths = 0; });
+        for (let i = 0; i < 5; i++) await tilt(180);
+        assert.strictEqual(await p.evaluate(() => window.deaths), 1, `${id}: dead once`); assert.deepStrictEqual(await board(), start, `${id}: begun again, and it stays so`);
         await tilt(2); await tilt(60); assert.ok(Math.abs((await board())[2] - 60) < 2, `${id}: the phone takes hold again where the page lies`);
         await p.click('#btn-tilt');
       }
