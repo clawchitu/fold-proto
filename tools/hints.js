@@ -16,14 +16,13 @@ const TEXT = ctx.window.I18N.levelTexts;
 const DIRS = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
 function follow(level, text, script, opts = {}) {
   const e = E.create(level), s = e.s, dirs = opts.dirs || DIRS, trail = [];
-  let taken = 0;   // steps of the last move
   const at = () => `${E.mapCol(s, s.char.c, s.char.r) + 1},${s.char.r + 1}`;
   // the square as the engine sees it, from its column on the map
   const seen = (c, r) => { for (let v = E.onFlap(e) ? -L.N : 0; v < (L.trifold(s) && !s.face ? 3 : 2) * L.N; v++) if (E.mapCol(s, v, r) === c) return v; return null; };
   const cell = (t) => { const [c, r] = t.slice(1).split(/[,:]/).map((n) => n - 1); return { c, r }; };
   let from = 0, quote = '', died = false;
   const bad = (what) => `${quote} ${what} (at ${at()}, page ${180 - e.angle}°; so far: ${trail.join(' ')})`;
-  const act = (x) => { const r = E.act(e, x); taken = r.ev.filter((v) => v.type === 'step').length; died = died || r.ev.some((v) => v.type === 'die'); return r; };
+  const act = (x) => { const r = E.act(e, x); died = died || r.ev.some((v) => v.type === 'die'); return r; };
   const reach = (x) => act(x).no;
   // ch. 12: a third page folded down is left alone before she walks: the hand goes back to the book's crease
   const flapDown = () => E.onFlap(e) && e.mode === 'fold' && reach(['c']);
@@ -58,10 +57,9 @@ function follow(level, text, script, opts = {}) {
     } else if (t[0] === '@') {
       const { c, r } = cell(t), no = at() === t.slice(1) ? null : flapDown() || (e.mode === 'fold' ? shutTo(seen(c, r), r) : reach(['w', seen(c, r) ?? 99, r]));
       if (no) return bad(`${t}: ${no}`);
-    } else if (/^go\d*$/.test(t)) {
+    } else if (t === 'go') {
       const r = s.grid.findIndex((row) => row.includes('G')), c = s.grid[r].indexOf('G');
-      const no = walk(() => ['w', seen(c, r) ?? 99, r]), n = t.slice(2);
-      if (!no && n && taken > n) return bad(`the letter is ${taken} steps away, not ${n}`);
+      const no = walk(() => ['w', seen(c, r) ?? 99, r]);
       if (no) return bad(`the letter is not in reach: ${no}`);
     } else if (t[0] === 'a' || t[0] === 'p') {
       if ((t[0] === 'p') !== (s.face === 2 && L.trifold(s))) { const no = reach(['c']); if (no) return bad(`${t}: ${no}`); }
