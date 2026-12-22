@@ -1146,7 +1146,7 @@ const LEVELS = [
   },
   // ---- vol. 6 「过年」 · Chapter 21 「留」 (docs/design-vol6.md): one sheet, walked twice. relay: true — he walks S → G on New Year's Eve, the
   // day breaks, and she walks S → G on the sheet exactly as he left it (squares, hinge). lamp is [night, morning]: the light changes
-  // sides. Solved and sampled by tools/relay.js, not by check.js's one-pass metrics. First three boards of the volume (a trial).
+  // sides. Solved and sampled by tools/relay.js, not by check.js's one-pass metrics. 
   {
     id: 'bridge21', tier: 'teach', chapter: 21, relay: true, lamp: ['L', 'R'],   // 21-1 · teaching · stand the page: the stone rolls into the river and the tabs rise. He walks out; the day breaks; the stone is still in the river and the book still stands — she walks straight across on what he did
     map: [
@@ -1156,7 +1156,23 @@ const LEVELS = [
     ],
   },
   {
-    id: 'habit21', tier: 'mid', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true,   // 21-2 · the turn · the stone has two squares left to roll and he needs only one of them. Close, walk down, lay it flat, out of the door — the habit of twenty chapters — uses both: it stops against the crease on the one stack she has to walk through. Open only half way, step along the bottom row, close again over the left stone's back, and leave by the shut book: the last roll is hers
+    id: 'shut21', tier: 'teach', chapter: 21, relay: true, lamp: ['L', 'R'],   // 21-2 · teaching · the door has water on every side: the night ends in the shut book, and the morning begins in it
+    map: [
+      'S...----',
+      '-.-.-G--',
+      '....----',
+    ],
+  },
+  {
+    id: 'door21', tier: 'easy', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true,   // 21-3 · easy · one loose stone stands in the only way to the door across the river, one drop of glue on the only square outside the house. Close at once and the glue takes the stone out of his way — onto her doorstep. Stand the page and lay it flat first: the stone rolls into the river
+    map: [
+      'x-----xG',
+      'Sg...-.r',
+      '-x--...-',
+    ],
+  },
+  {
+    id: 'habit21', tier: 'mid', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true,   // 21-4 · the turn · the stone has two squares left to roll and he needs only one of them. Close, walk down, lay it flat, out of the door — the habit of twenty chapters — uses both: it stops against the crease on the one stack she has to walk through. Open only half way, step along the bottom row, close again over the left stone's back, and leave by the shut book: the last roll is hers
     map: [
       '---S--..',
       '-x....rG',
@@ -1164,10 +1180,18 @@ const LEVELS = [
     ],
   },
   {
-    id: 'crane21', tier: 'mid', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true, gift: true,   // 21-3 · mid · the chapter's end (design: 「鹤要回来」) · the crane carries him over; at home every square but the crane's lies under a stone, and a crane does not come down where somebody stands (logic.js fly, relay boards), so in the morning she can neither shut the book from her door nor call the crane. Once he is off it he closes the book one more time: no use to him, it sends the crane home empty. Harder with a loose stone at (8,2): he must also hold it while he closes (docs/design-vol6.md)
+    id: 'crane21', tier: 'mid', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true, gift: true,   // 21-5 · mid · the chapter's end (design: 「鹤要回来」) · the crane carries him over; at home every square but the crane's lies under a stone, and a crane does not come down where somebody stands (logic.js fly), so in the morning she can neither shut the book from her door nor call the crane. Once he is off it he closes the book one more time: no use to him, it sends the crane home empty.
     map: [
       '----...-',
       '---x....',
+      'x.Sh.xxG',
+    ],
+  },
+  {
+    id: 'hold21', tier: 'hard', chapter: 21, optional: true, relay: true, lamp: ['L', 'R'], relayNeeds: true, gift: true,   // 21 · 暗信 · crane21 with a loose stone at (8,2): he sends the crane home standing in front of the stone, and leaves by the half-open book, so that it never passes upright again
+    map: [
+      '----...-',
+      '---x...r',
       'x.Sh.xxG',
     ],
   },

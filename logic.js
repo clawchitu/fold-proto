@@ -16,6 +16,8 @@
 //            the crease — see roll(). Glue that pulls it holds it: it arrives as a stone (x).
 //         h  paper crane (vol. 3 ch. 10 「鹤」, docs/design-ch10.md): a square of paper folded into a crane, floor you can stand
 //            on. At every press it flies to its mirror cell and carries whoever stands on it — see fly().
+//         y  paper goat (vol. 6 「羊」, docs/design-vol6.md §6): blocks and shades like a stone, crushes nothing; every time the lifted page
+//            passes upright it climbs one cell away from the crease — see climb()
 //         ~  ice (vol. 4 ch. 13 「冰」, docs/design-ch13.md): the frozen river. Flat or closed it is paper you can walk. When the
 //            hinge comes to REST in the lamp window (lit(), the lean window), every ice square on the lit page that no shadow
 //            covers melts into water — see melt(); standing on it then, you fall ('melt'). Laid flat again (and at every
@@ -74,8 +76,10 @@
   }
 
   const isFloor = (t) => '.SGkiopgIh~sw'.includes(t);   // vol. 4: ice is floor while it is ice; water (u) is a gap. vol. 5 ch. 19: wax (s) and sealed wax (w) are paper
-  const isBlock = (t) => t === 'x' || t === 'r' || t === 'D' || t === 'm';
-  const isOpaque = (t) => t === 'x' || t === 'r' || t === 'm';   // stones (fixed, loose, mirror) block the light; paper and ink let it through
+  const isBlock = (t) => t === 'x' || t === 'r' || t === 'D' || t === 'm' || t === 'y';
+  const isStone = (t) => t === 'x' || t === 'r' || t === 'm';   // what weighs: it crushes you, and ice, when the book closes
+  const shutBlock = (t) => t !== 'y' && isBlock(t);              // vol. 6: a goat folds flat in the shut book — its square reads as a gap there
+  const isOpaque = (t) => isStone(t) || t === 'y';   // stones (fixed, loose, mirror) block the light; paper and ink let it through
   // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): 's' is a drop of wax — paper until the FIRST press, when it sticks to the square facing
   // it for good: 's' becomes 'w' and the two squares are one (a sealed pair: the wax and its mate, read through the page that faces
   // it). sealedAt: is this square one of a sealed pair? From then on that stack is left alone by every press (no crush, no print,
@@ -182,7 +186,7 @@
   // Walkable stacked position (q in 0..N-1) when folded.
   function foldOpen(s, q, r) {
     const L = at(s, q, r), R = at(s, mirror(q), r);
-    if (isBlock(L) || isBlock(R)) return false;
+    if (shutBlock(L) || shutBlock(R)) return false;
     return isFloor(L) || isFloor(R);
   }
 
@@ -238,7 +242,7 @@
   // is crushed (design-review-ch3 §2). A ridden shadow ends in that same cell, so the two readings agree.
   // Stones on the left page never move, so standing on the right page above one only blocks, never crushes —
   // unless you stand on glue: then the stone below is pulled up onto your square (design-v2c1.md §1).
-  const crushed = (s, from, a) => a >= FOLD_MIN && isOpaque(at(s, mirror(from.c), from.r)) &&
+  const crushed = (s, from, a) => a >= FOLD_MIN && isStone(at(s, mirror(from.c), from.r)) &&
     (!isRight(from.c) || at(s, from.c, from.r) === 'g') && !sealedAt(s, from.c, from.r);   // ch. 19: a sealed stack never presses (the one safe roof)
 
   // Why the book crushed you (for the on-screen / spoken reason): 'glue' when you stood on glue and it pulled the
@@ -255,12 +259,13 @@
     if (mode === 'fold') {
       const q = proj(c), L = at(s, q, r), R = at(s, mirror(q), r);
       if (foldOpen(s, q, r)) return null;
-      if (isOpaque(R) || (isOpaque(L) && !isFloor(R))) return 'stone';
-      if (isOpaque(L)) return 'card';
+      if (isStone(R) || (isStone(L) && !isFloor(R))) return 'stone';
+      if (isStone(L)) return 'card';
       if (L === 'D' || R === 'D' || L === 'A' || R === 'A') return 'door';
       return 'gap';
     }
     const t = at(s, c, r);
+    if (t === 'y') return 'goat';
     if (isOpaque(t)) return 'stone';
     if (t === 'D' || (t === 'A' && !(sh && sh.has(c + ',' + r)))) return 'door';
     if (isFloor(t) || (sh && sh.has(c + ',' + r))) return null;
@@ -296,7 +301,7 @@
         if (b && b.why !== 'edge') cands.push(b);
       }
     }
-    const rank = { together: 0, door: 1, card: 2, stone: 3, crease: 4, gap: 5 };   // ch. 19: the wax first — that way is open, only not in this beat: it is the step you are refused on the way there
+    const rank = { together: 0, door: 1, card: 2, stone: 3, goat: 3, crease: 4, gap: 5 };   // ch. 19: the wax first — that way is open, only not in this beat: it is the step you are refused on the way there
     const dist = (b) => Math.abs(b.c - col(target.c)) + Math.abs(b.r - target.r);
     cands.sort((a, b) => dist(a) - dist(b) || rank[a.why] - rank[b.why]);
     return cands[0] || { why: 'gap', c: col(target.c), r: target.r };
@@ -393,8 +398,8 @@
           } else if ((A === 'i' || A === 'I') && B === '-') {
             put(s, b, r, A);
             events.push({ type: 'ink', wet: A === 'I', cells: [{ c: a, r }, { c: b, r }] });
-          } else if (A === 'g' && isOpaque(B)) {   // a loose stone the glue takes is held: it arrives as a stone; a mirror (ch. 15) stays a mirror
-            put(s, a, r, B === 'm' ? 'm' : 'x'); put(s, b, r, '.');
+          } else if (A === 'g' && isOpaque(B) && !(B === 'y' && taken(s, a, r))) {   // a loose stone the glue takes is held: it arrives as a stone; a mirror (ch. 15) stays a mirror, a goat (vol. 6) a goat — and a goat is not pulled onto the square somebody stands on
+            put(s, a, r, B === 'm' || B === 'y' ? B : 'x'); put(s, b, r, '.');
             events.push({ type: 'glue', cells: [{ c: b, r }, { c: a, r }] });
           }
         }
@@ -448,8 +453,8 @@
     const out = [];
     for (let r = 0; r < s.h; r++) for (let q = 0; q < N; q++) {
       const m = mirror(q), L = at(s, q, r), R = at(s, m, r);
-      if (isOpaque(R) && (L === '~' || L === 'u')) { put(s, q, r, '-'); out.push({ c: q, r }); }
-      else if (isOpaque(L) && (R === '~' || R === 'u')) { put(s, m, r, '-'); out.push({ c: m, r }); }
+      if (isStone(R) && (L === '~' || L === 'u')) { put(s, q, r, '-'); out.push({ c: q, r }); }
+      else if (isStone(L) && (R === '~' || R === 'u')) { put(s, m, r, '-'); out.push({ c: m, r }); }
     }
     return out;
   }
@@ -464,16 +469,16 @@
   // again (it bleeds with the rest). Landing on GLUE it is stuck: it carries you over one last time and is plain paper there
   // (the glue is used up). Landing on anything else — a stone, a loose stone (one that rolled in during the same sweep
   // counts), a door, a gate, a key, dry ink, her square, the start, another crane — it cannot fly and stays where it is.
-  // vol. 6 (relay levels only): nor on the square where somebody stands — so she cannot call it home from where it used to sit; it
-  // stays, and says so ({ held: true }). On the older boards a crane does come down under the figure.
+  // Nor on the square where somebody stands (vol. 6, true of every board): it stays, and says so ({ held: true }).
   // All cranes are judged on the board as it is after the glue. Returns the events: a 'crane' event with `to` carried
   // whoever stood on cells[0] (see carried()).
+  const taken = (s, c, r) => [s.char, s.her].some((p) => p && p.c === c && p.r === r);
   function fly(s) {
     const events = [], cranes = [];
     for (let r = 0; r < s.h; r++) for (let c = 0; c < 2 * N; c++) if (at(s, c, r) === 'h') cranes.push({ c, r });   // only the two pressed pages
     for (const { c, r } of cranes) {
       const m = mirror(c), t = at(s, m, r);
-      if (s.relay && s.char && s.char.c === m && s.char.r === r) events.push({ type: 'crane', cells: [{ c, r }], held: true });
+      if (taken(s, m, r)) events.push({ type: 'crane', cells: [{ c, r }], held: true });
       else if (t === '-' || t === '.') { put(s, m, r, 'h'); put(s, c, r, '.'); events.push({ type: 'crane', cells: [{ c, r }, { c: m, r }], to: { c: m, r } }); }
       else if (t === 'I') { put(s, c, r, 'I'); events.push({ type: 'crane', cells: [{ c, r }], inked: true }); }
       else if (t === 'g') { put(s, m, r, '.'); put(s, c, r, '.'); events.push({ type: 'crane', cells: [{ c, r }, { c: m, r }], to: { c: m, r }, glued: true }); }
@@ -524,6 +529,20 @@
       if (ahead === 'u') sank = 'water';
       put(s, d, r, ahead === '.' ? 'r' : '.');
       events.push({ type: 'roll', cells: [{ c, r }, { c: d, r }], filled: ahead !== '.', slid, sank });
+    }
+    events.push(...climb(s, held));
+    return events;
+  }
+  // Paper goat (vol. 6 「过年」, docs/design-vol6.md §6): 'y'. On the same beat, after the stones, every goat on the lifted page climbs ONE cell
+  // away from the crease — onto plain paper only; anything else ahead (a gap, a stone, whoever stands there, the page edge) and it stays. The one
+  // farthest from the crease goes first. Standing it blocks the way and the light like a stone; in the shut book it lies flat: it crushes
+  // nothing, and its square is a gap there (shutBlock). Goats on the flat left page never move. Event: { type: 'climb', cells: [from, to] }.
+  function climb(s, held) {
+    const events = [];
+    for (let r = 0; r < s.h; r++) for (let c = 2 * N - 2; c >= N; c--) {
+      if (at(s, c, r) !== 'y' || at(s, c + 1, r) !== '.' || held(c + 1, r) || sealedAt(s, c, r) || sealedAt(s, c + 1, r)) continue;
+      put(s, c, r, '.'); put(s, c + 1, r, 'y');
+      events.push({ type: 'climb', cells: [{ c, r }, { c: c + 1, r }] });
     }
     return events;
   }
@@ -631,7 +650,7 @@
     return mode === 'fold' && at(s, mirror(c), r) === 'G';
   }
 
-  const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
+  const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock, shutBlock,
     isOpaque, foldOpen, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
     bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal, together, dawns, dawn };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;

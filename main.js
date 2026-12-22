@@ -126,6 +126,9 @@
     w: '<svg viewBox="0 0 40 40"><path d="M2 20H38" stroke="#b8342a" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed: the same drop with the bridge bar that continues onto its mate (.sealed-mate)
   };
 
+  // vol. 6 「羊」: one sheet folded along the back and stood up like a small tent — an outline, a bent horn, one fold
+  SVG.y = '<svg viewBox="0 0 40 40"><path class="hide" d="M8 33L9.5 18 23 17 28 10.5 35.5 15.5 34.5 18 30.5 18.5 28.5 23 28.5 33H25.5L24 26H13.5L11.5 33z"/><path class="hide" d="M28 10.5C26 5 19 3.5 14.5 8.5C19 7.5 22.5 9 24.6 14z"/><path class="hair" d="M9.5 18L6.5 14.5M9.5 18L28.5 23M31.5 18.5L31 22"/></svg>';
+
   // vol. 6: the two ends of the walk — home (a roof and two walls, lit from inside at night) and the door (one small square of red paper, nothing written on it)
   const RELAY_SVG = {
     S: '<svg viewBox="0 0 40 40"><path class="pane" d="M6.5 15.5L20 4l13.5 11.5V36h-27z"/><path d="M3 18.5L20 4l17 14.5M6.5 15.8V36h27V15.8" fill="none" stroke="#6b5a48" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -213,7 +216,7 @@
     paintTiles(); buildTabs(); applyAngle(); placeChar(true); placeHer(true);   // vol. 5 ch. 20: her square is re-read with the view too
     bus.emit('view', { face: state.face });
   }
-  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
+  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed', y: 'goat' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
   function paintEl(el, t) {
     const kind = relay() && t === 'S' ? 'home' : KIND[t];
     if (el.dataset.kind === kind) return;
@@ -231,6 +234,7 @@
       const t = F.at(state, c, r);
       paintEl(el, t);
     }));
+    if (relay()) cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('over-stone', c >= N && 'xrm'.includes(F.at(state, F.mirror(c), r)))));   // shut, the sheet over a stone shows that nobody can be there
     if (relay()) cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sunk', state.init[r][c] === '-' && F.at(state, c, r) === '.')));   // vol. 6: the stone that filled this gap still shows, a ring in the paper
     cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sealed-mate', c < 2 * N && F.at(state, c, r) !== 'w' && F.sealedAt(state, c, r))));   // vol. 5 ch. 19: the square the wax is stuck to carries the other half of the bridge
   }
@@ -299,6 +303,14 @@
   }
   const herHome = () => { let g = null; state.grid.forEach((row, r) => row.forEach((tile, c) => { if (tile === 'G') g = { c, r }; })); return g; };
 
+  // How far the book is turned towards you at hinge angle a. vol. 6: by the lamp in the house the shadows fall on the page that is lifted, so
+  // while it leans the book turns further and you look onto that page (it would stand edge-on to you at 60°); past 48° you see them through the paper.
+  function turn(a) {
+    const t = 24 * Math.sin((a * Math.PI) / 180);
+    if (!relay() || state.lamp !== 'L' || a <= 90) return t;
+    const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    return t + (Math.max(24, a - 72) - t) * ease((a - 90) / 14) * (1 - ease((a - 132) / 12));
+  }
   function applyAngle() {
     const a = angle, rad = (a * Math.PI) / 180;
     // ch. 12: in the flap's view (face 2) the book lies flat and the third page turns on its own crease
@@ -307,7 +319,7 @@
     still.style.transform = '';
     // the camera orbits a little mid-fold so the standing page faces you, and recentres when closed
     const pw = ui.left.offsetWidth, shift = (pw / 2) * (1 - Math.cos(rad)) / 2 + (tri() && state.face !== 3 ? -pw / 2 : 0);   // ch. 12: three pages wide, centred
-    ui.book.style.transform = `rotateX(16deg) translateX(${shift}px) rotateY(${24 * Math.sin(rad)}deg)`;
+    ui.book.style.transform = `rotateX(16deg) translateX(${shift}px) rotateY(${turn(a)}deg)`;
     // tracing paper: the closing page's paper turns see-through, its tiles stay solid
     const veil = a < 110 ? 1 : 1 - 0.62 * Math.min(1, (a - 110) / 70);
     lifted.style.backgroundColor = relay() ? '' : `rgba(247, 244, 238, ${veil.toFixed(3)})`; still.style.backgroundColor = '';
@@ -463,7 +475,7 @@
     paintTiles(); sound.slide();
     events.forEach((e) => flash(cells[e.cells[1].r][e.cells[1].c]));
     const last = events[events.length - 1];
-    toast(t(last.sank ? 'rolledSank' : last.slid ? 'rolledSlid' : last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: mapCol(last.cells[1].c, last.cells[1].r) + 1 }) }));   // vol. 4 ch. 14: on ice it slid, or sank
+    toast(t(last.type === 'climb' ? 'climbed' : last.sank ? 'rolledSank' : last.slid ? 'rolledSlid' : last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: mapCol(last.cells[1].c, last.cells[1].r) + 1 }) }));   // vol. 4 ch. 14: on ice it slid, or sank
     bus.emit('roll', events);
   }
 
@@ -484,7 +496,10 @@
         if (state.her) { const ho = F.flapOut(state, state.her, true); if (ho) { state.face = 3; state.her = F.flapIn(state, ho); state.face = 2; placeHer(true); } }   // vol. 5 ch. 20: she is re-read on the folded leaf the same way
       }
       if (state.char !== was) { placeChar(true); toast(t('carried', { col: t('col', { c: mapCol(state.char.c, state.char.r) + 1 }) })); }
-      if (events.some((e) => e.held)) toast(t('relay.craneHeld'));   // vol. 6: the crane does not come down on the square you stand on
+      const held = events.find((e) => e.held), empty = relay() && events.find((e) => e.type === 'crane' && e.to && state.char === was);
+      if (held) toast(t(!relay() ? 'craneStuck' : state.phase ? 'relay.craneHeld' : 'relay.craneHeldHe'));   // it does not come down where somebody stands
+      else if (empty) toast(t('relay.craneEmpty'));   // vol. 6: the most important press of the volume has its own words
+      if (relay() && (held || empty)) flyOver(held || empty);
       lastStamp = events;
       const sealEv = events.find((e) => e.type === 'seal');   // vol. 5 ch. 19: the first press sealed the wax — the one vermilion beat of the volume
       if (sealEv) { toast(t('sealed', { a: t('col', { c: mapCol(sealEv.cells[0].c, sealEv.cells[0].r) + 1 }), b: t('col', { c: mapCol(sealEv.cells[1].c, sealEv.cells[1].r) + 1 }) })); bus.emit('sealed', sealEv.cells); }
@@ -500,6 +515,17 @@
     checkWin();
   }
 
+  // vol. 6: a crane that flies with nobody on it. Shut, both its squares lie on one stack, so it is shown over the table: from (or to) the place its
+  // square on the right page has when the book lies open, across the crease. Held, it comes as far as the figure and turns back.
+  function flyOver(e) {
+    if (reduced.matches) return;
+    const [{ c, r }] = e.cells, q = F.proj(c), box = cells[r][q].getBoundingClientRect(), fold = ui.left.getBoundingClientRect().right, x = box.x + box.width / 2, y = box.y + box.height / 2, far = 2 * fold - x;
+    const el = document.createElement('div'); el.className = 'flying'; el.innerHTML = SVG.h; el.style.width = el.style.height = box.width + 'px'; document.body.appendChild(el);
+    const at = (px, up, s, o = 1) => ({ transform: `translate(${px - box.width / 2}px, ${y - box.height / 2 - up * box.height}px) scale(${s})`, opacity: o });
+    const home = F.isRight(c) ? far : x, there = F.isRight(c) ? x : far, mid = (home + there) / 2;
+    const path = e.held ? [at(home, 0, 1), at(mid, 0.9, 1.25), at((mid + there) / 2, 0.8, 1.25), at(mid, 0.9, 1.2), at(home, 0, 1), at(home, 0, 1, 0)] : [at(home, 0, 1, 0.4), at(mid, 1, 1.3), at(there, 0, 1), at(there, 0, 1, 0)];
+    el.animate(path, { duration: e.held ? 1300 : 1000, easing: 'ease-in-out' }).onfinish = () => el.remove();
+  }
   function pulseLinks() {
     for (let r = 0; r < state.h; r++) for (let q = 0; q < N; q++) {
       const L = F.at(state, q, r), R = F.at(state, F.mirror(q), r);
@@ -655,6 +681,7 @@
   let undoStack = [];
   function pushUndo() {
     if (dawnSteps && !dawnHeld()) finishDawn();
+    if (relay()) ui.toast.classList.remove('show');   // vol. 6: words about the last action do not outlive it
     undoStack.push({ relay: state.relay && { phase: state.phase, lamp: state.lamp, morning: state.morning, trail: copyTrail(trail), nightTrail }, grid: state.grid.map((row) => row.slice()), char: { ...state.char }, her: state.her && { ...state.her }, angle, face: state.face });   // ch. 12: face 2's angle is the third page's · vol. 5: her square
     if (undoStack.length > 1000) undoStack.shift();
   }
@@ -991,7 +1018,10 @@
 
   window.addEventListener('resize', layout);
   // ?level=<id> opens on that letter (vol. 6 trial: ?level=bridge21), without the first level's demo
-  const asked = LEVELS.findIndex((l) => l.id === new URLSearchParams(location.search).get('level'));
+  // a draft board of a relay level, for trying one out: ?board=row,row,row[&lamp=LR] (tools/relay.js takes the same rows)
+  const board = new URLSearchParams(location.search).get('board');
+  if (board) LEVELS.push({ id: 'draft', relay: true, lamp: [...(new URLSearchParams(location.search).get('lamp') || 'LR')], map: board.split(',') });
+  const asked = board ? LEVELS.length - 1 : LEVELS.findIndex((l) => l.id === new URLSearchParams(location.search).get('level'));
   if (asked > 0) index = asked;
   build();
   // the ghost-hand demo is a visual lesson: skip it for audio mode and reduced motion

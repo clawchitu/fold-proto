@@ -141,14 +141,29 @@ function cheapest(A) {
   return { cheap, cheapGood };
 }
 
+// The same question counted in ACTIONS, as a hand counts them (one tap walks any distance, one turn of the hinge is one): the ends of the nights
+// with the fewest actions, and how many of those leave her a morning.
+function fewestTaps(A) {
+  const P = A.night, D = new Map(), q = [[], []]; let n = 0;
+  const reach = (k, w, d) => { const id = k + (w ? 'w' : ''); if (!D.has(id) || D.get(id) > d) { D.set(id, d); (q[d] = q[d] || []).push([k, w, id]); } };
+  reach(A.startK, 0, 0); const ends = new Set();
+  for (n = 0; n < q.length && !ends.size; n++) for (let i = 0; i < (q[n] || []).length; i++) {
+    const [k, w, id] = q[n][i]; if (D.get(id) < n) continue;
+    const es = P.out.get(k); if (!es.length) { ends.add(k); continue; }
+    for (const e of es) if (e.to) reach(e.to, e.step ? 1 : 0, e.step && w ? n : n + 1);
+  }
+  return { taps: n - 1, cheap: ends.size, cheapGood: [...ends].filter((k) => A.dayD.has(keyOf(A.dawnOf(k)))).length };
+}
+
 function report(lv, runs = 2000) {
   const A = analyse(lv), sol = solution(A);
   const handGood = [...A.hand.keys()].filter((k) => A.dayD.has(k)).length;
   const sheets = new Set([...A.hand.values()].map((h) => h.state.g)), sheetsGood = new Set([...A.hand.entries()].filter(([k]) => A.dayD.has(k)).map(([, h]) => h.state.g));
   const door = A.doorD.get(A.startK) || null;
-  const { cheap, cheapGood } = cheapest(A);
+  const { cheap, cheapGood } = cheapest(A), tap = fewestTaps(A);
+  const without = (i) => { const lamp = lampsOf(lv); lamp[i] = 'N'; return !analyse({ ...lv, lamp }).good.length; };   // unsolvable with that lamp out
   const s15 = analyse(lv, C.STEPPED), presets = analyse(lv, [0, 90, 135, 180]);
-  return { A, sol, door, hands: A.hand.size, handGood, sheets: sheets.size, sheetsGood: sheetsGood.size, cheap, cheapGood, relayNeeds: cheap > 0 && cheapGood === 0,
+  return { A, sol, door, hands: A.hand.size, handGood, sheets: sheets.size, sheetsGood: sheetsGood.size, cheap, cheapGood, relayNeeds: cheap > 0 && cheapGood === 0, tap, relayNeedsTaps: tap.cheap > 0 && tap.cheapGood === 0, needsNight: without(0), needsMorning: without(1),
     blocked: A.blocked.length, stepped15: s15.allD.has(s15.startK), presets: presets.allD.has(presets.startK), players: runs ? sample(A, runs) : null };
 }
 // What check.js holds a relay level to: solvable (also in 15° steps), no dawn under a stone, and — where the level claims it — every
@@ -159,6 +174,8 @@ function gate(lv, r) {
   if (!r.stepped15) out.push('NOT solvable with 15° steps');
   if (r.blocked) out.push(`${r.blocked} hand-overs leave her under a stone in the shut book`);
   if (lv.relayNeeds && !r.relayNeeds) out.push(`relayNeeds: ${r.cheapGood} of his ${r.cheap} cheapest ways still leave her a morning`);
+  if (lv.relayNeeds && !r.relayNeedsTaps) out.push(`relayNeedsTaps: ${r.tap.cheapGood} of his ${r.tap.cheap} nights with the fewest actions (${r.tap.taps}) still leave her a morning`);
+  for (const need of ['needsNight', 'needsMorning']) if (lv[need] && !r[need]) out.push(`${need}: solvable with that lamp out`);
   if (lv.gift && !flights(r.A.night, r.A.B0, r.sol.night, r.A.startK).includes('E')) out.push('gift: no press of the shortest night sends the crane home empty');
   return out;
 }
@@ -175,12 +192,12 @@ function print(lv, r, route) {
   if (!r.sol) { console.log('   UNSOLVABLE' + (r.door ? ' (he reaches the door, she never can)' : ' (he never reaches the door)')); return; }
   const { n, d } = r.sol, w = [words(r.A.night, r.sol.night), words(r.A.day, r.sol.day)];
   console.log(`   shortest: night ${n.hinge} hinge + ${n.steps} steps, morning ${d.hinge} hinge + ${d.steps} steps = ${n.hinge + n.steps + d.hinge + d.steps} (${w[0].length} + ${w[1].length} = ${w[0].length + w[1].length} actions)  · his own shortest way to the door: ${r.door.len}`);
-  console.log(`   hand-overs ${r.hands} (solvable ${r.handGood})  sheets ${r.sheets} (solvable ${r.sheetsGood})  ends of his cheapest ways ${r.cheap} (solvable ${r.cheapGood})  relayNeeds=${r.relayNeeds}  15°=${r.stepped15}  buttons only=${r.presets}${r.blocked ? `  BLOCKED DAWNS ${r.blocked}` : ''}`);
+  console.log(`   hand-overs ${r.hands} (solvable ${r.handGood})  sheets ${r.sheets} (solvable ${r.sheetsGood})  ends of his cheapest ways ${r.cheap} (solvable ${r.cheapGood})  relayNeeds=${r.relayNeeds}  by actions=${r.relayNeedsTaps} (${r.tap.taps})  night lamp=${r.needsNight}  morning lamp=${r.needsMorning}  15°=${r.stepped15}  buttons only=${r.presets}${r.blocked ? `  BLOCKED DAWNS ${r.blocked}` : ''}`);
   if (r.players) for (const [name, p] of Object.entries(r.players)) console.log(`   ${name.padEnd(9)} reaches the door ${pct(p.door)} · then her morning is impossible ${pct(p.lost)} · solves the level in one go ${pct(p.won)}`);
   if (route) { console.log('   night:   ' + w[0].join(' · ')); console.log('   morning: ' + w[1].join(' · ')); }
 }
 
-module.exports = { gate, flights, analyse, cheapest, solution, sample, report, words, lampsOf, print, keyOf, pass, distances };
+module.exports = { fewestTaps, gate, flights, analyse, cheapest, solution, sample, report, words, lampsOf, print, keyOf, pass, distances };
 if (require.main === module) {
   const LEVELS = require('../levels.js'), args = process.argv.slice(2);
   const take = (f, val) => { const i = args.indexOf(f); if (i < 0) return null; const v = val ? args[i + 1] : true; args.splice(i, val ? 2 : 1); return v; };
