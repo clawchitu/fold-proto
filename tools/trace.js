@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const L = require('../logic.js');
-const LEVELS = require('../levels.js');
+const LEVELS = require('../levels.js').filter((l) => !l.relay);   // vol. 6 has no fixtures yet: the native engine does not play a relay
 const C = require('./check.js');
 const G = require('./gen.js');
 const E = require('./engine.js');
@@ -48,7 +48,7 @@ const EVENT = {
   bleed: (x) => `bleed:${x.cells.length}`, crack: (x) => `crack:${cells(x.cells)}`,
   door: (x) => `door:${p(x.cells[0])}>${p(x.cells[1])}`, ink: (x) => `ink:${p(x.cells[0])}>${p(x.cells[1])}${x.wet ? ':wet' : ''}`,
   glue: (x) => `glue:${p(x.cells[0])}>${p(x.cells[1])}`,
-  crane: (x) => (x.inked ? `crane:${p(x.cells[0])}:i` : `crane:${p(x.cells[0])}>${p(x.cells[1])}${x.glued ? ':g' : ''}`),
+  crane: (x) => (x.held ? `crane:${p(x.cells[0])}:h` : x.inked ? `crane:${p(x.cells[0])}:i` : `crane:${p(x.cells[0])}>${p(x.cells[1])}${x.glued ? ':g' : ''}`),
   freeze: (x) => `freeze:${x.cells.length}`, seal: (x) => `seal:${p(x.cells[0])}|${p(x.cells[1])}`,
   melt: (x) => `melt:${cells(x.cells)}`, froze: (x) => `froze:${x.cells.length}`,
   slide: (x) => `slide:${p(x.to)}`, carry: (x) => `carry:${p(x.to)}`, step: (x) => `step:${p(x.to)}`,

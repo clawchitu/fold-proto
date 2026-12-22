@@ -95,6 +95,7 @@ Squares are visible columns at the moment of the event. Several squares are join
 | `glue:c,r>c,r` | where the stone was, the glue it is on now |
 | `crane:c,r>c,r` + `:g` | the crane flew; `:g` onto glue |
 | `crane:c,r:i` | the crane was soaked and stays |
+| `crane:c,r:h` | somebody stands where it would land: it stays (vol. 6 branch, not in the native engine yet) |
 | `freeze:n` | the press froze n squares of water |
 | `seal:c,r\|c,r` (a plain bar in the file) | wax, and the square it is stuck to |
 | `carry:c,r` | the crane under you carried you here |

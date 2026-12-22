@@ -20,7 +20,7 @@ require('../i18n.js');
 const I = window.I18N; I.setLang && I.setLang('en');
 
 const [, , id, ...actions] = process.argv;
-const draft = (spec) => { const parts = spec.split(':'), map = parts.pop().split(','), lv = { id: 'draft', map }; for (const f of parts) { if (f === 'tri') lv.trifold = true; else if (f === 'thaw') lv.thaw = true; else if (f === 'reply') lv.reply = true; else if (f === 'L' || f === 'LR') lv.lamp = f; } return lv; };   // a draft board: 'row,row' with flag prefixes — 'tri:' (ch. 12 trifold), 'thaw:' (ch. 16 spring), 'L:' / 'LR:' (ch. 8 lamp), e.g. 'thaw:LR:row,row'
+const draft = (spec) => { const parts = spec.split(':'), map = parts.pop().split(','), lv = { id: 'draft', map }; for (const f of parts) { if (f === 'tri') lv.trifold = true; else if (f === 'thaw') lv.thaw = true; else if (f === 'reply') lv.reply = true; else if (f === 'relay') { lv.relay = true; lv.lamp = ['L', 'R']; } else if (f === 'L' || f === 'LR') lv.lamp = f; } return lv; };   // a draft board: 'row,row' with flag prefixes — 'tri:' (ch. 12 trifold), 'thaw:' (ch. 16 spring), 'L:' / 'LR:' (ch. 8 lamp), e.g. 'thaw:LR:row,row'
 const lv = id && id.includes(',') ? draft(id) : LEVELS.find((l) => l.id === id);
 if (!lv) { console.log('no level ' + id); process.exit(1); }
 let text; try { text = I.level(lv.id); } catch (e) { text = { name: lv.id, line: '', hint: '(this level has no hint text yet)', hint1: null }; }   // a candidate not yet in i18n.js
@@ -75,6 +75,7 @@ function renderTri() {
 function render() {
   if (TRI) return renderTri();
   const sh = shade(), rows = [];
+  if (s.relay) rows.push(s.phase ? '*** NEW YEAR\'S MORNING: SHE walks (@) — the sheet is as he left it ***' : '*** NEW YEAR\'S EVE: HE walks (@). When he reaches the door the level is not over: she sets out from the same start on the sheet exactly as he leaves it (every square, and the book where it stops) ***');
   rows.push(`angle ${angle}° (${mode() === 'fold' ? 'closed' : mode() === 'pop' ? 'standing' : fold() >= L.SHADE_MIN ? 'leaning' : 'open'})  face: ${s.face ? 'THIRD page is turned towards the left page' : 'right page'}  you: col ${s.char.c + 1}, row ${s.char.r + 1} (${L.isRight(s.char.c) ? (s.face ? 'third page' : 'right page') : 'left page'})` + herLine());
   rows.push('     ' + [1, 2, 3, 4].map((c) => ' ' + c).join('') + ' |' + [5, 6, 7, 8].map((c) => ' ' + c).join(''));
   for (let r = 0; r < s.h; r++) {
@@ -91,7 +92,7 @@ function render() {
     }
     rows.push(line);
   }
-  rows.push('legend: @ you  . paper  - gap  ░ shadow over a gap (walkable while it lasts; it carries you when the hinge moves)  ▒ shadow over paper (a shadow over paper is just paper: it does not carry you)  x stone  r LOOSE stone (rolls one square towards the crease each time the lifted page passes upright; into a gap it drops and fills it; onto ICE it does not stop — it slides along the ice to the first square that is not ice: paper stops it, a gap it fills, water it sinks in — paper for good; blocked on the ice, or at the crease, it breaks through the last ice square and sinks there)  k key  D locked door  o open door  i ink  p tab  g glue  ~ ICE (paper while frozen; when the hinge comes to REST leaning, every ice square on the lit page that no shadow covers melts)  u WATER (a gap; ' + (s.thaw ? 'SPRING — chapter 16: it NEVER freezes back; a stack over water is a hole when the book is closed' : 'it freezes back when the book lies flat or closes') + ')  m MIRROR (a stone; a shadow that lands on it is bent DOWN its column to the first block or the page edge — a bent shadow is there while the mirror is hit and gone when the lean misses it)  s WAX (paper; the first press seals it to the square facing it)  w SEALED wax (one square with its mate across the crease: step across while open; never pressed again; meet her there = you on the wax, she on its mate; both stepping in at once = the step is refused, nobody moves)  G the letter' + (s.reply ? '  & HER (she walks: every step you take, she takes the mirror step on her own page — closed, the same stack step; where her square ahead is not ground she WAITS. Win = reach her: closed, the same stack; open, the same square. G is only where she started)' : ''));
+  rows.push('legend: @ you  . paper  - gap  y paper GOAT (each time the lifted page passes upright it climbs one square AWAY from the crease, onto plain paper only; standing it blocks the way and casts a shadow like a stone; in the closed book it lies flat: it crushes nobody and its square counts as a gap)  ░ shadow over a gap (walkable while it lasts; it carries you when the hinge moves)  ▒ shadow over paper (a shadow over paper is just paper: it does not carry you)  x stone  r LOOSE stone (rolls one square towards the crease each time the lifted page passes upright; into a gap it drops and fills it; onto ICE it does not stop — it slides along the ice to the first square that is not ice: paper stops it, a gap it fills, water it sinks in — paper for good; blocked on the ice, or at the crease, it breaks through the last ice square and sinks there)  k key  D locked door  o open door  i ink  p tab  g glue  ~ ICE (paper while frozen; when the hinge comes to REST leaning, every ice square on the lit page that no shadow covers melts)  u WATER (a gap; ' + (s.thaw ? 'SPRING — chapter 16: it NEVER freezes back; a stack over water is a hole when the book is closed' : 'it freezes back when the book lies flat or closes') + ')  m MIRROR (a stone; a shadow that lands on it is bent DOWN its column to the first block or the page edge — a bent shadow is there while the mirror is hit and gone when the lean misses it)  s WAX (paper; the first press seals it to the square facing it)  w SEALED wax (one square with its mate across the crease: step across while open; never pressed again; meet her there = you on the wax, she on its mate; both stepping in at once = the step is refused, nobody moves)  G the letter' + (s.reply ? '  & HER (she walks: every step you take, she takes the mirror step on her own page — closed, the same stack step; where her square ahead is not ground she WAITS. Win = reach her: closed, the same stack; open, the same square. G is only where she started)' : ''));
   if (mode() === 'fold') {
     rows.push(`closed: the ${s.face ? 'third' : 'right'} page lies ON TOP of the left page (the 8-column print above is only the unfolded map). Stacks (walk and step by STACK column 1–4; each cell = upper page / left page):`);
     rows.push('        1       2       3       4');
@@ -112,16 +113,19 @@ function render() {
 const WHY = { off: 'The book closed with the third page lying open: it swung out past the left page onto the table, and you went with it — off the book.', glue: 'You stood on glue: closing pulled the stone opposite onto your square.', stone: 'A stone on the closing page came down on you.', fell: 'The shadow slid away and you fell.', melt: 'The ice under your feet melted: you fell into the river.',
   herGlue: 'SHE stood on glue: closing pulled the stone opposite onto her square.', herStone: 'A stone on the closing page came down on HER.', herOff: 'The book closed with the third page lying open: it swung out past the left page onto the table, with HER on it — off the book.', herFell: 'The shadow under HER slid away and she fell.', herMelt: 'The ice under HER melted: she fell into the river.' };
 function sayDeath(cause) {
+  if (s.relay) return say(WHY[cause] + (s.phase ? ' Back to the start of the MORNING: the sheet as he left it.' : ' Back to the start of the NIGHT: the sheet as drawn.'));
   if (TRI) say(WHY[cause] + ' Back to the start: the letter laid out flat again as the level began.');
   else say(WHY[cause] + ` Back to the start (col ${s.start.c + 1}, row ${s.start.r + 1}${s.her ? `; she is back at G, col ${herHome().c + 1}, row ${herHome().r + 1}` : ''}; the book stays as it is${s.face ? ', third page still turned towards the left page' : ''}).`);
 }
+// vol. 6: he was at the door → she starts from S on this sheet
+const sayDawn = (ev) => ev.some((x) => x.type === 'dawn') && (say(`he is at the door. THE DAY BREAKS: she stands at home (col ${s.start.c + 1}, row ${s.start.r + 1}) on the sheet exactly as he left it, the book at ${angle}°; the lamp is on the ${s.lamp === 'L' ? 'LEFT' : 'RIGHT'} bank now. She has to reach the door too.`), true);
 const PRESS = {
   door: () => 'the key opened the door', ink: () => 'the ink printed onto the facing page', glue: () => 'the glue pulled a stone across',
   bleed: (x) => 'the wet ink bled one ring outward (' + x.cells.length + ' squares)',
   crack: (x) => 'the stones came down on the ice: ' + x.cells.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ') + ' CRUSHED — a gap for good',
   freeze: (x) => 'closed, the water froze back (' + x.cells.length + ' squares)',
   seal: (x) => `the WAX at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} SEALED onto col ${x.cells[1].c + 1}, row ${x.cells[1].r + 1}: those two squares are one now (step across the crease between them while the book is open; that stack is never pressed again; a stone in it casts no shadow). Meet her there: you on the wax, she on its mate`,
-  crane: (x) => (x.inked ? `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} faced wet ink: it is soaked and will not fly again` : x.glued ? `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} flew onto the glue at col ${x.cells[1].c + 1}: stuck there, plain paper now` : `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} flew to col ${x.cells[1].c + 1} on the other page`),
+  crane: (x) => (x.held ? `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} stays: you stand where it would land` : x.inked ? `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} faced wet ink: it is soaked and will not fly again` : x.glued ? `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} flew onto the glue at col ${x.cells[1].c + 1}: stuck there, plain paper now` : `the crane at col ${x.cells[0].c + 1}, row ${x.cells[0].r + 1} flew to col ${x.cells[1].c + 1} on the other page`),
 };
 const sayRoll = (x) => say(`the lifted page passed upright: the loose stone at col ${x.map[0] + 1}, row ${x.cells[0].r + 1} ${x.slid ? `rolled onto the ice and SLID ${x.slid} square${x.slid > 1 ? 's' : ''} along it` : 'rolled'} to col ${x.map[1] + 1}` + (x.sank === 'water' ? ' and SANK in the water there: that square is paper now, for good (the stone is gone)' : x.sank === 'ice' ? ' where the ice ends against a block: it broke through and SANK — that square is paper now, for good (the stone is gone)' : x.filled ? ' and dropped into the gap there: that square is paper now (the stone is gone)' : ''));
 function sayRefused(no) {   // the third page stopped short (engine.js turn): why
@@ -136,6 +140,9 @@ function setAngle(target, isFlap) {
   if (isFlap && target <= 180 - L.FOLD_MIN) target = 0;   // down is all the way down
   const { ev, no } = E.turn(e, 180 - target, { stopOnDeath: true });
   ev.filter((x) => x.type === 'roll').forEach(sayRoll);
+  ev.filter((x) => x.type === 'met').forEach((x) => say(`the lifted page passed upright: the paper goat at col ${x.map[0] + 1} and the loose stone at col ${x.map[1] + 1}, row ${x.cells[0].r + 1} hold each other: neither moved`));
+  ev.filter((x) => x.type === 'climbHeld').forEach((x) => say(`the lifted page passed upright: the paper goat at col ${x.map[0] + 1}, row ${x.cells[0].r + 1} stayed: you stand on the square above it`));
+  ev.filter((x) => x.type === 'climb').forEach((x) => say(`the lifted page passed upright: the paper goat at col ${x.map[0] + 1}, row ${x.cells[0].r + 1} climbed to col ${x.map[1] + 1}`));
   if (no) sayRefused(no);
   const died = ev.find((x) => x.type === 'die'), rides = (type) => ev.filter((x) => x.type === type), slid = rides('slide'), herSlid = rides('herSlide');
   sync();
@@ -146,7 +153,7 @@ function setAngle(target, isFlap) {
   if (ev.some((x) => x.type === 'press')) say((s.face === 2 ? 'the third page pressed down onto the right page' : 'book closed') + (stamps.length ? ': ' + stamps.map((x) => PRESS[x.type](x)).join(', ') : '') +
       (carry ? ` — it carried you: you are on col ${carry.to.c + 1}, row ${carry.to.r + 1} (the other page) now` : '') + (herCarry ? ` — the crane carried HER to col ${herCarry.to.c + 1}, row ${herCarry.to.r + 1}` : ''));
   else say(s.face === 2 ? `third page at ${flapA}°` : `book at ${angle}°`);
-  if (no) return;
+  if (sayDawn(ev) || no) return;
   // vol. 4 ch. 13: the hinge came to rest. Leaning, the lit page's unshadowed ice melts (under your feet: you fall); flat, the water freezes back.
   for (const x of E.rest(e).ev) {
     if (x.type === 'melt') say(`at rest at ${angle}°: the ice at ${x.cells.map((c) => `col ${c.c + 1}, row ${c.r + 1}`).join(', ')} melted (no shadow covered it)`);
@@ -190,7 +197,7 @@ for (const act of actions) {
       if (!n && mode() !== 'fold' && d[1] === 0 && d[0] === (L.isRight(s.char.c) ? -1 : 1) && L.sealedAt(s, s.char.c, s.char.r)) n = nb.find((p) => p.c === L.mirror(s.char.c) && p.r === s.char.r);   // ch. 19: from a sealed half, the step towards the crease is the step across it
       target = n || { c: col(s.char) + d[0], r: s.char.r + d[1] }; }
     const path = L.findPath(s, target, mode(), shade());
-    if (!path) { const b = L.pathBlock(s, target, mode(), shade()) || { why: 'gap' }; const closed = mode() === 'fold'; say(`cannot get to ${closed ? 'stack' : 'col'} ${(closed ? L.proj(target.c) : target.c) + 1}, row ${target.r + 1} (from ${closed ? 'stack' : 'col'} ${(closed ? L.proj(s.char.c) : s.char.c) + 1}, row ${s.char.r + 1}): ${({ stone: closed ? `a stone on the upper (${s.face ? 'third' : 'right'}) page covers that stack` : 'a stone blocks the way', card: 'a left-page stone lies under the paper of that stack: blocked', door: 'a locked door', gap: closed ? 'neither side of that stack is paper' : 'a gap', edge: 'the edge of the book', crease: 'the crease (pages only join when closed, or on standing tabs)', together: 'the WAX takes one of you at a time — your step and her mirror step would enter the two halves of the sealed pair in the same beat, so neither of you moves (one of you must be in it first; make her wait once)' })[b.why]} at ${closed ? 'stack' : 'col'} ${b.c + 1}, row ${b.r + 1}`); }
+    if (!path) { const b = L.pathBlock(s, target, mode(), shade()) || { why: 'gap' }; const closed = mode() === 'fold'; say(`cannot get to ${closed ? 'stack' : 'col'} ${(closed ? L.proj(target.c) : target.c) + 1}, row ${target.r + 1} (from ${closed ? 'stack' : 'col'} ${(closed ? L.proj(s.char.c) : s.char.c) + 1}, row ${s.char.r + 1}): ${({ goat: 'a paper goat stands in the way', stone: closed ? `a stone on the upper (${s.face ? 'third' : 'right'}) page covers that stack` : 'a stone blocks the way', card: 'a left-page stone lies under the paper of that stack: blocked', door: 'a locked door', gap: closed ? 'neither side of that stack is paper' : 'a gap', edge: 'the edge of the book', crease: 'the crease (pages only join when closed, or on standing tabs)', together: 'the WAX takes one of you at a time — your step and her mirror step would enter the two halves of the sealed pair in the same beat, so neither of you moves (one of you must be in it first; make her wait once)' })[b.why]} at ${closed ? 'stack' : 'col'} ${b.c + 1}, row ${b.r + 1}`); }
     else {
       E.pushUndo(e); const closed = mode() === 'fold', { ev, no } = E.follow(e, path), hers = [];
       for (const x of ev) {   // vol. 5: she answers each step you complete
@@ -200,6 +207,7 @@ for (const act of actions) {
       }
       sync();
       if (no) hers.push('there you stop: the WAX takes one of you at a time — your next step and her mirror step would enter the two halves of the sealed pair in the same beat');
+      if (sayDawn(ev)) continue;
       if (hers.length) say(hers.join('; ')); say(closed ? `arrived at stack ${L.proj(s.char.c) + 1}, row ${s.char.r + 1}, on the ${L.isRight(s.char.c) ? (s.face ? 'THIRD (upper)' : 'RIGHT (upper)') : 'LEFT (under)'} page` : `arrived at col ${(TRI ? mapCol(s.char.c, s.char.r) : s.char.c) + 1}, row ${s.char.r + 1}`); }
   } else if (verb === 'undo') { if (E.undo(e).no) say('nothing to undo'); else { sync(); say('undone'); } }
   else if (verb === 'solvable') {   // design check (not a game action): can the level still be won from here? (docs/design-ch12.md: the obvious route must die)

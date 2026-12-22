@@ -10,6 +10,7 @@ const E = require('./engine.js');
 function load(B, s) {
   const e = B.engine || (B.engine = E.create(B.level));
   Object.assign(e.s, { grid: B.grids[s.g].map((row) => row.slice()), face: s.face, char: { c: s.c, r: s.r }, her: s.hc != null ? { c: s.hc, r: s.hr } : null });
+  if (B.phase != null) Object.assign(e.s, { phase: B.phase, lamp: e.s.lamps[B.phase], morning: B.phase ? { grid: e.s.grid, face: s.face, angle: s.a } : null });   // vol. 6: the pass the solver is in
   return Object.assign(e, { angle: s.a, mode: L.modeOf(s.a), src: s.src ?? null, herSrc: s.hsrc ?? null, won: false, pressed: false, undo: [] });
 }
 const riding = (src, hsrc) => (src != null || hsrc != null ? ` on the shadow of ${src}, she of ${hsrc}` : '');
@@ -20,11 +21,14 @@ const has = (ev, type) => ev.some((x) => x.type === type);
 function read(e, r) {
   if (has(r.ev, 'die')) return 'dead';
   if (r.no) return 'refused';
+  if (has(r.ev, 'dawn')) return `dawn over ${e.s.char.c},${e.s.char.r},${e.angle},${e.s.face} ` + e.s.grid.map((row) => row.join('')).join('/');
   const s = e.s;
   const sh = E.shade(e), src = C.rideOf(s, s.char, e.src, sh), hsrc = s.her ? C.rideOf(s, s.her, e.herSrc, sh) : undefined;
   return at({ c: s.char.c, r: s.char.r, a: e.angle, face: s.face, ...(s.her ? { hc: s.her.c, hr: s.her.r } : {}) }) + ' ' + s.grid.map((row) => row.join('')).join('/') + (e.won ? ' won' : riding(src, hsrc));
 }
-const told = (B, n) => (n === undefined ? 'refused' : n === null ? 'dead' : show(B, n));
+// vol. 6: a night that ends is the sheet she gets, and where the book stands
+const handed = (B, n) => { const d = B.dawn(n); return `dawn over ${d.c},${d.r},${d.a},${d.face} ` + B.grids[d.g].map((row) => row.join('')).join('/'); };
+const told = (B, n) => (n === undefined ? 'refused' : n === null ? 'dead' : B.phase === 0 && C.isWin(B, n) ? handed(B, n) : show(B, n));
 
 const lean = (a) => a < L.FOLD_MIN;
 // One solver turn to `a` in the engine. The solver leaves the third page's own view as soon as that page lies flat or folded.
@@ -39,8 +43,18 @@ function turn(e, a, flap) {
 }
 
 function level(lv, { angles = C.ANGLES, every = 1, offset = 0 } = {}, out) {
+  if (lv.relay) {   // vol. 6: the night from his start, the morning from every sheet a night can leave
+    const A = require('./relay.js').analyse(lv, angles);
+    const opts = { angles, every, offset };
+    edges(Object.assign(A.B0, { level: lv, phase: 0, dawn: A.dawnState }), [C.startOf(A.B0)], opts, out);
+    edges(Object.assign(A.B1, { level: lv, phase: 1 }), [...A.hand.values()].map((h) => h.state), opts, out);
+    return;
+  }
   const B = C.grids(lv); B.level = lv;
-  const start = C.startOf(B), seen = new Set([C.keyOf(start)]), queue = [start];
+  edges(B, [C.startOf(B)], { angles, every, offset }, out);
+}
+function edges(B, starts, { angles, every, offset }, out) {
+  const lv = B.level, seen = new Set(starts.map(C.keyOf)), queue = [...starts];
   const add = (n) => { if (n) { const k = C.keyOf(n); if (!seen.has(k)) { seen.add(k); queue.push(n); } } };
   let tick = offset;
   const report = (x, want, got) => {

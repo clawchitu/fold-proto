@@ -26,7 +26,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save playwright && npx playwright install --with-deps chromium webkit
+      - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium webkit
       - run: node tools/page-test.js chromium
       - run: node tools/page-test.js chromium --phone --levels none
       - run: node tools/page-test.js webkit --levels none
+      - run: node tools/relay-page.js
+      - run: node tools/relay-page.js --phone

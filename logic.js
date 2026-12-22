@@ -16,6 +16,8 @@
 //            the crease — see roll(). Glue that pulls it holds it: it arrives as a stone (x).
 //         h  paper crane (vol. 3 ch. 10 「鹤」, docs/design-ch10.md): a square of paper folded into a crane, floor you can stand
 //            on. At every press it flies to its mirror cell and carries whoever stands on it — see fly().
+//         y  paper goat (vol. 6 「羊」, docs/design-vol6.md §6): blocks and shades like a stone, crushes nothing; every time the lifted page
+//            passes upright it climbs one cell away from the crease — see climb()
 //         ~  ice (vol. 4 ch. 13 「冰」, docs/design-ch13.md): the frozen river. Flat or closed it is paper you can walk. When the
 //            hinge comes to REST in the lamp window (lit(), the lean window), every ice square on the lit page that no shadow
 //            covers melts into water — see melt(); standing on it then, you fall ('melt'). Laid flat again (and at every
@@ -48,6 +50,12 @@
 //   face 3  the book, flap folded onto the right page: left | a two-layer leaf. Each square of it reads the third page's
 //           square over it (column 15 − c) unless that is a gap — then the right page shows through; a stone in either
 //           layer is a stone. Left column q meets third-page column q + 8: two mirrors bring a column home.
+//
+// Relay (vol. 6 「过年」, docs/design-vol6.md): level.relay = true — one sheet, walked twice. s.phase 0 is New Year's Eve: he walks from
+// S to G. Reaching G does not end the level (dawns()): dawn() makes it phase 1, New Year's morning — she sets out from S on the very
+// sheet he left (every square, the hinge where it stopped, the face) and the level is won when SHE is at G. The one thing that
+// changes is the light: level.lamp may be a pair ['L', 'R'] (night, morning). A death starts the pass you are in again — night: the
+// sheet as drawn; morning: the sheet as he left it (restart / s.morning) — never a half-played board with the figure put back.
 (function (root) {
   const N = 4;
   const FOLD_MIN = 155;              // folded: stacked tiles connect
@@ -68,8 +76,10 @@
   }
 
   const isFloor = (t) => '.SGkiopgIh~sw'.includes(t);   // vol. 4: ice is floor while it is ice; water (u) is a gap. vol. 5 ch. 19: wax (s) and sealed wax (w) are paper
-  const isBlock = (t) => t === 'x' || t === 'r' || t === 'D' || t === 'm';
-  const isOpaque = (t) => t === 'x' || t === 'r' || t === 'm';   // stones (fixed, loose, mirror) block the light; paper and ink let it through
+  const isBlock = (t) => t === 'x' || t === 'r' || t === 'D' || t === 'm' || t === 'y';
+  const isStone = (t) => t === 'x' || t === 'r' || t === 'm';   // what weighs: it crushes you, and ice, when the book closes
+  const shutBlock = (t) => t !== 'y' && isBlock(t);              // vol. 6: a goat folds flat in the shut book — its square reads as a gap there
+  const isOpaque = (t) => isStone(t) || t === 'y';   // stones (fixed, loose, mirror) block the light; paper and ink let it through
   // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): 's' is a drop of wax — paper until the FIRST press, when it sticks to the square facing
   // it for good: 's' becomes 'w' and the two squares are one (a sealed pair: the wax and its mate, read through the page that faces
   // it). sealedAt: is this square one of a sealed pair? From then on that stack is left alone by every press (no crush, no print,
@@ -130,16 +140,35 @@
     // pages: 2 (left | right) or 3 (left | right | third, the back of the right leaf). The start is on the first spread.
     // vol. 5 ch. 17 「应」 (docs/design-vol5.md §1.1): level.reply — she walks. 'G' marks only where she starts; s.her is where she is.
     let her = null;
+    const lamps = [].concat(level.lamp || 'R'), relay = level.relay ? { relay: true, phase: 0, lamps: [lamps[0], lamps[1] || lamps[0]], morning: null } : {};   // vol. 6
     if (level.reply) grid.forEach((row, r) => row.forEach((t, c) => { if (t === 'G') her = { c, r }; }));
-    return { grid, h: grid.length, w: level.trifold ? 3 * N : 2 * N, pages: grid[0].length / N, face: 0, char: { ...start }, start, init: level.map, lamp: level.lamp || 'R', thaw: !!level.thaw, reply: !!level.reply, her };
+    return { grid, h: grid.length, w: level.trifold ? 3 * N : 2 * N, pages: grid[0].length / N, face: 0, char: { ...start }, start, init: level.map, lamp: lamps[0], thaw: !!level.thaw, reply: !!level.reply, her, ...relay };
   }
 
   // Back to how the level began: the grids as drawn, the right page facing the left page again, the figure on the start.
   // A crush by the turn (flip) does this — the face it turned to stays put otherwise, and on a board whose start lies
   // under a third-page stone (6-3) the next opening would crush her again, and again.
-  function restart(s) {
+  // vol. 6: in the morning it goes back to the sheet he left (s.morning), not to the evening; `whole` takes a relay back to the evening.
+  // Returns the hinge angle that sheet had (0, or the angle handed to dawn()).
+  function restart(s, whole = false) {
+    if (s.relay && s.phase === 1 && !whole) { s.grid = s.morning.grid.map((row) => row.slice()); s.face = s.morning.face; s.char = { ...s.start }; return s.morning.angle; }
+    if (s.relay) { s.phase = 0; s.lamp = s.lamps[0]; s.morning = null; }
     s.grid = s.init.map((row) => row.split('')); s.face = 0; s.char = { ...s.start };
     if (s.reply) s.grid.forEach((row, r) => row.forEach((t, c) => { if (t === 'G') s.her = { c, r }; }));
+    return 0;
+  }
+
+  // vol. 6: he is at the door (phase 0) — the night is over, the level is not.
+  const dawns = (s, mode) => !!s.relay && s.phase === 0 && atGoal(s, mode);
+  // The hand-over at hinge angle a. The sheet stays as it is — grid, face, hinge; he is out of the door (he is on no square), she stands
+  // on S, the lamp changes sides. `blocked`: the book was left shut on a stone over S, so she could not be there — an illegal level
+  // (check.js refuses any level where the night can end that way).
+  // The night can end while the book still moves (a shadow or the press brings him to the door): it stays where it is then, but shut is shut all the way.
+  function dawn(s, a) {
+    if (modeOf(a) === 'fold') a = 180;
+    s.phase = 1; s.lamp = s.lamps[1]; s.char = { ...s.start };
+    s.morning = { grid: s.grid.map((row) => row.slice()), face: s.face, angle: a };
+    return { type: 'dawn', blocked: modeOf(a) === 'fold' && !foldOpen(s, proj(s.start.c), s.start.r) };
   }
 
   // The grid column behind a visible column: the facing page's columns N..2N-1 read from the third page when turned;
@@ -157,7 +186,7 @@
   // Walkable stacked position (q in 0..N-1) when folded.
   function foldOpen(s, q, r) {
     const L = at(s, q, r), R = at(s, mirror(q), r);
-    if (isBlock(L) || isBlock(R)) return false;
+    if (shutBlock(L) || shutBlock(R)) return false;
     return isFloor(L) || isFloor(R);
   }
 
@@ -213,7 +242,7 @@
   // is crushed (design-review-ch3 §2). A ridden shadow ends in that same cell, so the two readings agree.
   // Stones on the left page never move, so standing on the right page above one only blocks, never crushes —
   // unless you stand on glue: then the stone below is pulled up onto your square (design-v2c1.md §1).
-  const crushed = (s, from, a) => a >= FOLD_MIN && isOpaque(at(s, mirror(from.c), from.r)) &&
+  const crushed = (s, from, a) => a >= FOLD_MIN && isStone(at(s, mirror(from.c), from.r)) &&
     (!isRight(from.c) || at(s, from.c, from.r) === 'g') && !sealedAt(s, from.c, from.r);   // ch. 19: a sealed stack never presses (the one safe roof)
 
   // Why the book crushed you (for the on-screen / spoken reason): 'glue' when you stood on glue and it pulled the
@@ -230,12 +259,14 @@
     if (mode === 'fold') {
       const q = proj(c), L = at(s, q, r), R = at(s, mirror(q), r);
       if (foldOpen(s, q, r)) return null;
-      if (isOpaque(R) || (isOpaque(L) && !isFloor(R))) return 'stone';
-      if (isOpaque(L)) return 'card';
+      if (isStone(R) || (isStone(L) && !isFloor(R))) return 'stone';
+      if (isStone(L)) return 'card';
       if (L === 'D' || R === 'D' || L === 'A' || R === 'A') return 'door';
+      if (L === 'y' || R === 'y') return 'goat';
       return 'gap';
     }
     const t = at(s, c, r);
+    if (t === 'y') return 'goat';
     if (isOpaque(t)) return 'stone';
     if (t === 'D' || (t === 'A' && !(sh && sh.has(c + ',' + r)))) return 'door';
     if (isFloor(t) || (sh && sh.has(c + ',' + r))) return null;
@@ -271,10 +302,26 @@
         if (b && b.why !== 'edge') cands.push(b);
       }
     }
-    const rank = { together: 0, door: 1, card: 2, stone: 3, crease: 4, gap: 5 };   // ch. 19: the wax first — that way is open, only not in this beat: it is the step you are refused on the way there
+    if (s.relay) return nearestCure(s, target, mode, sh, cands) || { why: 'gap', c: col(target.c), r: target.r };
+    const rank = { together: 0, door: 1, card: 2, stone: 3, goat: 3, crease: 4, gap: 5 };   // ch. 19: the wax first — that way is open, only not in this beat: it is the step you are refused on the way there
     const dist = (b) => Math.abs(b.c - col(target.c)) + Math.abs(b.r - target.r);
     cands.sort((a, b) => dist(a) - dist(b) || rank[a.why] - rank[b.why]);
     return cands[0] || { why: 'gap', c: col(target.c), r: target.r };
+  }
+
+  // vol. 6: which of the blockers to name. Of those that, out of the way, would open the road: a goat before a gap before a stone
+  // (water is what a shadow can cover), the shortest road first. When no single one would: a goat, the crease, a gap, a stone — the nearest of its kind.
+  function nearestCure(s, target, mode, sh, cands) {
+    const rank = { goat: 0, gap: 1, crease: 2, door: 3, card: 4, stone: 4 }, shut = { ...rank, crease: 1, gap: 2 }, col = (c) => (mode === 'fold' ? proj(c) : c);
+    const far = (b) => Math.abs(b.c - col(target.c)) + Math.abs(b.r - target.r);
+    const cured = (b) => {
+      if (b.why === 'crease' || b.why === 'edge') return Infinity;
+      const w = { ...s, grid: s.grid.map((row) => row.slice()) };
+      for (const c of mode === 'fold' ? [b.c, mirror(b.c)] : [b.c]) if (mode !== 'fold' || isBlock(at(w, c, b.r)) || c === b.c) put(w, c, b.r, '.');
+      const p = findPath(w, target, mode, sh); return p ? p.length : Infinity;
+    };
+    const all = cands.map((b) => ({ b, len: cured(b), d: far(b) })), open = all.filter((x) => x.len < Infinity), k = open.length ? rank : shut;
+    return (open.length ? open : all).sort((x, y) => (k[x.b.why] ?? 5) - (k[y.b.why] ?? 5) || (x.len < y.len ? -1 : x.len > y.len ? 1 : 0) || x.d - y.d)[0]?.b ?? null;
   }
 
   // Standing on nothing but a shadow? Then the shadow carries the character when the angle changes.
@@ -368,8 +415,8 @@
           } else if ((A === 'i' || A === 'I') && B === '-') {
             put(s, b, r, A);
             events.push({ type: 'ink', wet: A === 'I', cells: [{ c: a, r }, { c: b, r }] });
-          } else if (A === 'g' && isOpaque(B)) {   // a loose stone the glue takes is held: it arrives as a stone; a mirror (ch. 15) stays a mirror
-            put(s, a, r, B === 'm' ? 'm' : 'x'); put(s, b, r, '.');
+          } else if (A === 'g' && isOpaque(B) && !(B === 'y' && taken(s, a, r))) {   // a loose stone the glue takes is held: it arrives as a stone; a mirror (ch. 15) stays a mirror, a goat (vol. 6) a goat — and a goat is not pulled onto the square somebody stands on
+            put(s, a, r, B === 'm' || B === 'y' ? B : 'x'); put(s, b, r, '.');
             events.push({ type: 'glue', cells: [{ c: b, r }, { c: a, r }] });
           }
         }
@@ -423,8 +470,8 @@
     const out = [];
     for (let r = 0; r < s.h; r++) for (let q = 0; q < N; q++) {
       const m = mirror(q), L = at(s, q, r), R = at(s, m, r);
-      if (isOpaque(R) && (L === '~' || L === 'u')) { put(s, q, r, '-'); out.push({ c: q, r }); }
-      else if (isOpaque(L) && (R === '~' || R === 'u')) { put(s, m, r, '-'); out.push({ c: m, r }); }
+      if (isStone(R) && (L === '~' || L === 'u')) { put(s, q, r, '-'); out.push({ c: q, r }); }
+      else if (isStone(L) && (R === '~' || R === 'u')) { put(s, m, r, '-'); out.push({ c: m, r }); }
     }
     return out;
   }
@@ -439,14 +486,17 @@
   // again (it bleeds with the rest). Landing on GLUE it is stuck: it carries you over one last time and is plain paper there
   // (the glue is used up). Landing on anything else — a stone, a loose stone (one that rolled in during the same sweep
   // counts), a door, a gate, a key, dry ink, her square, the start, another crane — it cannot fly and stays where it is.
+  // Nor on the square where somebody stands (vol. 6, true of every board): it stays, and says so ({ held: true }).
   // All cranes are judged on the board as it is after the glue. Returns the events: a 'crane' event with `to` carried
   // whoever stood on cells[0] (see carried()).
+  const taken = (s, c, r) => [s.char, s.her].some((p) => p && p.c === c && p.r === r);
   function fly(s) {
     const events = [], cranes = [];
     for (let r = 0; r < s.h; r++) for (let c = 0; c < 2 * N; c++) if (at(s, c, r) === 'h') cranes.push({ c, r });   // only the two pressed pages
     for (const { c, r } of cranes) {
       const m = mirror(c), t = at(s, m, r);
-      if (t === '-' || t === '.') { put(s, m, r, 'h'); put(s, c, r, '.'); events.push({ type: 'crane', cells: [{ c, r }, { c: m, r }], to: { c: m, r } }); }
+      if (taken(s, m, r)) events.push({ type: 'crane', cells: [{ c, r }], held: true });
+      else if (t === '-' || t === '.') { put(s, m, r, 'h'); put(s, c, r, '.'); events.push({ type: 'crane', cells: [{ c, r }, { c: m, r }], to: { c: m, r } }); }
       else if (t === 'I') { put(s, c, r, 'I'); events.push({ type: 'crane', cells: [{ c, r }], inked: true }); }
       else if (t === 'g') { put(s, m, r, '.'); put(s, c, r, '.'); events.push({ type: 'crane', cells: [{ c, r }, { c: m, r }], to: { c: m, r }, glued: true }); }
     }
@@ -496,6 +546,26 @@
       if (ahead === 'u') sank = 'water';
       put(s, d, r, ahead === '.' ? 'r' : '.');
       events.push({ type: 'roll', cells: [{ c, r }, { c: d, r }], filled: ahead !== '.', slid, sank });
+    }
+    const up = climb(s, held);
+    // a loose stone and a goat that hold each other, and neither moved: worth a word
+    if (!events.length && !up.length) for (let r = 0; r < s.h; r++) for (let c = N; c < 2 * N - 1; c++) if (at(s, c, r) === 'y' && at(s, c + 1, r) === 'r') up.push({ type: 'met', cells: [{ c, r }, { c: c + 1, r }] });
+    events.push(...up);
+    return events;
+  }
+  // Paper goat (vol. 6 「过年」, docs/design-vol6.md §6): 'y'. On the same beat, after the stones, every goat on the lifted page climbs ONE cell
+  // away from the crease — onto plain paper only; anything else ahead (a gap, a stone, whoever stands there, the page edge) and it stays. The one
+  // farthest from the crease goes first. Standing it blocks the way and the light like a stone; in the shut book it lies flat: it crushes
+  // nothing, and its square is a gap there (shutBlock). Goats on the flat left page never move. Events: { type: 'climb', cells: [from, to] },
+  // { type: 'climbHeld', cells: [goat] } when it would have climbed but for somebody; roll() adds { type: 'met', cells: [goat, stone] } when
+  // nothing on the page moved and the two stand face to face.
+  function climb(s, held) {
+    const events = [];
+    for (let r = 0; r < s.h; r++) for (let c = 2 * N - 2; c >= N; c--) {
+      if (at(s, c, r) !== 'y' || at(s, c + 1, r) !== '.' || sealedAt(s, c, r) || sealedAt(s, c + 1, r)) continue;
+      if (held(c + 1, r)) { events.push({ type: 'climbHeld', cells: [{ c, r }] }); continue; }
+      put(s, c, r, '.'); put(s, c + 1, r, 'y');
+      events.push({ type: 'climb', cells: [{ c, r }, { c: c + 1, r }] });
     }
     return events;
   }
@@ -594,12 +664,17 @@
       if (mode === 'fold') return proj(s.her.c) === proj(c);
       return s.her.c === c || (at(s, c, r) === 'w' && s.her.c === mirror(c));   // ch. 19: you on the wax, she on the square it is stuck to (the other way round is a pass)
     }
+    if (s.relay && s.phase === 0) return false;   // vol. 6: his arrival is the dawn (dawns()), not the end
+    return atGoal(s, mode);
+  }
+  function atGoal(s, mode) {
+    const { c, r } = s.char;
     if (at(s, c, r) === 'G') return true;
     return mode === 'fold' && at(s, mirror(c), r) === 'G';
   }
 
-  const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
-    isOpaque, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
-    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal, together };
+  const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock, shutBlock,
+    isOpaque, foldOpen, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
+    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal, together, dawns, dawn };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;
 })(this);

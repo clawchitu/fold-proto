@@ -666,7 +666,7 @@ console.log('engine tests passed');
     const G = require('./gen.js'), every = process.argv.includes('--all-edges') ? 7 : 61, seen = { all: 0, you: 0, her: 0 };
     const snap = (e) => JSON.stringify([e.s.grid.map((row) => row.join('')), e.s.char, e.s.her, e.s.face, e.angle, e.mode, e.pressed, e.won, e.src, e.herSrc]);
     let i = 0;
-    for (const lv of LEVELS) {
+    for (const lv of LEVELS.filter((l) => !l.relay)) {
       const pr = G.prep(lv), B = { grids: pr.G, level: lv }, g = G.explore(pr);
       for (const [k, s] of g.nodes) {
         const own = s.src != null || s.hsrc != null;
@@ -720,7 +720,7 @@ console.log('engine tests passed');
     for (const x of ['off', 'glue', 'stone', 'fell', 'melt', 'herFell', 'herStone', 'herGlue', 'herOff', 'herMelt']) has(DEATHS[x], x);
     for (const k of ['crushedFlip', 'covered', 'coveredKeys', 'cantReachWhy']) has(k, 'page');
     assert.ok(seen.has('tap together') && seen.has('step together'), [...seen].join());
-    assert.strictEqual(seen.size, 27, [...seen].join());   // 9 for a step, 9 for a tap, 9 for the third page, the creases and the turn: a new reason is added to the lists above
+    assert.strictEqual(seen.size, 29, [...seen].join());   // 10 for a step, 10 for a tap (the goat of vol. 6 among them), 9 for the third page, the creases and the turn: a new reason is added to the lists above
   });
   named('N2 the opening shadow catches', () => {   // river: the press crushed the ice under you; at 150° a shadow lies there
     const lv = { map: ['Sx.--.~.'], lamp: 'L' }, B = C.grids(lv); B.level = lv;
@@ -778,3 +778,86 @@ console.log('rule tests passed');
   assert.strictEqual(d7.bad.length, 0, 'D7: every edge of the board, no disagreement');
   console.log(`solver = engine on ${out.edges} edges (${all ? 'all' : `1 state in ${every}`})`);
 }
+
+// vol. 6 「过年」 (docs/design-vol6.md): one sheet, walked twice — the hand-over, the lamp, what a death goes back to, the solver over both passes
+{
+  const R = require('./relay.js'), LV = require('../levels.js');
+  const s = L.create({ map: ['S..xr--G'], relay: true, lamp: ['L', 'R'] });
+  assert.deepStrictEqual([s.phase, s.lamp], [0, 'L'], 'the evening, by the lamp in the house');
+  L.roll(s, null); s.char = { c: 7, r: 0 };
+  assert.strictEqual(L.isWin(s, 'open'), false, 'his arrival is not the end'); assert.strictEqual(L.dawns(s, 'open'), true, 'it is the dawn');
+  const left = s.grid.map((r) => r.join('')).join('/');
+  assert.deepStrictEqual(L.dawn(s, 120), { type: 'dawn', blocked: false });
+  assert.deepStrictEqual([s.phase, s.lamp, s.char], [1, 'R', { c: 0, r: 0 }], 'she stands at home; the light has changed sides');
+  assert.strictEqual(s.grid.map((r) => r.join('')).join('/'), left, 'every square as he left it');
+  assert.strictEqual(L.dawns(s, 'open'), false, 'the day breaks once');
+  s.grid[0][1] = 'x'; s.char = { c: 5, r: 0 };
+  assert.strictEqual(L.restart(s), 120, 'a death in the morning: the book where he left it'); assert.strictEqual(s.grid.map((r) => r.join('')).join('/'), left, 'and the sheet he left'); assert.strictEqual(s.phase, 1);
+  s.char = { c: 7, r: 0 }; assert.strictEqual(L.isWin(s, 'open'), true, 'she is at the door: the end');
+  assert.strictEqual(L.restart(s, true), 0); assert.deepStrictEqual([s.phase, s.lamp, s.grid[0].join('')], [0, 'L', 'S..xr--G'], 'the whole letter: back to the evening');
+  // a relay with one lamp keeps it; an ordinary level knows nothing of any of this
+  assert.deepStrictEqual(L.create({ map: ['S......G'], relay: true }).lamps, ['R', 'R']); assert.strictEqual('phase' in L.create({ map: ['S......G'] }), false);
+  // shut on a stone over the start: she could not be there
+  const u = L.create({ map: ['S.....Gx'], relay: true }); u.char = { c: 6, r: 0 }; assert.strictEqual(L.dawn(u, 180).blocked, true);
+  // the crane does not come down where the walker stands in the engine and in the solver
+  for (const relay of [true, false]) {   // true of every board
+    const lv = { map: ['S.-..h.G'], relay }, w = L.create(lv), C = require('./check.js'), B = C.grids(lv); w.char = { c: 2, r: 0 }; w.grid[0][2] = B.base.grid[0][2] = '.';
+    const ev = L.stamp(w), n = C.move(B, { c: 2, r: 0, a: 90, face: 0, g: 0 }, 180);
+    assert.strictEqual(w.grid[0][5], 'h'); assert.strictEqual(ev[0].held, true); assert.strictEqual(B.grids[n.g][0].join(''), w.grid[0].join(''), 'solver = engine');
+  }
+  // solver = engine: every relay level's route, replayed on the real rules, ends with her at the door
+  const E = require('./engine.js'), C = require('./check.js'), P = require('./parity.js');
+  const types = (r) => r.ev.map((x) => x.type);
+  for (const lv of LV.filter((l) => l.relay)) {
+    const A = R.analyse(lv), sol = R.solution(A), e = E.create(lv);
+    const play = (route, last) => route.forEach(({ e: x, k }, i) => {
+      const n = (last === 'dawn' ? A.night : A.day).node.get(k), r = x.step ? E.follow(e, [n]) : E.turn(e, x.hinge);
+      assert.ok(!r.no && !types(r).includes('die'), lv.id + ': alive'); assert.strictEqual(types(r).includes(last), i === route.length - 1, lv.id + ': ' + last);
+    });
+    play(sol.night, 'dawn'); assert.strictEqual(e.s.phase, 1); play(sol.day, 'win'); assert.ok(e.won, lv.id + ': she is at the door');
+    assert.deepStrictEqual(R.gate(lv, R.report(lv, 0)), [], lv.id);
+  }
+  // … and every edge of both passes, on the levels and on a board where a shadow, or the shutting book, brings him to the door in mid-turn
+  const drafts = [{ id: 'to-the-door', map: ['--G-.x..', '---S----'] }, { id: 'to-the-door-L', lamp: ['L', 'R'], map: ['..x.-G--', '----S---'] }, { id: 'by-shade', map: ['S.-G-x..', '........'] }, { id: 'by-press', map: ['S..h....', '-x-.r-.G'] }].map((d) => ({ relay: true, lamp: ['R', 'L'], ...d }));
+  for (const angles of [C.ANGLES, C.STEPPED]) { const out = P.run([...LV.filter((l) => l.relay), ...drafts], { angles }); assert.deepStrictEqual(out.bad.slice(0, 3), []); }
+  // … the goat facing glue, with somebody on either page: the press is keyed on both figures
+  assert.deepStrictEqual(P.run([{ id: 'goat-glue', reply: true, lamp: 'L', map: ['-..y-.xx', 'yg-S.-y.', 'gg..yG.h'] }], { angles: C.ANGLES }).bad.slice(0, 3), []);
+  // the morning begins again from the sheet he left, however often; no rest in a pass that has just begun; the gate counts actions
+  {
+    const s = L.create({ map: ['S......G'], relay: true }); s.char = { c: 7, r: 0 }; L.dawn(s, 0);
+    for (let i = 0; i < 2; i++) { s.grid[0][3] = 'x'; L.restart(s); assert.strictEqual(s.grid[0].join(''), 'S......G'); }
+    const e = E.create({ map: ['S-.~..xG'], relay: true, lamp: ['L', 'R'] }); e.s.char = { c: 7, r: 0 }; e.angle = 130; E.turn(e, 130); e.s.char = { c: 6, r: 0 }; e.s.grid[0][6] = '.'; E.follow(e, [{ c: 7, r: 0 }]);
+    assert.strictEqual(e.s.phase, 1); E.rest(e); assert.strictEqual(e.s.grid[0][3], '~', 'the dawn is not a rest');
+    const lv = LV.find((l) => l.id === 'door21'), r = R.report(lv, 0); assert.ok(R.gate(lv, { ...r, relayNeedsTaps: false }).some((x) => x.startsWith('relayNeedsTaps')));
+  }
+  // the engine: undo goes back through the dawn; a death in the morning is the morning again, and ends the turn
+  {
+    const e = E.create({ map: ['S.....Gx'], relay: true, lamp: ['L', 'R'] });
+    e.s.char = { c: 5, r: 0 }; e.angle = 0; assert.deepStrictEqual(types(E.act(e, ['s', 1, 0])), ['step', 'dawn']); assert.deepStrictEqual([e.s.phase, e.s.lamp, e.s.char.c], [1, 'R', 0]);
+    const r = E.act(e, ['a', 180]); assert.deepStrictEqual(types(r), ['die']); assert.deepStrictEqual([e.angle, e.s.phase, e.mode], [0, 1, 'open']);
+    E.act(e, ['u']); E.act(e, ['u']); assert.deepStrictEqual([e.s.phase, e.s.lamp, e.s.char.c, e.s.morning], [0, 'L', 5, null]);
+    E.act(e, ['s', 1, 0]); E.act(e, ['s', 1, 0]); E.restart(e, false); assert.deepStrictEqual([e.s.phase, e.s.char.c], [1, 0]); E.act(e, ['r']); assert.strictEqual(e.s.phase, 0);
+  }
+}
+// vol. 6 the goat (docs/design-vol6.md §6.2, row by row)
+{
+  const E = require('./engine.js'), P = require('./parity.js'), C = require('./check.js');
+  const row = (map, a = 90, from = 0, c = 0) => { const e = E.create({ map: [map] }); e.s.char = { c, r: 0 }; e.angle = from; e.mode = L.modeOf(from); const r = E.turn(e, a); return { e, r, row: e.s.grid[0].join(''), types: r.ev.map((x) => x.type) }; };
+  assert.strictEqual(row('S...y...').row, 'S....y..', 'up one square'); assert.strictEqual(row('S...y...', 0, 100).row, 'S....y..', 'the way down counts too');
+  assert.strictEqual(row('S...yyy.').row, 'S....yyy', 'the highest goes first'); assert.strictEqual(row('S.y.....').row, 'S.y.....', 'the flat page never climbs');
+  for (const t of '-xmgDokGiIp~hy') assert.strictEqual(row(`....y.y${t}`).row[6], 'y', 'stays before ' + t);
+  assert.strictEqual(row('S...yr..').row, 'S...yr..', 'face to face with a loose stone'); assert.strictEqual(row('S...y.r.').row, 'S...yr..', 'the stone goes first'); assert.strictEqual(row('S....ry.').row, 'S...r..y', 'back to back');
+  assert.strictEqual(row('S...y...', 90, 0, 5).row, 'S...y...', 'somebody stands there');
+  // the shut book: flat paper — no crush, its square a gap
+  { const { e, types } = row('S......y', 180); assert.deepStrictEqual(types, ['press']); assert.ok(L.foldOpen(e.s, 0, 0)); assert.ok(!L.foldOpen(L.create({ map: ['S--..y..'] }), 2, 0)); assert.ok(!L.foldOpen(L.create({ map: ['S.x..y..'] }), 2, 0)); }
+  assert.strictEqual(L.cellBlock(L.create({ map: ['S..y....'] }), 3, 0, 'open'), 'goat'); assert.strictEqual(L.cellBlock(L.create({ map: ['S-....y.'] }), 1, 0, 'fold'), 'goat');
+  assert.deepStrictEqual(row('S...yr..').types, ['met'], 'face to face: said'); assert.deepStrictEqual(row('S...y.r.').types, ['roll'], 'they meet: the stone is what moved');
+  { const s = L.create({ map: ['S.-...G.', '-.x-----', '-.......'], relay: true }); assert.deepStrictEqual(L.pathBlock(s, { c: 3, r: 0 }, 'open', new Map()), { why: 'gap', c: 2, r: 0 }, 'the blocker that would open the road'); }
+  { const s = L.create({ map: ['S.....G.', '-.xx----', '.......-'], relay: true }); s.grid[1][0] = '-'; s.char = { c: 0, r: 0 }; s.grid[0][1] = 'x'; assert.strictEqual(L.pathBlock(s, { c: 0, r: 2 }, 'open', new Map()).why, 'gap', 'water before a stone'); }
+  // glue takes it as a goat; not onto somebody. a crane does not land on it. ice is not crushed. it shades like a stone
+  assert.strictEqual(row('Sg....y-', 180).row, 'Sy......'.replace(/.$/, '-')); assert.strictEqual(row('Sg....y-', 180, 0, 1).row, 'Sg....y-'); assert.strictEqual(row('Sh....y-', 180).row, 'Sh....y-'); assert.strictEqual(row('S~....y-', 180).row, 'S~....y-');
+  for (const a of [100, 120, 140]) assert.deepStrictEqual([...L.shadows(L.create({ map: ['S-----y-'] }), a).keys()], [...L.shadows(L.create({ map: ['S-----x-'] }), a).keys()]);
+  const out = P.run([{ id: 'goat', map: ['S.pp.y..', '-g..y.r.', '.--.-y.G'] }, { id: 'goat-relay', relay: true, lamp: ['L', 'R'], map: ['S.pp.y..', 'yg.-y.r.', '.-h.-..G'] }], { angles: C.ANGLES }); assert.deepStrictEqual(out.bad.slice(0, 3), []);
+}
+console.log('goat tests passed');
+console.log('relay tests passed');

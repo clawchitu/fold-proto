@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const KEEP = '  <script>{const k=LEVELS.filter(l=>l.chapter>=17&&!l.optional);LEVELS.length=0;LEVELS.push(...k);}</script>\n';
+const KEEP = '  <script>{const k=LEVELS.filter(l=>l.chapter>=17&&l.chapter<=20&&!l.optional);LEVELS.length=0;LEVELS.push(...k);}</script>\n';
 
 function page() {
   let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

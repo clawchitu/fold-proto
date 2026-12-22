@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const LEVELS = require('../levels.js');
+const LEVELS = require('../levels.js').filter((l) => !l.relay);   // vol. 6 is a web trial: the native app cannot play a relay yet
 const { report } = require('./check.js');
 const GEN = require('./gen.js');
 const L = require('../logic.js');

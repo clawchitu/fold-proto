@@ -25,6 +25,7 @@
       <nav data-i18n-label="navGame" aria-label="游戏">
         <button id="btn-levels" data-i18n="levels">关卡</button>
         <button id="btn-hint" aria-keyshortcuts="H" data-i18n="hint">提示</button>
+        <button id="btn-undo" aria-keyshortcuts="U" data-i18n="undo" hidden>撤销</button>
         <button id="btn-reset" aria-keyshortcuts="R" data-i18n="reset">重来</button>
         <button id="btn-a11y" data-i18n="a11y">无障碍</button>
       </nav>
@@ -100,6 +101,17 @@
         <button role="switch" data-opt="motor" aria-checked="false"><b data-i18n="opt.motor">大按钮</b><small data-i18n="desc.motor">折一点、展开一点、走一步、撤销</small></button>
       </div>
       <p class="help" id="a11y-help"></p>
+      <button class="close" data-close data-i18n="done">关闭</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet-reset" role="dialog" aria-modal="true" aria-labelledby="reset-title" hidden>
+    <div class="card">
+      <h2 id="reset-title" data-i18n="relay.resetTitle">从哪里重来</h2>
+      <div class="switches ways">
+        <button id="reset-morning"><b data-i18n="relay.resetMorning">只重来早上</b><small data-i18n="relay.resetMorningSub">纸回到他昨夜留下的样子</small></button>
+        <button id="reset-whole"><b data-i18n="relay.resetWhole">整关重来</b><small data-i18n="relay.resetWholeSub">回到除夕夜，他还在屋里</small></button>
+      </div>
       <button class="close" data-close data-i18n="done">关闭</button>
     </div>
   </div>

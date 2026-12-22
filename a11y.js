@@ -6,7 +6,7 @@
   const opts = G.opts;
   const live = $('#live'), gridEl = $('#a11y-grid');
   const I = window.I18N, { t } = I;
-  const KIND = (tile) => t('kind.' + (tile === 'S' ? '.' : tile));
+  const KIND = (tile) => (G.state && G.state.relay && 'SG'.includes(tile) ? t(tile === 'S' ? 'kind.S' : 'relay.door') : t('kind.' + (tile === 'S' ? '.' : tile)));   // vol. 6: home and the door
   const NOUN = (tile) => t('noun.' + (tile === 'S' ? '.' : tile));
   // ch. 12: on a trifold, positions are MAP columns (1–12: left | right | third page), the columns the hints count in
   const pos = (c, r) => t('pos', { r: r + 1, c: (G.mapCol ? G.mapCol(c, r) : c) + 1 });
@@ -283,6 +283,7 @@
     if (gained) { pend.connected = true; pend.lost = false; const s = sfx(); if (s) s.chord(); buzz([18, 40, 30]); }
     else if (lost && !pend.connected) pend.lost = true;
   }
+  const said = (events) => events.filter((e) => ['door', 'ink', 'bleed', 'glue'].includes(e.type));   // the presses this line has words for (a crane's flight used to be read as glue)
   const newPend = () => ({ mode: false, connected: false, lost: false, shade: false, stamp: [], fell: '' });
   pend = newPend();
 
@@ -343,14 +344,14 @@
   bus.on('mode', ({ next }) => {
     if (intro) return soon();
     pend.mode = true;
-    if (next === 'fold') pend.stamp = G.lastStamp.slice();
+    if (next === 'fold') pend.stamp = said(G.lastStamp);
     if (next === 'fold' && G.lastStamp.length) buzz([30, 30, 30]);
     checkReach(); soon();
   });
   // the closed book was turned over: say which page now faces, what the press did, and whether a road broke
   bus.on('flip', ({ face, events, crush }) => {
     buzz([20, 40, 20]);
-    pend.stamp = events.slice();
+    pend.stamp = said(events);
     if (crush) { pend.fell = t(crush === 'glue' ? 'crushedGlue' : 'crushedFlip'); }
     const parts = [t(face ? 'turned' : 'turnedBack')];
     checkReach();
@@ -406,8 +407,17 @@
   let herPage = null; const syncHer = () => { herPage = G.state && G.state.her ? F.isRight(G.state.her.c) : null; };
   bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer);
   bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
-  bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive) focusCell(ch.c, ch.r); });
+  bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive && !document.querySelector('.sheet:not([hidden])')) focusCell(ch.c, ch.r); });
   bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) })); });
+  // vol. 6: the day broke — she stands at home on the sheet he left
+  // … or a pass began again (a death, 「只重来早上」): the reason, then who stands where
+  const freshPass = ({ text }) => {
+    clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place();
+    const ch = G.state.char, end = /[。.]$/.test(text) ? '' : 'zh ja'.includes(I.lang) ? '。' : '.';
+    say(text + end + ('zh ja'.includes(I.lang) ? '' : ' ') + t(G.state.phase ? 'relay.where' : 'relay.whereHe', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) }));
+    if (gridActive && !document.querySelector('.sheet:not([hidden])')) focusCell(ch.c, ch.r);
+  };
+  bus.on('dawn', freshPass); bus.on('passAgain', freshPass);
   bus.on('toast', (t) => say(t));
   bus.on('win', ({ text, next }) => {
     say(t('win', { text: text.replace(/[。.]$/, ''), next }));
@@ -433,7 +443,7 @@
     }
     const mc = G.mapCol ? G.mapCol(ch.c, ch.r) : ch.c;   // ch. 12: the page by map column (face 2 / 3 shift and layer it)
     const page = tri() ? (mc < N ? 'leftPage' : mc < 2 * N ? 'rightPage' : 'thirdPage') : F.isRight(ch.c) ? (G.state.face ? 'thirdPage' : 'rightPage') : 'leftPage';
-    say((tri() && G.state.face === 2 ? cap(t('tri.flapView', { a: shown(Math.round(G.angle)) })) + t('semi') : '') + t('where', { pos: pos(ch.c, ch.r), page: t(page), ways: ways.join(t('list')) || t('nowhere'), a: Math.round(G.angle), goal }));
+    say((tri() && G.state.face === 2 ? cap(t('tri.flapView', { a: shown(Math.round(G.angle)) })) + t('semi') : '') + t('where', { pos: pos(ch.c, ch.r), page: t(page), ways: ways.join(t('list')) || t('nowhere'), a: shown(Math.round(G.angle)), goal }));
     if (gridActive) focusCell(ch.c, ch.r);
   }
 

@@ -1,0 +1,36 @@
+# Board hunts for volume six (tools/vol6/hunt.js), run here so that no one's desk machine has to: push a change to tools/vol6/hunts.json.
+name: hunt
+on:
+  push:
+    branches: [vol6-try]
+    paths: [tools/vol6/hunts.json]
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      hunts: ${{ steps.read.outputs.hunts }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "hunts=$(node -p "JSON.stringify(require('./tools/vol6/hunts.json'))")" >> "$GITHUB_OUTPUT"
+  hunt:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        args: ${{ fromJson(needs.list.outputs.hunts) }}
+    name: ${{ matrix.args }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - env:
+          ARGS: ${{ matrix.args }}
+          TOP: 5
+        run: node tools/vol6/hunt.js $ARGS

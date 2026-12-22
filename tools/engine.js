@@ -10,6 +10,9 @@
 //   5. the posture changed: shut = the press (stamp, then the crane under you, then the one under her); win?
 // A death sends both of you home and the page goes on to where it was going (a trifold is laid out flat instead and the turn ends).
 //
+// vol. 6 「过年」 (level.relay): the night ends the moment he is at the door — the turn or the walk stops there, she stands at home
+// ('dawn'). A death starts the pass again on its own sheet, and the turn ends. Neither is a rest: nothing melts or freezes by it.
+//
 // Angles are FOLD angles (0 flat … 180 shut) of the crease in view: the book's, or with s.face === 2 the third page's own.
 'use strict';
 (function (root) {
@@ -25,15 +28,20 @@
   // the map column behind a visible column (trifold face 2: the left page lies aside at −4…−1)
   const mapCol = (s, c, r) => (c < 0 ? c + L.N : L.colOf(s, c, r));
 
+  // true = it is over: won, or (vol. 6) the night is.
   function win(e, ev) {
+    if (L.dawns(e.s, e.mode)) { ev.push(L.dawn(e.s, e.angle)); pass(e, e.s.morning.angle); return true; }
     if (!e.won && L.isWin(e.s, e.mode)) { e.won = true; ev.push({ type: 'win' }); }
     return e.won;
   }
+  // vol. 6: a pass begins, the book standing where that pass finds it
+  function pass(e, angle) { Object.assign(e, { angle, mode: L.modeOf(angle), src: null, herSrc: null, pressed: false, begun: true }); }
   // Someone died: both go home. A trifold starts again as the level began, laid out flat: true = the turn is over.
   function die(e, cause, ev) {
     const s = e.s;
     ev.push({ type: 'die', cause });
     e.src = e.herSrc = null;
+    if (s.relay) { pass(e, L.restart(s)); return true; }
     if (L.trifold(s)) { L.restart(s); e.angle = 0; e.mode = 'open'; e.pressed = false; return true; }
     s.char = { ...s.start };
     if (s.reply) s.init.forEach((row, r) => { const c = row.indexOf('G'); if (c >= 0) s.her = { c, r }; });
@@ -45,6 +53,7 @@
   function turn(e, target, opts = {}) {
     const ev = [];
     let refused = null;
+    e.begun = false;
     target = Math.max(0, Math.min(180, target));
     while (e.angle !== target) {
       let next = target > e.angle ? Math.min(target, e.angle + SUB) : Math.max(target, e.angle - SUB);
@@ -96,12 +105,12 @@
     if (dead) {
       if (die(e, dead, ev)) return true;
       if (opts.stopOnDeath) { e.mode = L.modeOf(a); return true; }
-    } else if (slid) win(e, ev);
+    } else if (slid && win(e, ev) && e.begun) return true;
     const mode = L.modeOf(a);
     if (mode !== e.mode) {
       e.mode = mode;
       if (mode === 'fold') press(e, L.stamp(s), ev);
-      win(e, ev);
+      if (win(e, ev) && e.begun) return true;
     }
     return false;
   }
@@ -125,7 +134,7 @@
   // Not in the third page's own view.
   function rest(e) {
     const ev = [], s = e.s;
-    if (e.won || onFlap(e)) return { ev };
+    if (e.won || e.begun || onFlap(e)) return { ev };
     if (L.lit(e.angle)) {
       const cells = L.melt(s, e.angle);
       if (cells.length) ev.push({ type: 'melt', cells });
@@ -239,17 +248,19 @@
   // The save holds whose shadow carries each figure too: undone and done again, a turn ends as it did.
   function pushUndo(e) {
     const s = e.s;
-    e.undo.push({ grid: s.grid.map((row) => row.slice()), char: { ...s.char }, her: s.her && { ...s.her }, face: s.face, angle: e.angle, pressed: e.pressed, src: e.src, herSrc: e.herSrc });
+    e.undo.push({ grid: s.grid.map((row) => row.slice()), char: { ...s.char }, her: s.her && { ...s.her }, face: s.face, angle: e.angle, pressed: e.pressed, src: e.src, herSrc: e.herSrc, ...(s.relay && { relay: { phase: s.phase, lamp: s.lamp, morning: s.morning } }) });
     if (e.undo.length > UNDO_MAX) e.undo.shift();
   }
   function undo(e) {
     const u = e.undo.pop();
     if (!u) return { ev: [], no: 'empty' };
     Object.assign(e.s, { grid: u.grid, char: u.char, her: u.her, face: u.face });
+    if (u.relay) Object.assign(e.s, u.relay);
     Object.assign(e, { angle: u.angle, pressed: u.pressed, mode: L.modeOf(u.angle), src: u.src, herSrc: u.herSrc, won: false });
     return { ev: [] };
   }
-  function restart(e) {
+  function restart(e, whole = true) {   // vol. 6: whole = false starts only the pass you are in again
+    if (e.s.relay) { pass(e, L.restart(e.s, whole)); e.won = false; return { ev: [] }; }
     L.restart(e.s);
     Object.assign(e, { angle: 0, pressed: false, mode: 'open', src: null, herSrc: null, won: false });
     return { ev: [] };

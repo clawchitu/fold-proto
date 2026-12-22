@@ -1,0 +1,117 @@
+You are a player of Letterfold (折信), a paper-folding puzzle. You have finished volume 1 and the earlier levels of this chapter, so you know every rule below. Read the board sheet, then write the solution route IN ONE SHOT: you get no feedback, no second try, no tools. Do not hedge or give alternatives.
+
+RULES (everything you know)
+- The board is an open book: left page (columns 1–4) and the page facing it (columns 5–8), hinge between columns 4 and 5. Rows are numbered from the top. Tiles: . paper (walkable), - gap (not walkable), x stone (blocks; blocks light), k key, D locked door (blocks), o open door, i ink, I wet ink (walkable), p pop-up tab, g glue (walkable paper), G the letter = goal, @ where you start.
+- You can only walk on paper / keys / ink / glue / open doors / shadows-over-gaps, orthogonally, on your own page. You cannot cross the hinge while the book is open (except on a standing pop-up bridge).
+- Hinge angle: 180° flat, 90° standing, 0° closed. It moves in 5° steps from the current angle. Three postures matter: OPEN (> 120° or < 60°… see below), STANDING 60°–120°, CLOSED 0°–25°.
+- STANDING (60°–120°): pop-up tabs p on both sides of the hinge in the same row stand up and bridge the crease: you can step from one to the other.
+- LEANING (the right page tilted towards the lamp, physical 26°–89°): every stone on the facing page casts a shadow onto the left page in the same row. The shadow starts at the hinge-side and slides outward (towards column 1) as the book closes further; at 0° the stone itself lands on its mirror square (col c on the right lands on col 9−c on the left). A shadow over a GAP is walkable floor while it lasts; a shadow over paper is just paper. If you stand on a shadow-over-gap and the hinge moves, the shadow carries you with it (a RIDE) — if it slides onto a stone or off the page you fall; if it reaches 0° the stone lands on you. Opening the book (towards 180°) moves shadows back towards the hinge, so a ride can go either way.
+- CLOSED (0°): the facing page lies ON the left page. You walk the stacks (stack columns 1–4): a stack can be entered if either of its two squares is paper and neither is a stone or a locked door. Where both squares are paper you stay on the page you are on; where only one is paper you switch to that page. Opening the book again, you are on whichever page you ended on.
+- CLOSING CRUSHES: if you stand on the left page and a stone on the facing page is over your square (its mirror), closing crushes you: back to the start, board unchanged otherwise. Standing on the facing page above a left-page stone is safe (you stand on its back) — and when the book closes you are then INSIDE a stack that the stack map marks blocked: you can walk out of it into neighbouring stacks, but no one can walk into it. (Earlier levels used this.)
+- THE PRESS (the moment the book closes, wherever you stand, all at once): a key pressed against a door opens it; ink pressed against a gap prints onto it (that gap becomes paper); glue pressed against a stone pulls the stone onto the glue square (the stone changes page; its old square becomes paper; its shadow and its crushing go with it; the glue is used up). Standing on glue when it pulls a stone = crushed.
+- WET INK (I): walkable like ink, but it has not dried. At EVERY press (a close, a turn of the closed book), before anything else, every wet square spreads one ring into the GAP and GLUE squares beside it on its own page (paper, stones, doors, the hinge and the page edge stop it; glue it covers is spoiled and pulls nothing). Then it prints, like ink, onto the gap facing it — and what it prints is wet too. So each close grows the ink one ring on both pages; a gap you were going to cross on a shadow may be paper by then (a shadow over paper carries no one), and the ink never dries or shrinks.
+- LAMP POSITION (chapter 8 「灯位」; the sheet says where the lamp is): with the lamp on the LEFT bank the shadows go the other way — every stone on the flat LEFT page throws its shadow UP onto the lifted page (columns 5–8) in its row; the shadow starts beside the hinge and slides OUTWARD towards column 8 as the book closes (at 0° it reaches the stone's mirror square, col 9−c; a stone at col 1 shades col 6 at 60° and col 7 at 45°–30°, a stone at col 4 shades col 5 at 60°–30°), and no shadow falls on the left page. Rides on the lifted page work the same way: a shadow over a gap carries you; when the lean ends (closing past 26°, or opening past 89°) you fall. With TWO lamps both sets of shadows exist at once. A stone that changes page (glue) changes which page its shadow falls on.
+- ANGLE GATE (A): a paper flap over a gap. It stands = it is floor ONLY while the page leans (physical 26°–89°, the same window in which shadows exist). Flat (> 89°) or closed it is a gap: you cannot step on it, a closed stack with a gate on one side is open only if the other side is paper, and if you are standing on a gate when the lean ends you fall (back to the start). Ink does not print onto it, wet ink does not bleed into it.
+- LOOSE STONE (r, chapter 9 「滚」): a stone that is not glued down. It blocks, shades and crushes like a stone. Every time the lifted (right) page passes upright — the hinge crosses 90° in either direction: leaning from flat is one pass, leaning back flat is another, closing from flat is one, opening flat after a close is one more; opening only partway (to a lean) after a close is none — every loose stone on the right page rolls ONE square towards the hinge (col 8 → 7 → 6 → 5; at col 5 it stops). Onto paper it rolls (its old square is paper). Into a gap it DROPS and fills it: that gap is paper from then on and the stone is gone (a bridge). Against anything else — a stone, a loose stone that cannot move, a door, ink, glue, a key, her square, the start square, or YOU standing on the square in front of it — it stays. The stone nearest the hinge rolls first, so a line of loose stones rolls together. Stones on the flat left page never roll. The roll happens BEFORE anything else in the same hinge move: before the shadows at the new angle are cast, before the press (so a close presses the board AFTER the roll: crushes, stacks and glue are judged on the rolled board), and the shadow a loose stone casts moves with it. Glue that pulls a loose stone holds it: it becomes a fixed stone. ON ICE (chapter 14 「滑」) a loose stone does NOT stop: it slides along the continuous ice to the first square that is not ice — paper stops it (it rests there), a gap it fills, WATER it sinks in: that square is paper from then on, for good (it does not freeze back and no press can crush it). If the ice ends against a stone, a door, YOU or the crease, it breaks through the last ice square and sinks there (paper too). It never rests on ice. Which squares are water when it slides is whatever the last REST melted (the water of the rest before the pass).
+- PAPER CRANE (h, chapter 10 「鹤」): a square of paper folded into a crane — floor you can stand on. At EVERY press (a close, and a turn of the closed book) each crane flies to its MIRROR square on the facing page (col c → col 9−c, same row), and whoever stands on it flies with it: closed you are in the same stack, but when the book opens you are on the OTHER page. Its old square is paper. Landing on paper or on a gap it lands (a gap it sits in is floor as long as it stays — and paper once it leaves). Landing on WET INK it is soaked: it stays where it is as wet ink, never flies again, and bleeds like any wet ink from then on. Landing on GLUE it sticks: it carries you one last time and both squares are plain paper (the glue is used up). Landing on anything else — a stone, a loose stone, a door, a gate, a key, dry ink, her square, the start, another crane — it does NOT fly and stays. ORDER within one press: the roll of the sweep (a loose stone can roll onto the landing first) → the bleed (wet ink can fill the landing first) → keys / ink / glue → the cranes. Next press it flies back (its old square is paper, so the landing is free): the crane goes back and forth, whether you want it to or not. A crane under a stone's mirror is paper, not a stone's back: standing on it on the left page when the book closes, the stone comes down on you.
+- THREE-PAGE letters only: the third page is the back of the right leaf. With the book CLOSED and you standing on the LEFT page you may TURN the book over: the third page now faces the left page (columns 5–8 show the third page). Turning is a press too (keys/ink/glue between left and third page act; a third-page stone over your square crushes you — then the whole level restarts). Turn again to come back to the right page (another press). The letter may lie on the third page.
+- TRIFOLD letters only (chapter 12 「三折」): 12 columns — left page 1–4 | right page 5–8 | third page 9–12 — and TWO creases: the book's (4|5) and the third page's own (8|9). ONE crease moves at a time: the third page only while the book lies flat (180°); the book only while the third page lies flat or is folded all the way down. You can never cross the second crease on foot. (a) Book moving, third page FLAT: right + third page lift together as one stiff leaf (their loose stones roll towards the book's crease, across the flat second crease; their stones shade the left page); closed, the third page sticks out past the left page onto the table — standing on it then = off the book, back to the start. (b) Third page moving, book flat: an ordinary book of its own — right page flat, third page lifted; its loose stones roll towards cols 8|9, its stones shade the right page, and folding it down is a PRESS (right against third: glue, ink, keys, cranes; third col n meets right col 17 − n). You are frozen on the left page meanwhile. If you stand on the third page right over a right-page stone, the fold is refused (no death). After the fold you stand on the TOP layer of where you stood. (c) Book moving, third page FOLDED: the right leaf has two layers — each square is the third page's (col 17 − c) unless that is a HOLE, then the right page shows through; a stone in either layer is a stone. Its loose stones roll towards the book's crease — on the third page that is away from its own crease. Closed, left col q meets third col q + 8 (two mirrors = the same column) or, through a hole, right col 8 − q.
+- ICE (~, chapter 13 「冰」, Book Four): the river is frozen. While the book lies flat or is closed, ice is paper: walk it. When the hinge comes to REST in the lamp window (physical 26°–89°; the moment you stop, not the sweep through), every ice square on the LIT page that no shadow covers melts into WATER (u) — a gap in every rule: a shadow over it carries you like a shadow over any gap. Which page is lit: with the lamp on the right bank the flat LEFT page; with the lamp on the left bank the LIFTED page; two lamps, both. If you are standing on ice that melts, you fall (back to the start). Ice under a shadow at that rest STAYS ice — you can stand on it, and even move the hinge on while standing on it (ice is paper under you until a rest without its shadow). Water stays water from rest to rest; laying the book FLAT (or closing it) freezes all of it back. THE PRESS: every ice (or water) square that a stone — fixed, or loose as it lies after the roll of the same sweep — comes down on is CRUSHED: a gap for good, it never freezes again.
+- MIRROR (m, chapter 15 「镜」): a stone with a bright slanted face. It blocks, shades, crushes and stops a loose stone like any stone. But a shadow that LANDS on a mirror does not stop there: it is BENT DOWN the mirror's column — every square below the mirror, down to the first stone / door / mirror or the page edge (through ice, gates, paper and gaps alike), is shaded too. Ice there stays ice at a rest; a gap there is floor while the shadow lasts. A bent shadow does not slide with the angle: while the mirror is hit it is there, the moment the lean misses the mirror it is gone (standing on a bent shadow over a gap you fall; on sheltered ice you stay on the ice until a rest without it). A mirror on the lifted page under the right-bank lamp is just a stone (nothing lands on it). Glue that takes a mirror keeps it a mirror on the page it moves to.
+- SPRING (chapter 16 「融」; the sheet says SPRING when it applies): the water never freezes back — not when the book lies flat, not at a press. Every rest in the lamp window melts for good, so a lean "to look" costs what it melts. What you melted stays a gap for the rest of the level: a shadow over it carries you at any later lean; a loose stone that slides into it sinks (paper for good); and in the CLOSED book a stack whose square under you is water is a HOLE: entering it you land on the facing page (the chapter-6 stack rule). The press still crushes ice and water under a stone.
+- Undo exists in the game, but THIS test is one shot.
+
+ACTIONS (write the route in this grammar, one per line; coordinates are col,row as printed, 1-based; angles are physical):
+  fold <angle>        move the hinge to this angle (0 = closed, 180 = flat). The move passes through every 5° in between (rides happen).
+  walk <col>,<row>    walk to that square on your current page (the game finds the path if one exists). When closed, <col> is the STACK column 1–4.
+  flip                turn the closed book over (closed, standing on the left page).
+  flap <angle>        (trifold only) move the THIRD page's own crease to this angle (180 = flat, 0 = folded onto the right page); only while the book lies flat. Columns in walk are always map columns 1–12.
+- ONE SHEET, WALKED TWICE (Book Six): first HE walks from @ to G (New Year's Eve). When he arrives the level is NOT over: the day breaks and SHE starts from the same @ and must also reach G — on the sheet EXACTLY as he left it: every stone where it rolled, every crane where it landed, and the BOOK AT THE ANGLE WHERE HE LEFT IT. Only the light changes sides: at night the lamp is on the LEFT bank, in the morning on the RIGHT. The views below are the first evening; the sheet she gets is not shown. If either is crushed or falls, that walk starts again from its own beginning (here: count it as failed). Write ONE route for both walks, in order; his ends when he steps on G (or its stack), and the next action is hers. At most 22 lines.
+
+BOARD SHEET (every view you can reach in the first seconds, with undo)
+
+LEVEL 21-2 · habit21 · 「顺手」 / Out of Habit · tier mid
+line shown under the title: 「石头离折痕还有两格。」 / “The stone is two squares from the crease.”
+board 3 rows × 8 visible columns (two pages).
+legend: @ you (start, paper)  . paper  - gap  x stone  r LOOSE stone (rolls one square towards the crease each time the lifted page passes upright)  h PAPER CRANE (floor; at every press it flies to its mirror square and carries whoever stands on it)  k key  D locked door  o open door  i ink  I WET ink (bleeds a ring at every press)  p pop-up tab (stands as a bridge across the crease at 60°–120°)  g glue  A angle gate (floor only while the page leans 26°–89°)  ~ ICE (paper while frozen; melts where no shadow covers it when the hinge comes to rest leaning)  m MIRROR (a stone; a shadow that lands on it is bent down its column)  s WAX (paper; the FIRST press seals it to the square facing it)  w SEALED wax (one square with its mate across the crease)  G the letter (goal)
+LAMP: on the LEFT bank — the flat left page's stones throw their shadows up onto the lifted page (columns 5–8); no shadow falls on the left page.
+
+== VIEW 1 · as the level opens: book flat (180°) ==
+        1 2 3 4 | 5 6 7 8    (cols 1–4 left page | cols 5–8 right page)
+row 1   - - - @ | - - . . 
+row 2   - x . . | . . r G 
+row 3   . . x - | . . - . 
+
+LOOSE STONES: every time the lifted page passes upright (90°) — on the way to a lean, on the way back flat, on the way to a close, on the way open again — each loose stone on the right page rolls one square towards the hinge: onto paper it rolls, into a gap it drops and the gap is PAPER from then on (the stone is gone), against anything else (a stone, a door, ink, glue, her, the start, YOU standing in front of it) it stays. ON ICE IT DOES NOT STOP (chapter 14 「滑」): a loose stone that rolls onto an ice square slides along the ice, square after square, to the first square that is NOT ice — paper stops it there; a gap it drops into and fills; WATER it sinks in, and that square is paper from then on (for good: it neither freezes nor is crushed). If the ice ends against a stone / a door / YOU / the crease, it breaks through the LAST ice square and sinks there — paper too. A loose stone never rests on ice. Water is where the last REST left it: the slide of a pass is decided by the water of the rest before it. The views below assume you are in no stone's way; standing on the right page directly hinge-side of a loose stone holds it. The stones settle after 2 passes.
+
+== VIEW 2·1 · after the page has passed upright 1 time (the page is lifted now) ==
+        1 2 3 4 | 5 6 7 8    (cols 1–4 left page | cols 5–8 right page)
+row 1   - - - @ | - - . . 
+row 2   - x . . | . r . G 
+row 3   . . x - | . . - . 
+
+== VIEW 2·1b · leaning on this board (the lean that made pass 1) ==
+-- the LIFTED right page (lamp on the LEFT bank: the flat left page's stones throw their shadows up onto it) --
+          80°      70°      60°      55°      50°      40°      30°     
+         5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   
+row 1    - - . .   - - . .   - - . .   - - . .   - - . .   - - . .   - - . .   
+row 2    ▒ r . G   ▒ r . G   ▒ r . G   . r . G   . r . G   . r . G   . r ▒ G   
+row 3    . . - .   ▒ . - .   ▒ . - .   ▒ . - .   ▒ . - .   . ▒ - .   . ▒ - .   
+(stones on the left page at col,row 2,2 · 3,3 cast these onto the lifted page; they slide towards column 8 as the book closes; ░ walkable, ▒ just paper)
+
+== VIEW 2·2 · after the page has passed upright 2 times (the page is flat again) ==
+        1 2 3 4 | 5 6 7 8    (cols 1–4 left page | cols 5–8 right page)
+row 1   - - - @ | - - . . 
+row 2   - x . . | r . . G 
+row 3   . . x - | . . - . 
+
+== VIEW 2·2b · leaning on this board (the next lean, pass 3, rolls nothing more) ==
+-- the LIFTED right page (lamp on the LEFT bank: the flat left page's stones throw their shadows up onto it) --
+          80°      70°      60°      55°      50°      40°      30°     
+         5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   
+row 1    - - . .   - - . .   - - . .   - - . .   - - . .   - - . .   - - . .   
+row 2    r . . G   r . . G   r . . G   r ▒ . G   r ▒ . G   r ▒ . G   r . ▒ G   
+row 3    . . - .   ▒ . - .   ▒ . - .   ▒ . - .   ▒ . - .   . ▒ - .   . ▒ - .   
+(stones on the left page at col,row 2,2 · 3,3 cast these onto the lifted page; they slide towards column 8 as the book closes; ░ walkable, ▒ just paper)
+
+== VIEW 3 · closing the book (0°) from flat: the close passes upright first (pass 1), then presses ==
+closing while standing on col,row 3,2 = crushed, back to the start (a right page stone comes down on that left-page square; on glue, the stone opposite is pulled up onto you)
+the press changes nothing on the board
+closed stacks (walk by STACK column 1–4; each cell = right page square / left-page square; # = stack blocked by a stone or locked door; you can enter a stack if either side is paper; where both are paper you stay on your page, where one is paper you switch to it):
+           1        2        3        4
+row 1     ./-      ./-     #-/-#     -/@     
+row 2     G/-     #./x#    #r/.#     ./.     
+row 3     ./.      -/.     #./x#     ./-     
+
+== VIEW 3·3 · closing after the page has passed upright 3 times (lean, back flat, … then close) ==
+closing while standing on col,row 4,2 = crushed, back to the start (a right page stone comes down on that left-page square; on glue, the stone opposite is pulled up onto you)
+the press changes nothing on the board
+closed stacks (walk by STACK column 1–4; each cell = right page square / left-page square; # = stack blocked by a stone or locked door; you can enter a stack if either side is paper; where both are paper you stay on your page, where one is paper you switch to it):
+           1        2        3        4
+row 1     ./-      ./-     #-/-#     -/@     
+row 2     G/-     #./x#     ./.     #r/.#    
+row 3     ./.      -/.     #./x#     ./-     
+
+== VIEW 4a · opened PARTWAY after that close (a lean: no pass, the stones stay where the press left them) ==
+-- the LIFTED right page (lamp on the LEFT bank: the flat left page's stones throw their shadows up onto it) --
+          80°      70°      60°      55°      50°      40°      30°     
+         5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   5 6 7 8   
+row 1    - - . .   - - . .   - - . .   - - . .   - - . .   - - . .   - - . .   
+row 2    ▒ r . G   ▒ r . G   ▒ r . G   . r . G   . r . G   . r . G   . r ▒ G   
+row 3    . . - .   ▒ . - .   ▒ . - .   ▒ . - .   ▒ . - .   . ▒ - .   . ▒ - .   
+(stones on the left page at col,row 2,2 · 3,3 cast these onto the lifted page; they slide towards column 8 as the book closes; ░ walkable, ▒ just paper)
+
+== VIEW 4 · opened FLAT after that close: opening passes upright once more, the loose stones roll again ==
+        1 2 3 4 | 5 6 7 8    (cols 1–4 left page | cols 5–8 right page)
+row 1   - - - @ | - - . . 
+row 2   - x . . | r . . G 
+row 3   . . x - | . . - . 
+
+
+ANSWER FORMAT (nothing else):
+```route
+<one action per line, at most 22 lines>
+```
+trick: <one sentence: what the level wants you to notice>
+confidence: <0–10 that this route solves it>
+

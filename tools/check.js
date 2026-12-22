@@ -44,12 +44,12 @@ function sweep(B, s, a, opts = {}) {
   // ch. 11 「来回」: opts.openPass is the other half of that model — every opening of a closed book rolls, as if it always
   // went flat. A level that needs a re-close from a lean (two presses, no pass between: needsHover) is unsolvable, or dearer, in it.
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a < L.FOLD_MIN && !L.passes(s.a, a);
-  const state = () => ({ c: cur.c, r: cur.r, a, face: s.face, g, ...(her ? { hc: her.c, hr: her.r } : {}) });
+  const state = () => ({ c: cur.c, r: cur.r, a: met ? metAt : a, face: s.face, g, ...(her ? { hc: her.c, hr: her.r } : {}) });
   // The sweep runs in segments of one grid: a pass (the stones roll) starts a new segment and forgets the shadow being ridden.
   // Within a segment each figure rides alone (logic.js ride reads no other figure), so B.traj memoises it per (grid, angles, cell).
   // vol. 5: she rides a shadow, falls with it, is crushed on glue / under a stone. ch. 18: opts.noHerRide = the model in which the hinge moves only you (needsHerRide)
   const first = s.a + step;
-  let x0 = first, met = false;
+  let x0 = first, met = false, metAt = a;
   const run = (x1) => {   // rides, falls, or is crushed when the book closes on a stone (B.traj); a shadow that brings you to her on the way ends it (met)
     const y = B.traj(g, s.face, x0, x1, step, cur, src), h = her && !opts.noHerRide ? B.traj(g, s.face, x0, x1, step, her, hsrc) : null;
     const slides = h && h.slides.length ? [...y.slides, ...h.slides].sort((p, q) => (p.x - q.x) * step) : y.slides;
@@ -57,7 +57,8 @@ function sweep(B, s, a, opts = {}) {
     for (const { x } of slides) {
       if (past(y.dead, x) || (h && past(h.dead, x))) break;
       const you = at(y, cur, x), she = h ? at(h, her, x) : her;
-      if (L.isWin(worldOf(B, { c: you.c, r: cur.r, g, face: s.face, ...(she ? { hc: she.c, hr: her.r } : {}) }), L.modeOf(x))) { cur = { c: you.c, r: cur.r }; if (she) her = { c: she.c, r: her.r }; met = true; return false; }
+      if (L.isWin(worldOf(B, { c: you.c, r: cur.r, g, face: s.face, ...(she ? { hc: she.c, hr: her.r } : {}) }), L.modeOf(x))) { cur = { c: you.c, r: cur.r }; if (she) her = { c: she.c, r: her.r }; met = true; if (B.night) metAt = x;   // vol. 6: the night ends there, the page stops (a win lets it turn on)
+        return false; }
     }
     if (y.dead != null || (h && h.dead != null)) return false;
     cur = { c: y.c, r: y.r }; src = y.src; if (h) { her = { c: h.c, r: h.r }; hsrc = h.src; }
@@ -77,7 +78,7 @@ function sweep(B, s, a, opts = {}) {
     if (L.flapBlock(w, cur) || (her && L.flapBlock(w, her))) return undefined;   // refused, not fatal
   }
   if ((step > 0 ? x0 <= a : x0 >= a) && !run(a)) return met ? state() : null;
-  if (a >= L.FOLD_MIN && s.a < L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // the press is the shutting: a shut book that moves does not press again. vol. 3 ch. 10: the crane you stand on carries you across (ch. 18: opts.noHerFly = cranes carry only you — needsHerFly)
+  if (a >= L.FOLD_MIN && s.a < L.FOLD_MIN) { const g0 = g, you = cur; g = B.press(g0, s.face, you, her); cur = B.carry(g0, s.face, you, her); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her, you); }   // the press is the shutting: a shut book that moves does not press again. vol. 3 ch. 10: the crane you stand on carries you across (ch. 18: opts.noHerFly = cranes carry only you — needsHerFly)
   // vol. 4 ch. 13 「冰」: the hinge came to REST. In the lamp window the lit page's unshadowed ice melts — under your feet, you fall;
   // laid flat, the water freezes back. (A close froze it in the press.) Not on the third page's own crease (engine.js rest).
   if (B.ice && s.face !== 2) { if (L.lit(a)) { g = B.melt(g, s.face, a, !!opts.noShelter); const wm = worldOf(B, { ...s, g, face: s.face }); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a === 0) g = B.freeze(g); }   // vol. 5: the ice under HER melts = the level starts again
@@ -124,9 +125,11 @@ function flaps(B, s, angles = ANGLES, opts = {}) {
 // deduplicated by content among themselves, but never with grid 0: g > 0 means "the book has been closed", which the
 // metrics read as the first close having happened even when it stamped nothing (the old `st` bit). Two-page levels
 // only ever see g = 0 and g = 1.
-function grids(level) {
+// `share` (vol. 6, tools/relay.js): another grids() of the same map whose table this one extends, so a grid index means the same sheet
+// under both lamps — the night's last state IS the morning's first.
+function grids(level, share = null) {
   const base = L.create(level);
-  const table = [base.grid], sig = new Map(), memo = new Map();
+  const table = share ? share.grids : [base.grid], sig = share ? share.sig : new Map(), memo = new Map();
   const store = (k, grid) => {
     const key = grid.flat().join('');
     let idx = sig.get(key);
@@ -134,18 +137,20 @@ function grids(level) {
     memo.set(k, idx);
     return idx;
   };
-  const press = (g, face) => {
-    const k = g + ',' + face;
+  // A crane does not land where somebody stands, nor is a goat pulled there: the press is keyed on a figure's square when one of them faces it.
+  const pressKey = (g, face, figs) => { const w = { grid: table[g], h: base.h, w: base.w, face }; return g + ',' + face + figs.filter((p) => p && 'hy'.includes(L.at(w, L.mirror(p.c), p.r))).map((p) => ',' + p.c + ',' + p.r).sort().join(''); };
+  const press = (g, face, fig = null, other = null) => {
+    const k = pressKey(g, face, [fig, other]);
     if (memo.has(k)) return memo.get(k);
-    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw };
+    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw, char: fig, her: other };
     const ev = L.stamp(s);
     flights.set(k, new Map(ev.filter((e) => e.type === 'crane' && e.to).map((e) => [e.cells[0].c + ',' + e.cells[0].r, e.to])));
     return store(k, s.grid);
   };
-  // vol. 3 ch. 10: the figure's cell after press(g, face) — carried by the crane it stood on, or unchanged. The grid a press
-  // makes does not depend on where the figure stands, so the flights are memoised beside the grid.
+  // vol. 3 ch. 10: the figure's cell after press(g, face) — carried by the crane it stood on, or unchanged. `other` is the
+  // second figure on the board, if there is one.
   const flights = new Map();
-  const carry = (g, face, fig) => { press(g, face); const to = flights.get(g + ',' + face).get(fig.c + ',' + fig.r); return to ? { c: to.c, r: to.r } : fig; };
+  const carry = (g, face, fig, other = null) => { press(g, face, fig, other); const to = flights.get(pressKey(g, face, [fig, other])).get(fig.c + ',' + fig.r); return to ? { c: to.c, r: to.r } : fig; };
   // vol. 4 ch. 13: the rest in the lamp window melts the lit page's unshadowed ice (logic.js melt); flat, the water freezes back.
   // A frozen board identical to the drawn one is grid 0 again (the melt is reversible, and the state space must not double).
   const ice = level.map.join('').includes('~'), key0 = base.grid.flat().join('');
@@ -212,7 +217,7 @@ function grids(level) {
     if (!m) { m = L.shadows({ grid: table[g], h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw }, a); row[face].set(a, m); }
     return m;
   };
-  return { base, grids: table, press, roll, carry, melt, freeze, ice, pages: base.pages, shadowsAt, traj };
+  return { base, grids: table, sig, press, roll, carry, melt, freeze, ice, pages: base.pages, shadowsAt, traj };
 }
 // The ridden shadow as part of a state: its source, only where it matters and only when a fresh look at the table would find another one (two
 // stones may shade one square; a pause must not change whose shadow carries you). undefined otherwise, so most states say nothing.
@@ -242,9 +247,9 @@ function flipOf(B, s) {
   const turned = { ...w, face: s.face ^ 1 };
   if (L.crushed(turned, w.char, s.a)) return null;
   if (s.hc != null && L.crushed(turned, { c: s.hc, r: s.hr }, s.a)) return null;   // vol. 5: the turn crushes her too
-  const to = B.carry(s.g, s.face ^ 1, { c: s.c, r: s.r });   // a crane under your feet flies to the page you turned to, with you
-  const th = s.hc != null ? B.carry(s.g, s.face ^ 1, { c: s.hc, r: s.hr }) : null;
-  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1), ...(th ? { hc: th.c, hr: th.r } : {}) };
+  const you = { c: s.c, r: s.r }, her = s.hc != null ? { c: s.hc, r: s.hr } : null, to = B.carry(s.g, s.face ^ 1, you, her);   // a crane under your feet flies to the page you turned to, with you
+  const th = her && B.carry(s.g, s.face ^ 1, her, you);
+  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1, you, her), ...(th ? { hc: th.c, hr: th.r } : {}) };
 }
 // What one node on a path reads as: the posture, '·T' when the third page faces, or 'flip' for the turn itself.
 // Trifold: 'flap<b>' for the flap's crease at b (180 = folded onto the right page); '·F' marks the book moving with the flap folded.
@@ -634,7 +639,15 @@ const DEAD_FREE_CHAPTERS = 4;   // chapters whose levels may have no dead state 
 let ok = true;
 const fail = (msg) => { ok = false; console.log('   ' + msg); };
 const table = [], chapterPar = {};
+// vol. 6: relay levels are solved over both passes by tools/relay.js; the one-pass metrics below do not read them
+const RELAY = require('./relay.js');
 LEVELS.forEach((lv, i) => {
+  if (lv.relay) {
+    const r = RELAY.report(lv);
+    RELAY.print(lv, r, true);
+    for (const why of RELAY.gate(lv, r)) fail(why);
+    return;
+  }
   const r = report(lv);
   const full = solve(lv);
   console.log(`${i + 1} ${lv.id}${lv.optional ? ' (暗信)' : ''}: ${full ? 'changes=' + full.cost + ' steps=' + full.walk : 'UNSOLVABLE'}` +
