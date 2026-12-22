@@ -1,7 +1,8 @@
 // The zh hints of chapters 1–16, followed word by word in the engine: node tools/hints.js [level id …] [-v]
 // tools/hint-moves.js ties every move to the words that say it. A hint is wrong when a move has no words, when words of doing have no move,
 // when the words name another square, side or angle than the moves reach, when a walk in the shut book works by one way there and not by
-// another (single steps, or a tap), or when the letter is not reached. en / ja / ko are compared with zh by squares, angles, columns, rows, left and right.
+// another (single steps, or a tap), or when the letter is not reached. en / ja / ko are compared with zh by squares, angles, columns, rows, counts of two and more, left and right.
+// Not seen: up and down between the languages, an action a translation leaves out, two different ways inside one quote that names neither, how far the last walk in the open book is when the hint gives no count.
 'use strict';
 const L = require('../logic.js');
 const E = require('./engine.js');
@@ -31,6 +32,9 @@ const places = (q, h, shut) => [
   ...[...q.matchAll(/(?<!折|折到|把|放平|过来)(左页|右页|第三页)(?!是|石头|那块|角石头|的?石头|的胶|自己|和|对着|摊着|折着)/g)].map((m) => [m[0], (c) => Math.floor((c - 1) / L.N) === ['左页', '右页', '第三页'].indexOf(m[1])]),
   ...[...q.matchAll(/([顶底])行/g)].map((m) => [m[0], (c, r) => r === (m[1] === '顶' ? 1 : h)]),
 ];
+// How many squares: 往上两格, 一步 (第 3 格 is a place, not a count).
+const NUMBER = { 一: 1, 两: 2, 二: 2, 三: 3, 四: 4, two: 2, three: 3, four: 4, 두: 2, 세: 3, 네: 4 };
+const counts = (t) => [...t.matchAll(/(?<!第 ?|最[上下后]|那)([一两二三四])[格步](?!都)/g)].map((m) => NUMBER[m[1]]);
 const phrases = (script) => {
   const out = [];
   for (const t of script.match(/「[^」]*」|\S+/g)) if (t[0] === '「') out.push({ quote: t.slice(1, -1), moves: [] }); else if (out.length) out[out.length - 1].moves.push(t); else return null;
@@ -47,10 +51,10 @@ function follow(level, text, script, opts = {}) {
   const seen = (c, r) => { for (let v = E.onFlap(e) ? -L.N : 0; v < (L.trifold(s) && !s.face ? 3 : 2) * L.N; v++) if (E.mapCol(s, v, r) === c) return v; return null; };
   const cell = (t) => { const [c, r] = t.slice(1).split(/[,:]/).map((n) => n - 1); return { c, r }; };
   const kept = opts.kept || [];   // the map after every turn
-  let from = 0, quote = '', died = false, n = 0;
+  let from = 0, quote = '', died = false, n = 0, steps = 0;
   kept.push(s.grid.map((row) => row.slice()));
   const bad = (what) => `「${quote}」 ${what} (at ${at()}, page ${180 - e.angle}°; so far: ${trail.join(' ')})`;
-  const act = (x) => { const r = E.act(e, x); died = died || r.ev.some((v) => v.type === 'die'); return r; };
+  const act = (x) => { const r = E.act(e, x); if ('sw'.includes(x[0])) steps += r.ev.filter((v) => v.type === 'step').length; died = died || r.ev.some((v) => v.type === 'die'); return r; };
   const reach = (x) => act(x).no;
   // ch. 12: a third page folded down is left alone before she walks: the hand goes back to the book's crease
   const flapDown = () => E.onFlap(e) && e.mode === 'fold' && reach(['c']);
@@ -81,6 +85,7 @@ function follow(level, text, script, opts = {}) {
     if (i < 0) return `the hint does not say 「${quote}」 (after character ${from}): read it again and correct tools/hint-moves.js`;
     from = i + quote.length;
     const named = places(quote, s.h, e.mode === 'fold' || /a0/.test(p.moves)), start = here(), squares = [], turned = [];
+    steps = 0;
     const note = (c, r) => squares.push([c, r]);
     if (!p.moves.some((t) => /^([udlr@]|go)/.test(t))) note(...start);
     for (const t of p.moves) {
@@ -139,6 +144,10 @@ function follow(level, text, script, opts = {}) {
     if (!p.moves.length) return bad('has no moves (words that ask for nothing go under `tells`)');
     for (const [x, y] of angles(quote)) if (!turned.some((a) => x <= a && a <= y)) return bad(`says ${x}°, and the moves do not turn there`);
     for (const [w, is] of named) if (!squares.some(([c, r]) => is(c, r))) return bad(`says ${w}, and the moves are at ${squares.map((q) => `(${q})`).join(' ')}`);
+    const walks = p.moves.filter((t) => /^([udlr](\d*|\*)|@.*|go)$/.test(t)), ways = [...quote.matchAll(/往([上下左右])/g)].map((m) => ({ 上: 'u', 下: 'd', 左: 'l', 右: 'r' })[m[1]]), once = (a) => a.join('').replace(/(.)\1+/g, '$1');
+    const count = /各一格/.test(quote) ? ways.length : counts(quote).reduce((a, b) => a + b, 0);
+    if (count && walks.length && steps !== count) return bad(`says ${count} squares, and the moves walk ${steps}`);
+    if (ways.length && walks.every((t) => /^[udlr]/.test(t)) && once(walks.map((t) => t[0])) !== once(ways)) return bad(`says the ways ${ways.join(' ')}, and the moves go ${walks.join(' ')}`);
     for (const [, w] of quote.matchAll(/往([上下左右])/g)) { const k = { 上: 'u', 下: 'd', 左: 'l', 右: 'r' }[w]; if (!p.moves.some((t) => t[0] === k) && !squares.some(([c, r]) => (w === '上' ? r < start[1] : w === '下' ? r > start[1] : w === '左' ? c < start[0] : c > start[0]))) return bad(`says 往${w}, and no move goes there`); }
     if (/翻(过|书|回|$|，|：|来)/.test(quote) && !turned.includes('f')) return bad('says to turn the book over, and no move does');
     if (/合着/.test(quote) && e.mode !== 'fold' && !turned.length) return bad('says the book is shut, and it is not');
@@ -165,10 +174,10 @@ const things = (text, kept) => [...text.matchAll(new RegExp(`(${Object.keys(THIN
 // no angle opened to that zh closes to, or the other way. Up and down have too many words for a table like this. `reads` in tools/hint-moves.js: what a
 // language says instead where a person has read that it means the same.
 const WORDS = {
-  zh: { L: /左(?!右)/g, R: /(?<!左)右/g, c: /第 (\d) 列/g, r: /第 (\d) 行/g, open: /开到 ?(\d+)°/g, close: /合[到回] ?(\d+)°/g },
-  en: { L: /\bleft\b/gi, R: /\bright\b/gi, c: /\bcolumn[ -](\d)/gi, r: /\brow[ -](\d)/gi, open: /\bopen (?:only |again |the book )*to(?: about)? (\d+)°/gi, close: /\bclose (?:back )?to(?: about)? (\d+)°/gi },
-  ja: { L: /左/g, R: /右/g, c: /(\d)列目/g, r: /(\d)行目/g, open: /(\d+)°(?:ほど)?まで(?:もう一度)?開/g, close: /(\d+)°(?:ほど)?まで閉/g },
-  ko: { L: /왼/g, R: /오른/g, c: /(\d)열/g, r: /(\d)행/g, open: /(\d+)°(?:쯤)?까지만?(?: 더| 다시)? (?:펼|열|펴)/g, close: /(\d+)°(?:쯤)?까지 (?:천천히 )?닫/g },
+  zh: { L: /左(?!右)/g, R: /(?<!左)右/g, c: /第 (\d) 列/g, r: /第 (\d) 行/g, open: /开到 ?(\d+)°/g, close: /合[到回] ?(\d+)°/g, count: /(?<!第 ?)([两二三四])[格步](?!都)/g },
+  en: { L: /\bleft\b/gi, R: /\bright\b/gi, c: /\bcolumn[ -](\d)/gi, r: /\brow[ -](\d)/gi, open: /\bopen (?:only |again |the book )*to(?: about)? (\d+)°/gi, close: /\bclose (?:back )?to(?: about)? (\d+)°/gi, count: /\b(?:(two|three|four)(?= (?:steps?|squares?|up|down|left|right)\b)|(?<=\b(?:up|down|left|right|step|on) )(two|three|four)(?! (?:steps?|squares?|up|down|left|right)\b))/gi },
+  ja: { L: /左/g, R: /右/g, c: /(\d)列目/g, r: /(\d)行目/g, open: /(\d+)°(?:ほど)?まで(?:もう一度)?開/g, close: /(\d+)°(?:ほど)?まで閉/g, count: /([二三四])(?:マス|歩|つ(?=[上下左右]))/g },
+  ko: { L: /왼/g, R: /오른/g, c: /(\d)열/g, r: /(\d)행/g, open: /(\d+)°(?:쯤)?까지만?(?: 더| 다시)? (?:펼|열|펴)/g, close: /(\d+)°(?:쯤)?까지 (?:천천히 )?닫/g, count: /(두|세|네) (?:칸|걸음)/g },
 };
 const found = (t, re) => [...t.matchAll(re)];
 const numbers = (t, re) => found(t, re).map((m) => m[1]);
@@ -182,6 +191,8 @@ function compare(zh, text, lang, reads = {}) {
     const own = f(text, b), want = reads[`${lang} ${what}`] ?? f(zh, a);
     if (own !== want) out.push(`${lang} says ${own || 'no ' + what}, zh ${f(zh, a) || 'none'}${`${lang} ${what}` in reads ? ` (read by hand: ${want})` : ''}`);
   }
+  const many = (t, w) => found(t, w.count).map((m) => NUMBER[(m[1] || m[2]).toLowerCase()]).sort().join(' ');   // one step has too many words to count
+  if (many(text, b) !== many(zh, a)) out.push(`${lang} counts ${many(text, b) || 'no more than one'} squares, zh ${many(zh, a) || 'no more than one'}`);
   for (const [k, other, verb] of [['open', 'close', 'closes'], ['close', 'open', 'opens']]) for (const n of numbers(zh, a[k])) if (numbers(text, b[other]).includes(n) && !numbers(zh, a[other]).includes(n)) out.push(`${lang} ${verb} to ${n}°, zh does not`);
   return out;
 }
