@@ -125,7 +125,7 @@ const PRESS = {
 const sayRoll = (x) => say(`the lifted page passed upright: the loose stone at col ${x.map[0] + 1}, row ${x.cells[0].r + 1} ${x.slid ? `rolled onto the ice and SLID ${x.slid} square${x.slid > 1 ? 's' : ''} along it` : 'rolled'} to col ${x.map[1] + 1}` + (x.sank === 'water' ? ' and SANK in the water there: that square is paper now, for good (the stone is gone)' : x.sank === 'ice' ? ' where the ice ends against a block: it broke through and SANK — that square is paper now, for good (the stone is gone)' : x.filled ? ' and dropped into the gap there: that square is paper now (the stone is gone)' : ''));
 function sayRefused(no) {   // the third page stopped short (engine.js turn): why
   const at = 180 - e.angle, { c, r } = s.char;
-  if (no === 'flap:her') say(`the third page will not fold down: it would fold onto HER (map col ${s.her.c + L.N + 1}, row ${s.her.r + 1}; it stops at ${at}°). Move her off first.`);
+  if (no === 'flap:her') say(`the third page will not fold down: ${L.flapBlock(s, s.her) === 'stone' ? 'she stands on it right over a stone on the right page' : 'its paper would lie on HER'} (map col ${s.her.c + L.N + 1}, row ${s.her.r + 1}; it stops at ${at}°). Move her off first.`);
   else if (no === 'flap:cover') say(`the third page will not fold down: its paper at map col ${L.mirror(c) + L.N + 1}, row ${r + 1} would lie on you (it stops at ${at}°). Stand under one of its holes, or step off the right page.`);
   else say(`the third page will not fold down: you stand on it right over the stone at map col ${mapCol(L.mirror(c), r) + 1}, row ${r + 1} on the right page (it stops at ${at}°). Step off it first.`);
 }

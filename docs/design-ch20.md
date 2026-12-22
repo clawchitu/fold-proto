@@ -79,7 +79,7 @@
 ## 6. 进度
 
 - 11/04 session 1（短）：§0 / §1 / §2 / §4 / §5；`check.js` / `gen.js` `flapOf` 带她过活页 + 拒绝折到她身上；`PAR_MAX_CH[20]`；`hunt.js` `even` / `send` / `pass2`；文案 ×4（章首、信、笺）；8 个 hunt 启动。**check.js 绿 111。**
-- 11/04 session 2：`main.js` / `play.js` 她过活页（`flapIn` / `flapOut` / `flapBlock` 她的格；toast `no.flapHer` ×4；`refreshView` 摆她）；`glance.js` 三折回信页（按实测叠距写）；8 个 hunt 读完：三折回信 0 kept，`pass2` → `far19`（一眼 2/2 → mid）；手画四关 `near20` / `under20` / `before20` / `send20`（easy，len 6）+ 文案 ×4；`hunt.js` `loose20` / `seal20`；§1 实测段、§3 表。**check.js 绿 116。**
+- 11/04 session 2：`main.js` / `play.js` 她过活页（`flapIn` / `flapOut` / `flapBlock` 她的格；toast `no.flapHer` ×4（12/22 按原因拆成 `no.flapHerStone` / `no.flapHerCover`）；`refreshView` 摆她）；`glance.js` 三折回信页（按实测叠距写）；8 个 hunt 读完：三折回信 0 kept，`pass2` → `far19`（一眼 2/2 → mid）；手画四关 `near20` / `under20` / `before20` / `send20`（easy，len 6）+ 文案 ×4；`hunt.js` `loose20` / `seal20`；§1 实测段、§3 表。**check.js 绿 116。**
 - 未做：本章 hard / final（要 hunt 出 len ≥ 15 / 18 的三折回信板）；两盏灯 / 鹤两关；`test.js` 的 `seal()` face 3 单元块；`cover20` 的修法（堵死摊着合书的叠路）。见 `~/.tomo/workspace/tmp/vol5/HANDOFF.md`。
 
 ## 卷五 hard 补关（2026-11-04，design-hard-pass.md 的实现）

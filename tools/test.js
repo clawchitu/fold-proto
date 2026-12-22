@@ -704,9 +704,11 @@ console.log('engine tests passed');
   named('every refusal and death has its text', () => {   // what the page says (i18n.js refusal, DEATHS), in all four languages, for everything the engine answers on any level
     const fs = require('fs'), path = require('path'), G = require('./gen.js'), ctx = { window: {}, localStorage: { getItem: () => null }, navigator: { languages: ['en'] } };
     require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8'), ctx);
-    const { refusal, DEATHS, strings } = ctx.window.I18N, seen = new Set(), silent = ['won', 'empty', 'crease:single'];   // nothing to say: the level is over, there is nothing to undo, a book without a third page has no such button
+    const { refusal, death, DEATHS, strings } = ctx.window.I18N, seen = new Set(), silent = ['won', 'empty', 'crease:single'];   // nothing to say: the level is over, there is nothing to undo, a book without a third page has no such button
     const has = (key, from) => { for (const l of ['zh', 'en', 'ja', 'ko']) assert.ok(typeof strings[l][key] === 'string' && strings[l][key], `${l} has no text ${key} (${from})`); };
     const no = (x, how, shut) => { if (!x || silent.includes(x)) return; seen.add(how ? `${how} ${x}` : x); const { key, why } = refusal(x, how, shut); has(key, x); if (why) has(why, x); };
+    // `flap:her` is told in two ways (main.js flapWhy), and logic.js must know which
+    const her = (e, x) => { if (x !== 'flap:her') return x; const why = { stone: 'flap:herStone', cover: 'flap:herCover' }[L.flapBlock(e.s, e.s.her)]; assert.ok(why, 'flap:her for no reason'); return why; };
     let i = 0;
     for (const lv of LEVELS) {
       const pr = G.prep(lv), B = { grids: pr.G, level: lv };
@@ -715,18 +717,20 @@ console.log('engine tests passed');
         const shut = s.a >= L.FOLD_MIN, at = () => P.load(B, s);
         for (const [c, r] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) no(E.step(at(), c, r).no, 'step');
         for (let r = 0; r < pr.h; r++) for (let c = 0; c < L.vw(at().s); c++) no(E.walk(at(), { c, r }).no, 'tap', shut);
-        for (const a of [0, 100, 130, 180]) { const e = at(), r = E.turn(e, a); no(r.no); for (const x of [...r.ev, ...E.rest(e).ev]) if (x.type === 'die') { assert.ok(DEATHS[x.cause], x.cause); has(DEATHS[x.cause], x.cause); } }
-        no(E.flip(at()).no); no(E.crease(at()).no);
-        if (L.trifold(at().s) && s.face !== 2 && s.a === 0) { const e = at(); E.crease(e); for (const [c, r] of [[1, 0], [0, 1]]) { no(E.step(e, c, r).no, 'step'); no(E.walk(e, { c: 0, r: 0 }).no, 'tap'); } no(E.turn(e, 180).no); no(E.crease(e).no); no(E.step(e, 1, 0).no, 'step'); E.turn(e, 90); no(E.crease(e).no); }
+        for (const a of [0, 100, 130, 180]) { const e = at(), r = E.turn(e, a); no(her(e, r.no)); for (const x of [...r.ev, ...E.rest(e).ev]) if (x.type === 'die') { assert.ok(DEATHS[x.cause], x.cause); has(DEATHS[x.cause], x.cause); } }
+        no(E.flip(at()).no); { const e = at(); no(her(e, E.crease(e).no)); }
+        if (L.trifold(at().s) && s.face !== 2 && s.a === 0) { const e = at(); E.crease(e); for (const [c, r] of [[1, 0], [0, 1]]) { no(E.step(e, c, r).no, 'step'); no(E.walk(e, { c: 0, r: 0 }).no, 'tap'); } no(her(e, E.turn(e, 180).no)); no(her(e, E.crease(e).no)); no(E.step(e, 1, 0).no, 'step'); E.turn(e, 90); no(her(e, E.crease(e).no)); }
       }
     }
     // the ones the source can give, whether the sample met them or not
     for (const x of ['edge', 'stone', 'card', 'door', 'gap', 'crease', 'together', 'folded', 'aside']) { no(x, 'step'); no(x, 'tap', false); no(x, 'tap', true); }
-    for (const x of ['flap:stone', 'flap:cover', 'flap:gap', 'flap:her', 'crease:bookFirst', 'crease:flapFirst', 'flip:open', 'flip:leaf', 'flip:single']) no(x);
+    for (const x of ['flap:stone', 'flap:cover', 'flap:gap', 'flap:herStone', 'flap:herCover', 'crease:bookFirst', 'crease:flapFirst', 'flip:open', 'flip:leaf', 'flip:single']) no(x);
     for (const x of ['off', 'glue', 'stone', 'fell', 'melt', 'herFell', 'herStone', 'herGlue', 'herOff', 'herMelt']) has(DEATHS[x], x);
+    for (const [x, w] of [['stone', 'crushed'], ['fell', 'fell'], ['melt', 'melted'], ['glue', 'crushedGlue']]) { assert.deepStrictEqual([death(x, false), death(x, true)], [w, w + '.over']); has(w + '.over', x); }   // with her the whole level starts over, and it says so
+    for (const x of ['off', 'herFell', 'herStone', 'herGlue', 'herOff', 'herMelt']) assert.strictEqual(death(x, true), DEATHS[x]);
     for (const k of ['crushedFlip', 'covered', 'coveredKeys', 'cantReachWhy']) has(k, 'page');
     assert.ok(seen.has('tap together') && seen.has('step together'), [...seen].join());
-    assert.strictEqual(seen.size, 27, [...seen].join());   // 9 for a step, 9 for a tap, 9 for the third page, the creases and the turn: a new reason is added to the lists above
+    assert.strictEqual(seen.size, 28, [...seen].join());   // 9 for a step, 9 for a tap, 10 for the third page, the creases and the turn: a new reason is added to the lists above
   });
   named('N2 the opening shadow catches', () => {   // river: the press crushed the ice under you; at 150° a shadow lies there
     const lv = { map: ['Sx.--.~.'], lamp: 'L' }, B = C.grids(lv); B.level = lv;

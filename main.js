@@ -397,7 +397,7 @@
   function fall(cause, turned = false) {
     stopWalk();
     const her = cause.startsWith('her'), el = her ? herEl : charEl, flat = startsOver();
-    const text = t(turned && cause === 'stone' ? 'crushedFlip' : I18N.DEATHS[cause]);
+    const text = t(turned && cause === 'stone' ? 'crushedFlip' : I18N.death(cause, state.reply));
     if (flat) { cancelTween(); letGo = true; }
     sound.fall();
     el.classList.remove('fall'); void el.offsetWidth; el.classList.add('fall');
@@ -443,7 +443,7 @@
     if (no) {
       if (!setAngle.blocked) {
         setAngle.blocked = true; sound.nope();
-        const reason = no.slice(5), text = t(I18N.refusal(no).key);
+        const reason = no.slice(5), text = t(I18N.refusal(flapWhy(no)).key);
         toast(text); bus.emit('blocked', { why: 'flap', reason, text });
       }
     } else if (a < F.FOLD_MIN - 10) setAngle.blocked = false;
@@ -650,6 +650,8 @@
   }
 
   // ---------- ch. 12: the second crease ----------
+  // The engine says `flap:her`; the words tell the two reasons apart (logic.js flapBlock): she stands on it over a stone, or its paper would lie on her.
+  const flapWhy = (no) => (no === 'flap:her' ? { stone: 'flap:herStone', cover: 'flap:herCover' }[F.flapBlock(state, state.her)] : no);
   // 「第三页」: take hold of the other crease. Only one moves at a time — the third page only while the book lies flat, the
   // book only while the third page lies flat or folded all the way onto the right page (logic.js flapIn / flapOut).
   function switchCrease() {
@@ -659,7 +661,7 @@
     if (g.won) return;
     const why = E.creaseBlock(g);
     if (why) {
-      const { key } = I18N.refusal(why), text = t(key);
+      const { key } = I18N.refusal(flapWhy(why)), text = t(key);
       sound.nope(); toast(text); bus.emit('blocked', { why: 'crease', reason: key, text });
       return;
     }
