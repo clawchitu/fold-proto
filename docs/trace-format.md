@@ -127,7 +127,7 @@ A death does not stop the page. If a home square is under a stone too, `die:` co
 
 **The press**: wet ink bleeds, ice is crushed, keys / ink / glue square by square, cranes fly, water freezes, wax seals; then the crane under you carries you, then the one under her. In face 2, both are then read again on the folded leaf (`flapOut` folded, then `flapIn` from face 3), with no event. It happens once per shutting: moving a shut book does not press again.
 
-The shadow remembered lasts from sub-step to sub-step and from action to action. It is set when you ride, or when a step (yours, or her answer) lands on a square that is only shadow. Rolling, a death, `f`, `c`, `u`, `r`, and standing on floor during a turn forget it.
+The shadow remembered lasts from sub-step to sub-step and from action to action. It is set when you ride, or when a step (yours, or her answer) lands on a square that is only shadow. A step onto floor, a pass through 90°, a death, `f`, `c`, `u`, `r`, and a sub-step in which the figure stands on floor or is held by the shut book forget it.
 
 ## 7. Rest
 
