@@ -26,6 +26,7 @@
   // swings open and for the moment a fall is shown on a trifold (the engine has already laid it flat).
   let index = 0, g, state, angle = 0;
   const mode = () => g.mode;
+  const intro = () => LEVELS[index].id === 'bridge';   // the first level of the whole game: the one with the ghost hand. The page also runs with volume five alone (tools/build-vol5.js), so what belongs to a level goes by the level, not by its number
   let cells = [], els = [], charEl, herEl = null, tabs = [], walkTimer = null, tween = null;   // vol. 5 ch. 17: herEl — she walks (state.her)
   // vol. 3 ch. 12 「三折」 (docs/design-ch12.md §1): a trifold's third page hangs off the right page's outer edge on a crease of
   // its own. It is drawn as a child of the right page (so flat, it lifts with it: one rigid leaf) and swings on its own
@@ -133,10 +134,10 @@
     clearTimeout(fallT); fallT = null; letGo = false; cancelTween();
     g = E.create(lv); state = g.s;
     // paper per volume: vol. 1 xuan paper (levels 1–25), vol. 2 letter paper with a printed grid (design-v2c1.md §2)
-    document.body.dataset.paper = index >= 25 ? 'letter' : 'xuan';
+    document.body.dataset.paper = lv.chapter || index >= 25 ? 'letter' : 'xuan';
     document.body.dataset.face = 0;
     // from chapter 3 the lamp is lit: a Lean preset (135°) lands where the shadows show (Half, 90°, casts none)
-    $('#btn-lean').hidden = index < 13;
+    $('#btn-lean').hidden = !lv.chapter && index < 13;
     // from chapter 6 the book has a third page: 「翻」 turns the closed book over (logic.js flip)
     $('#btn-flip').hidden = state.pages < 3 || tri();
     // ch. 12: the second crease — the 「第三页」 toggle switches which hinge the slider and the buttons drive
@@ -161,7 +162,7 @@
     buildTabs();
     charEl = document.createElement('div');
     charEl.className = 'char';
-    charEl.innerHTML = '<i></i>' + (index === 0 ? `<b class="tag" data-i18n="you">${t('you')}</b>` : '');
+    charEl.innerHTML = '<i></i>' + (intro() ? `<b class="tag" data-i18n="you">${t('you')}</b>` : '');
     // vol. 5 ch. 17 「应」: her sprite — the figure's mirror, a woman with a letter (state.her; the G tile is only where she started)
     if (herEl && herEl.parentNode) herEl.remove();
     herEl = state.her ? document.createElement('div') : null;
@@ -243,11 +244,11 @@
   function flipBook() {
     sound.ensure();
     if (g.won || demo) return;
-    settleNow();
+    catchUp();
     const why = F.flipBlock(state, g.angle);
     if (why) { sound.nope(); const text = t(I18N.refusal('flip:' + why).key); toast(text); bus.emit('blocked', { why: 'flip', reason: why, text }); return; }
     stopWalk();
-    E.pushUndo(g);
+    save();
     const turned = { ...state, grid: state.grid.map((row) => row.slice()), char: { ...state.char } };   // the page as it comes over: after a crush the engine has already started the level again
     F.flip(turned);
     const { ev } = E.flip(g), dead = ev.find((x) => x.type === 'die'), events = stampsOf(ev), real = state;
@@ -404,12 +405,20 @@
     if (tri()) refreshView(); else { shade = E.shade(g); paintTiles(); buildTabs(); placeChar(true); placeHer(true); applyAngle(); }
     bus.emit('fall');
   }
-  // Before the next action: the drawing catches up with the engine (a fall being shown, a new level's book still opening).
-  function settleNow() {
-    cancelTween();
+  // Before the next action: the drawing catches up with the engine (a fall being shown, a new level's book still opening). A turn on its way
+  // goes on to where it was going: cut short, the page would lie at an angle nobody chose, without its magnet and without its rest (ice!).
+  function catchUp() {
     if (fallT) landed();
-    else if (angle !== g.angle) { angle = g.angle; applyAngle(); }
+    if (opening()) { cancelTween(); angle = g.angle; applyAngle(); bus.emit('settle'); }
   }
+  function finishTurn() {   // …at once, for what needs the page at rest: taking the other crease
+    catchUp();
+    if (tween) { cancelTween(); setAngle(tweenTarget, false); bus.emit('settle'); if (fallT) landed(); }
+  }
+  // Saved in the middle of a turn (a step taken while the page moves, a hand that stops it): undo does not come back to such a moment, where the
+  // page never rested, but to the one before the turn.
+  const turning = () => (!!tween && !opening()) || sliding || dragging;
+  function save(mid = turning()) { E.pushUndo(g); g.undo[g.undo.length - 1].mid = mid; }
 
   // ---------- fold angle ----------
   let lastA = 0, lastT = 0;
@@ -464,6 +473,7 @@
     setTimeout(() => el.classList.remove(cls), 900);
   }
 
+  let sliding = false, dragging = false;   // a hand is on the slider, on the crease
   let lastStamp = [], tweenTarget = 0;
   const opening = () => angle !== g.angle;   // a new level's book, still swinging open
   function tweenTo(target, ms = 650, draw = (a) => setAngle(a, false)) {
@@ -518,7 +528,7 @@
     sound.ensure();
     document.body.classList.remove('coach-tap');
     if (g.won || demo) return;
-    stopWalk(); settleNow();
+    stopWalk(); catchUp();
     const { path, no, at: b } = E.route(g, { c, r }), fold = mode() === 'fold';
     if (no) {
       if (covered(under, c, r)) return sayCovered(under.c, under.r);
@@ -530,7 +540,7 @@
       return;
     }
     if (!path.length) { bus.emit('arrive', { already: true }); return; }
-    E.pushUndo(g);
+    save();
     walk(path);
   }
 
@@ -539,7 +549,7 @@
   function stepDir(dc, dr) {
     sound.ensure();
     if (g.won || demo) return;
-    stopWalk(); settleNow();
+    stopWalk(); catchUp();
     const { n, no } = E.way(g, dc, dr);
     if (no) {
       sound.nope();
@@ -548,7 +558,7 @@
       bus.emit('blocked', { c: (mode() === 'fold' ? F.proj(ch.c) : ch.c) + dc, r: ch.r + dr, why: 'step', reason: no, dc, dr, text });
       return;
     }
-    E.pushUndo(g);
+    save();
     walk([n]);
   }
 
@@ -601,7 +611,7 @@
     if (!g.undo.length) return false;
     stopWalk(); cancelTween(); clearTimeout(fallT); fallT = null; letGo = false;
     for (const f of [charEl, herEl]) if (f) f.classList.remove('fall');
-    E.undo(g);
+    for (let mid = true; mid && g.undo.length;) { mid = g.undo[g.undo.length - 1].mid; E.undo(g); }
     angle = g.angle; shade = E.shade(g);
     document.body.dataset.face = state.face;
     ui.sheetWin.hidden = true; charEl.classList.remove('joy'); if (herEl) herEl.classList.remove('joy');
@@ -609,9 +619,9 @@
     bus.emit('undo');
     return true;
   }
-  function foldTo(a) { hold(); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); E.pushUndo(g); tweenTo(a, 380); }
-  // A hand takes the hinge: whatever was still being shown is over.
-  function hold() { sound.ensure(); if (demo) endDemo(true); settleNow(); letGo = false; }
+  function foldTo(a) { const mid = hold(); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); save(mid); tweenTo(a, 380); }
+  // A hand takes the hinge, wherever it is: whatever was still being shown is over. Returns whether it was moving.
+  function hold() { sound.ensure(); if (demo) endDemo(true); catchUp(); const mid = turning(); cancelTween(); letGo = false; return mid; }
   function foldBy(dir) {
     const now = tween && !opening() ? tweenTarget : g.angle;
     const a = dir > 0 ? Math.floor(now / STEP + 1e-6) * STEP + STEP : Math.ceil(now / STEP - 1e-6) * STEP - STEP;
@@ -620,7 +630,7 @@
   let hintRung = 0;   // the 「?」 ladder: the level's hint1 first (if it has one), then its hint
   function hint() {
     const tx = lvText(index);
-    if (index === 0 && !opts.audio) playDemo(); else toast(tx.hint1 && hintRung++ === 0 ? tx.hint1 : tx.hint);
+    if (intro() && !opts.audio) playDemo(); else toast(tx.hint1 && hintRung++ === 0 ? tx.hint1 : tx.hint);
   }
 
   // ---------- ch. 12: the second crease ----------
@@ -629,14 +639,15 @@
   function switchCrease() {
     sound.ensure();
     if (g.won || demo || !tri()) return;
-    stopWalk(); settleNow();
+    stopWalk(); finishTurn();
+    if (g.won) return;
     const why = E.creaseBlock(g);
     if (why) {
       const { key } = I18N.refusal(why), text = t(key);
       sound.nope(); toast(text); bus.emit('blocked', { why: 'crease', reason: key, text });
       return;
     }
-    E.pushUndo(g);
+    save();
     const { ev } = E.crease(g);
     angle = g.angle;
     refreshView();
@@ -657,9 +668,9 @@
 
   function coachMarks() {
     document.querySelectorAll('.coach').forEach((e) => e.remove());
-    const show = index === 0 && !demo && !done.has(0);
+    const show = intro() && !demo && !done.has(0);
     document.body.classList.toggle('coach-tap', show); document.body.classList.toggle('coach-fold', show);
-    if (index !== 0) return;
+    if (!intro()) return;
     const goal = cells.flat().find((el) => el.dataset.kind === 'goal');
     goal.insertAdjacentHTML('beforeend', `<b class="tag" data-i18n="goalTag">${t('goalTag')}</b>`);
     cells[1][1].insertAdjacentHTML('beforeend', `<b class="tag coach tap-tip" data-i18n="tapTip">${t('tapTip')}</b>`);
@@ -721,7 +732,7 @@
   function hideSheets() { document.querySelectorAll('.sheet').forEach((el) => (el.hidden = true)); }
 
   // chapter headings in the Levels sheet: first level index of each chapter (tools/check.js CHAPTER_START), its volume
-  const CHAPTERS = [{ at: 0, vol: 1, ch: 1 }, { at: 5, ch: 2 }, { at: 13, ch: 3 }, { at: 19, ch: 4 }, { at: 25, vol: 2, ch: 5 },
+  const CHAPTERS = [...(LEVELS[0].chapter ? [] : [{ at: 0, vol: 1, ch: 1 }, { at: 5, ch: 2 }, { at: 13, ch: 3 }, { at: 19, ch: 4 }, { at: 25, vol: 2, ch: 5 }]),
     { at: LEVELS.findIndex((l) => l.chapter === 6), ch: 6 }, { at: LEVELS.findIndex((l) => l.chapter === 7), ch: 7 }, { at: LEVELS.findIndex((l) => l.chapter === 8), ch: 8 },
     { at: LEVELS.findIndex((l) => l.chapter === 9), vol: 3, ch: 9 }, { at: LEVELS.findIndex((l) => l.chapter === 10), ch: 10 }, { at: LEVELS.findIndex((l) => l.chapter === 11), ch: 11 },
     { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 },
@@ -751,25 +762,30 @@
   ui.next.onclick = () => go(index + 1);
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = hideSheets));
   document.querySelectorAll('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s && s.id !== 'sheet-win') hideSheets(); }));
-  document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { hold(); E.pushUndo(g); tweenTo(+b.dataset.a); }));
+  document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { save(hold()); tweenTo(+b.dataset.a); }));
   $('#btn-flip').onclick = flipBook;
 
-  let sliding = false;
   // the hand lets go of the hinge: the magnets, then it rests. After a fall that laid a trifold flat there is nothing left to let go of.
   function letDown() { if (letGo) { if (!fallT) applyAngle(); return; } snap(); if (!tween) bus.emit('settle'); }   // a magnet pulling it settles when it gets there
-  ui.slider.addEventListener('input', () => { const a = +ui.slider.value; if (!sliding) { hold(); sliding = true; E.pushUndo(g); } setAngle(a); });
-  ui.slider.addEventListener('change', () => { sliding = false; letDown(); });
+  ui.slider.addEventListener('input', () => { const a = +ui.slider.value; if (!sliding) { save(hold()); sliding = true; } setAngle(a); });
+  // `change` ends a drag, but the browser leaves it out when the slider is back at the value it began with (a fall lays the letter flat: 0 again).
+  // So lifting the pointer ends it too, and pressing it down always begins a new one.
+  const slideEnd = () => { if (sliding) { sliding = false; letDown(); } };
+  ui.slider.addEventListener('change', slideEnd);
+  ui.slider.addEventListener('pointerup', slideEnd);
+  ui.slider.addEventListener('pointerdown', () => { sliding = false; });
 
   // drag the crease: pull left to close
   ui.grab.addEventListener('pointerdown', (e) => {
-    hold();
+    const mid = hold();
     ui.grab.setPointerCapture(e.pointerId);
-    E.pushUndo(g);
+    save(mid); dragging = true;
     const x0 = e.clientX, a0 = angle, pageW = ui.left.offsetWidth;
     const move = (ev) => setAngle(a0 + ((x0 - ev.clientX) / pageW) * 180);
-    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); letDown(); };
+    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; letDown(); };
     ui.grab.addEventListener('pointermove', move);
     ui.grab.addEventListener('pointerup', up);
+    ui.grab.addEventListener('pointercancel', up);
   });
 
   // letter shortcuts (F / Shift+F / H / R / U …) live in a11y.js
@@ -824,5 +840,5 @@
   window.addEventListener('resize', layout);
   build();
   // the ghost-hand demo is a visual lesson: skip it for audio mode and reduced motion
-  if (!localStorage.getItem('fold.intro') && !opts.audio && !reduced.matches) setTimeout(() => { if (!opts.audio) playDemo(); }, 500);
+  if (intro() && !localStorage.getItem('fold.intro') && !opts.audio && !reduced.matches) setTimeout(() => { if (!opts.audio) playDemo(); }, 500);
 })();

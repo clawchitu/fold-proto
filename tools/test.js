@@ -750,6 +750,14 @@ console.log('engine tests passed');
     const m = E.create({ map: ['----G------S'], trifold: true }); E.act(m, ['c']); E.act(m, ['a', 180]); assert.strictEqual(m.won, false, 'you on the third page, folded over the letter');
   });
 }
+{
+  // tools/build-vol5.js: the page with volume five alone. Saved progress is a list of level numbers, so their order is fixed; a new level goes at the end
+  const fs = require('fs'), path = require('path'), { html, files } = require('./build-vol5.js').page(), LEVELS = require('../levels.js');
+  for (const f of ['logic.js', 'tools/engine.js', 'levels.js', 'main.js', 'i18n.js', 'style.css']) assert.ok(files.includes(f), `the volume five page loads ${f}`);
+  for (const f of files) assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f);
+  assert.ok(html.indexOf('src="levels.js"') < html.indexOf('LEVELS.push(...k)') && html.indexOf('LEVELS.push(...k)') < html.indexOf('src="main.js"'));
+  assert.deepStrictEqual(LEVELS.filter((l) => l.chapter >= 17 && !l.optional).map((l) => l.id).slice(0, 24), ['turn17', 'ride17', 'shut17', 'over17', 'kept17', 'ferry18', 'swap18', 'odd18', 'brake18', 'look18', 'wax19', 'pass19', 'dark19', 'once19', 'roof19', 'far19', 'carry19', 'near20', 'under20', 'before20', 'block20', 'last20', 'first20', 'send20']);
+}
 console.log('rule tests passed');
 
 // The solver against the engine (tools/parity.js): every edge the solver explores ends in the same state in the game. A sample of the states

@@ -155,6 +155,8 @@ function commit() {
   try { return git(['rev-parse', 'HEAD']) + (git(['status', '--porcelain', '--', 'logic.js', 'levels.js', 'tools']) ? '+changes' : ''); } catch (err) { return 'unknown'; }
 }
 
+module.exports = { solution };
+if (require.main !== module) return;
 const arg = process.argv[2], t0 = Date.now(), took = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
 if (!arg) { console.log('node tools/trace.js <dir> | --self'); process.exit(1); }
 if (arg === '--self') {
