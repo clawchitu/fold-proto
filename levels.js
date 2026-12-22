@@ -1195,6 +1195,51 @@ const LEVELS = [
       'x.Sh.xxG',
     ],
   },
+
+  // ---- Chapter 22 「晨」: the light changes sides, and the shadows change pages with it
+  {
+    id: 'swap22', tier: 'teach', chapter: 22, relay: true, lamp: ['L', 'R'], needsNight: true, needsMorning: true,   // 22-1 · teaching · he crosses on the shadow of the left stone; the same lean, the other lamp: hers lies on the left page
+    map: [
+      '--....G-',
+      '--x--x-.',
+      'S..pp--.',
+    ],
+  },
+  {
+    id: 'carry22', tier: 'teach', chapter: 22, relay: true, lamp: ['L', 'R'], needsNight: true, needsMorning: true,   // 22-2 · teaching · the stone that shaded him casts nothing in the morning; she shuts the book once, the glue takes it across, and there it shades her
+    map: [
+      '-S.pp..-',
+      'x------g',
+      '-..pp..G',
+    ],
+  },
+  {
+    id: 'steal22', tier: 'hard', chapter: 22, relay: true, lamp: ['L', 'R'], relayNeeds: true, needsNight: true, needsMorning: true,   // 22-5 · the chapter's end · shutting the book is the short way over, and the glue clears the road for him with it — the stone whose shadow she needs. He goes by the tabs and rides a shadow instead; not one close
+    map: [
+      '.-S-...-',
+      'g-.pp.-x',
+      '.x...--G',
+    ],
+  },
+
+  // ---- Chapter 23 「羊」: the paper goat climbs one square each time the page passes upright. Two boards, to see whether the rule holds
+  {
+    id: 'up23', tier: 'teach', chapter: 23, relay: true, lamp: ['L', 'R'],   // 23-1 · teaching · one stand of the page: the goat climbs out of the way, the stone rolls down, and they hold each other
+    map: [
+      '----...G',
+      '---xy..r',
+      '--Spp---',
+    ],
+  },
+  {
+    id: 'stay23', tier: 'hard', chapter: 23, relay: true, lamp: ['L', 'R'], relayNeeds: true,   // 23-5 · the chapter's end · the stone needs two passes to fill the river, the goat may climb once: he stands above it while the page passes, and leaves the book standing for her
+    map: [
+      '----G-.r',
+      '-------.',
+      '-----y..',
+      'S..pp...',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

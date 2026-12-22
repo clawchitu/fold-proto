@@ -536,11 +536,13 @@
   // Paper goat (vol. 6 「过年」, docs/design-vol6.md §6): 'y'. On the same beat, after the stones, every goat on the lifted page climbs ONE cell
   // away from the crease — onto plain paper only; anything else ahead (a gap, a stone, whoever stands there, the page edge) and it stays. The one
   // farthest from the crease goes first. Standing it blocks the way and the light like a stone; in the shut book it lies flat: it crushes
-  // nothing, and its square is a gap there (shutBlock). Goats on the flat left page never move. Event: { type: 'climb', cells: [from, to] }.
+  // nothing, and its square is a gap there (shutBlock). Goats on the flat left page never move. Events: { type: 'climb', cells: [from, to] },
+  // { type: 'climbHeld', cells: [goat] } when it would have climbed but for somebody.
   function climb(s, held) {
     const events = [];
     for (let r = 0; r < s.h; r++) for (let c = 2 * N - 2; c >= N; c--) {
-      if (at(s, c, r) !== 'y' || at(s, c + 1, r) !== '.' || held(c + 1, r) || sealedAt(s, c, r) || sealedAt(s, c + 1, r)) continue;
+      if (at(s, c, r) !== 'y' || at(s, c + 1, r) !== '.' || sealedAt(s, c, r) || sealedAt(s, c + 1, r)) continue;
+      if (held(c + 1, r)) { events.push({ type: 'climbHeld', cells: [{ c, r }] }); continue; }
       put(s, c, r, '.'); put(s, c + 1, r, 'y');
       events.push({ type: 'climb', cells: [{ c, r }, { c: c + 1, r }] });
     }

@@ -140,6 +140,7 @@ function setAngle(target, isFlap) {
   if (isFlap && target <= 180 - L.FOLD_MIN) target = 0;   // down is all the way down
   const { ev, no } = E.turn(e, 180 - target, { stopOnDeath: true });
   ev.filter((x) => x.type === 'roll').forEach(sayRoll);
+  ev.filter((x) => x.type === 'climbHeld').forEach((x) => say(`the lifted page passed upright: the paper goat at col ${x.map[0] + 1}, row ${x.cells[0].r + 1} stayed: you stand on the square above it`));
   ev.filter((x) => x.type === 'climb').forEach((x) => say(`the lifted page passed upright: the paper goat at col ${x.map[0] + 1}, row ${x.cells[0].r + 1} climbed to col ${x.map[1] + 1}`));
   if (no) sayRefused(no);
   const died = ev.find((x) => x.type === 'die'), rides = (type) => ev.filter((x) => x.type === type), slid = rides('slide'), herSlid = rides('herSlide');

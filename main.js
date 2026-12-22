@@ -489,8 +489,9 @@
     const events = F.roll(state);
     if (!events.length) return;
     paintTiles(); sound.slide();
-    events.forEach((e) => flash(cells[e.cells[1].r][e.cells[1].c]));
+    events.forEach((e) => { const to = e.cells[e.cells.length - 1]; flash(cells[to.r][to.c]); });
     const last = events[events.length - 1];
+    if (last.type === 'climbHeld') { toast(t('climbHeld')); bus.emit('roll', events); return; }
     toast(t(last.type === 'climb' ? 'climbed' : last.sank ? 'rolledSank' : last.slid ? 'rolledSlid' : last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: mapCol(last.cells[1].c, last.cells[1].r) + 1 }) }));   // vol. 4 ch. 14: on ice it slid, or sank
     bus.emit('roll', events);
   }
@@ -934,7 +935,7 @@
     { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 },
     { at: LEVELS.findIndex((l) => l.chapter === 13), vol: 4, ch: 13 }, { at: LEVELS.findIndex((l) => l.chapter === 14), ch: 14 }, { at: LEVELS.findIndex((l) => l.chapter === 15), ch: 15 }, { at: LEVELS.findIndex((l) => l.chapter === 16), ch: 16 },
     { at: LEVELS.findIndex((l) => l.chapter === 17), vol: 5, ch: 17 }, { at: LEVELS.findIndex((l) => l.chapter === 18), ch: 18 }, { at: LEVELS.findIndex((l) => l.chapter === 19), ch: 19 }, { at: LEVELS.findIndex((l) => l.chapter === 20), ch: 20 },
-    { at: LEVELS.findIndex((l) => l.chapter === 21), vol: 6, ch: 21 }];   // vol. 5 ch. 17 「应」 · ch. 18 「渡」 · ch. 19 「封」 · ch. 20 「寄」
+    { at: LEVELS.findIndex((l) => l.chapter === 21), vol: 6, ch: 21 }, { at: LEVELS.findIndex((l) => l.chapter === 22), ch: 22 }, { at: LEVELS.findIndex((l) => l.chapter === 23), ch: 23 }];   // vol. 5 ch. 17 「应」 · ch. 18 「渡」 · ch. 19 「封」 · ch. 20 「寄」
   function openLevels() {
     ui.levelGrid.innerHTML = '';
     const head = (cls, text) => { const h = document.createElement('h3'); h.className = cls; h.textContent = text; ui.levelGrid.appendChild(h); };
