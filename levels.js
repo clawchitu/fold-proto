@@ -1214,6 +1214,22 @@ const LEVELS = [
     ],
   },
   {
+    id: 'road22', tier: 'mid', chapter: 22, relay: true, lamp: ['L', 'R'], relayNeeds: true, needsNight: true,   // 22-3 · the crane lands on glue: it flies once. He does not ride it, he takes the road of shadow only the night lamp makes; the crane is hers
+    map: [
+      '.x..-.G-',
+      '.hS---g-',
+      '-x.pp--.',
+    ],
+  },
+  {
+    id: 'hold22', tier: 'mid', chapter: 22, relay: true, lamp: ['L', 'R'], relayNeeds: true, needsNight: true, needsMorning: true,   // 22-4 · one step more before he leans the book: he stands in front of the second stone, it stays high, and in the morning its shadow reaches her water
+    map: [
+      '..-S--G-',
+      '-.-.-.rr',
+      '--x-.-..',
+    ],
+  },
+  {
     id: 'steal22', tier: 'hard', chapter: 22, relay: true, lamp: ['L', 'R'], relayNeeds: true, needsNight: true, needsMorning: true,   // 22-5 · the chapter's end · shutting the book is the short way over, and the glue clears the road for him with it — the stone whose shadow she needs. He goes by the tabs and rides a shadow instead; not one close
     map: [
       '.-S-...-',
@@ -1232,12 +1248,12 @@ const LEVELS = [
     ],
   },
   {
-    id: 'stay23', tier: 'hard', chapter: 23, relay: true, lamp: ['L', 'R'],   // 23-5 · being redrawn (docs/design-vol6.md: she can raise the tabs without passing upright) · the stone needs two passes to fill the river, the goat may climb once: he stands above it while the page passes, and leaves the book standing for her
+    id: 'stay23', tier: 'hard', chapter: 23, relay: true, lamp: ['L', 'R'], relayNeeds: true,   // 23-5 · the chapter's end · the stone needs two passes to fill the river, the goat may climb once: he stands above it, lays the book flat and shuts it again, and goes out by the shut book
     map: [
       '----G-.r',
       '-------.',
       '-----y..',
-      'S..pp...',
+      'S...----',
     ],
   },
 ];

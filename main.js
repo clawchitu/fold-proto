@@ -162,7 +162,7 @@
       el.className = 'cell';
       el.style.setProperty('--x', m % N); el.style.setProperty('--y', r);
       el.dataset.c = m; el.dataset.r = r;
-      el.addEventListener('click', () => { const v = visOf(m); if (v != null) onTap(v, r); });
+      el.addEventListener('click', (e) => { const v = visOf(m); if (v == null) return; const at = under(e, v, r); if (Array.isArray(at)) onTap(...at); else onTap(v, r); });
       (m < N ? ui.left : m < 2 * N ? ui.right : ui.third).appendChild(el);
       return el;
     }));
@@ -515,7 +515,7 @@
       if (state.char !== was) { placeChar(true); toast(t('carried', { col: t('col', { c: mapCol(state.char.c, state.char.r) + 1 }) })); }
       const held = events.find((e) => e.held), empty = relay() && events.find((e) => e.type === 'crane' && e.to && state.char === was);
       if (held) toast(t(!relay() ? 'craneStuck' : state.phase ? 'relay.craneHeld' : 'relay.craneHeldHe'));   // it does not come down where somebody stands
-      else if (empty) toast(t('relay.craneEmpty'));   // vol. 6: the most important press of the volume has its own words
+      else if (empty) toast(t(F.isRight(empty.to.c) ? 'relay.craneAway' : 'relay.craneEmpty'));   // vol. 6: the most important press of the volume has its own words
       if (relay() && (held || empty)) flyOver(held || empty);
       lastStamp = events;
       const sealEv = events.find((e) => e.type === 'seal');   // vol. 5 ch. 19: the first press sealed the wax — the one vermilion beat of the volume
@@ -586,6 +586,18 @@
   }
 
   // ---------- movement ----------
+  // vol. 6: past upright the lifted page lies over the left one, and a morning may begin like that. A tap means the square on top, unless you
+  // cannot get there and can get to the one beneath it.
+  function under(e, v, r) {
+    if (!relay() || mode === 'fold' || angle <= F.STAND || v < N) return v;
+    if (F.findPath(state, { c: v, r }, mode, shade)) return [v, r];
+    for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+      const cell = el.closest('.cell'); if (!cell || cell.parentNode !== ui.left) continue;
+      const at = [+cell.style.getPropertyValue('--x'), +cell.style.getPropertyValue('--y')];
+      if (F.findPath(state, { c: at[0], r: at[1] }, mode, shade)) return at;
+    }
+    return v;
+  }
   function onTap(c, r) {
     sound.ensure();
     document.body.classList.remove('coach-tap');
