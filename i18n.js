@@ -16,9 +16,9 @@
       dragCrease: '拖动折痕', gridLabel: '书页：第1到4列是左页，第5到8列是右页',
       gridHelp: '第4列和第5列之间是折痕，合上时右页翻到左页上：第5列叠在第4列，第8列叠在第1列。方向键听每一格，回车走过去，F 折一点，Shift 加 F 展开一点，H 提示，R 重来，U 撤销，问号听全部按键。',
       'mode.open': '打开', 'mode.pop': '立起', 'mode.lean': '斜起', 'mode.fold': '合上',
-      audioBadge: '声音模式', coachSlider: '拖到合上', foldAngle: '折叠角度',
+      audioBadge: '声音模式', coachSlider: '拖到合上', foldAngle: '页角',
       'pre.open': '展开', 'pre.half': '半开', 'pre.close': '合上', tilt: '体感', tiltOn: '体感：开',
-      bbFold: '折书', foldLess: '展开一点', foldMore: '折一点', openAll: '打开', closeAll: '合上', undo: '撤销',
+      bbFold: '折书', foldLess: '展开一点', foldMore: '折一点', openAll: '打开', closeAll: '合上', undo: '撤销', hintClose: '收起提示', hintClosed: '提示收起了',
       foldLessLabel: '展开一点', foldMoreLabel: '折一点',
       bbWalk: '走一步', left: '左', up: '上', down: '下', right: '右',
       stepLeft: '向左走一步', stepUp: '向上走一步', stepDown: '向下走一步', stepRight: '向右走一步',
@@ -81,7 +81,7 @@
       'letter.5.title': '左岸来信', 'letter.5.body': '我想跟着你翻过去，可是页角粘住了。\n粘住的东西会跟着走——\n那就让石头先替我过河，\n影子跟着它，我跟着影子。', 'letter.5.sign': '——左岸', 'letter.5.end': '卷二《翻页》第一章完。\n页角还粘着。',
       // vol. 2 「翻页」 · chapter 6 「翻」 (docs/design-ch6.md): the third page, the turn, the sixth letter
       'pre.flip': '翻', 'chHead.6': '六 · 翻', thirdPage: '第三页',
-      'no.flip.open': '先合上，才能翻', 'no.flip.leaf': '你站在要翻的那一页上——合着走到左页，再翻', 'no.flip.single': '这封信只有两页',
+      covered: '抬起的页盖住了那一格。用下面的方向键走过去', coveredKeys: '抬起的页盖住了那一格。在「无障碍」里打开「大按钮」，用方向键走过去', 'no.flip.open': '先合上，才能翻', 'no.flip.leaf': '你站在要翻的那一页上——合着走到左页，再翻', 'no.flip.single': '这封信只有两页',
       layerRule: '合着走：两页都是纸的地方，你留在原来那一页；只有一页是纸的地方，才会换到那一页去', shadowOnPaper: '纸上的影子只是纸：带得动你的，只有缺口上的影子', 'why.stoneTop': '上面那页的石头压着这一叠', 'why.stoneUnder': '这一叠下面是左页的石头',
       turned: '翻过来了：左页对着第三页', turnedBack: '翻回来了：左页又对着右页',
       crushedFlip: '翻过来的那页上有石头，正压在你这格。书翻回原样，回到起点',
@@ -159,9 +159,9 @@
       dragCrease: 'Drag the crease', gridLabel: 'Book: columns 1 to 4 are the left page, 5 to 8 the right page',
       gridHelp: 'The crease runs between columns 4 and 5. Closing lays the right page over the left: column 5 on column 4, column 8 on column 1. Arrow keys hear each square, Enter walks there, F folds a step, Shift+F unfolds a step, H hint, R restart, U undo, question mark for every key.',
       'mode.open': 'Open', 'mode.pop': 'Standing', 'mode.lean': 'Leaning', 'mode.fold': 'Closed',
-      audioBadge: 'Sound mode', coachSlider: 'Drag to close', foldAngle: 'Fold angle',
+      audioBadge: 'Sound mode', coachSlider: 'Drag to close', foldAngle: 'Page angle',
       'pre.open': 'Open', 'pre.half': 'Half', 'pre.close': 'Close', tilt: 'Tilt', tiltOn: 'Tilt: on',
-      bbFold: 'Fold the book', foldLess: 'Unfold', foldMore: 'Fold', openAll: 'Open', closeAll: 'Close', undo: 'Undo',
+      bbFold: 'Fold the book', foldLess: 'Unfold', foldMore: 'Fold', openAll: 'Open', closeAll: 'Close', undo: 'Undo', hintClose: 'Put the hint away', hintClosed: 'Hint put away',
       foldLessLabel: 'Unfold a step', foldMoreLabel: 'Fold a step',
       bbWalk: 'Take a step', left: 'Left', up: 'Up', down: 'Down', right: 'Right',
       stepLeft: 'Step left', stepUp: 'Step up', stepDown: 'Step down', stepRight: 'Step right',
@@ -217,7 +217,7 @@
       'ch.5.line': 'What sticks goes along.', darkHead: 'Hidden letter {n} · {name}', darkTag: 'hidden', 'paper.ch5': 'Letter paper, a faint ruled grid, a smear of glue.', 'paper.letter': 'This page is letter paper; the grid is printed on',
       'letter.5.title': 'A Letter from the Left Bank', 'letter.5.body': 'I meant to follow you over, but the corner of the page is stuck.\nWhat is stuck goes where the page goes —\nso let the stone cross the river for me first;\nits shadow follows it, and I follow the shadow.', 'letter.5.sign': '— the Left Bank', 'letter.5.end': 'End of Book Two, chapter one.\nThe corner is still stuck.',
       'pre.flip': 'Turn', 'chHead.6': 'Chapter 6 · Turn', thirdPage: 'third page',
-      'no.flip.open': 'Close the book first, then turn it over', 'no.flip.leaf': 'You are standing on the leaf you would turn — walk the stack onto the left page, then turn', 'no.flip.single': 'This letter has only two pages',
+      covered: 'The lifted page covers that square. Walk there with the direction buttons below', coveredKeys: 'The lifted page covers that square. Turn on Big buttons under Accessibility and walk there with the direction buttons', 'no.flip.open': 'Close the book first, then turn it over', 'no.flip.leaf': 'You are standing on the leaf you would turn — walk the stack onto the left page, then turn', 'no.flip.single': 'This letter has only two pages',
       layerRule: 'Walking closed: where both pages are paper you stay on the page you are on; you change page only where exactly one of them is paper', shadowOnPaper: 'A shadow over paper is just paper: only a shadow over a gap carries you', 'why.stoneTop': 'a stone on the upper page covers this stack', 'why.stoneUnder': 'a left-page stone lies under this stack',
       turned: 'Turned over: the left page now faces the third page', turnedBack: 'Turned back: the left page faces the right page again',
       crushedFlip: 'The page you turned to has a stone over your square. The book turns back; back to the start.',
@@ -295,9 +295,9 @@
       dragCrease: '折り目をドラッグ', gridLabel: '本：1〜4列が左ページ、5〜8列が右ページ',
       gridHelp: '折り目は4列と5列のあいだ。閉じると右ページが左ページに重なる：5列は4列に、8列は1列に。矢印キーで各マスを聴き、Enterでそこへ歩く。Fで少し折り、Shift+Fで少し開く。Hはヒント、Rはやり直し、Uは戻す、?キーで全部のキー。',
       'mode.open': '開く', 'mode.pop': '立つ', 'mode.lean': '傾く', 'mode.fold': '閉じる',
-      audioBadge: 'サウンドモード', coachSlider: 'ドラッグして閉じる', foldAngle: '折りの角度',
+      audioBadge: 'サウンドモード', coachSlider: 'ドラッグして閉じる', foldAngle: 'ページの角度',
       'pre.open': '開く', 'pre.half': '半開き', 'pre.close': '閉じる', tilt: '傾き', tiltOn: '傾き：オン',
-      bbFold: '本を折る', foldLess: '少し開く', foldMore: '少し折る', openAll: '開く', closeAll: '閉じる', undo: '戻す',
+      bbFold: '本を折る', foldLess: '少し開く', foldMore: '少し折る', openAll: '開く', closeAll: '閉じる', undo: '戻す', hintClose: 'ヒントを閉じる', hintClosed: 'ヒントを閉じた',
       foldLessLabel: '少し開く', foldMoreLabel: '少し折る',
       bbWalk: '一歩歩く', left: '左', up: '上', down: '下', right: '右',
       stepLeft: '左へ一歩', stepUp: '上へ一歩', stepDown: '下へ一歩', stepRight: '右へ一歩',
@@ -357,7 +357,7 @@
       'letter.5.title': '左岸からの手紙', 'letter.5.body': 'きみについてめくるつもりだったのに、ページの角が貼りついていた。\n貼りついたものは、ページと一緒に動く——\nなら、先に石に川を渡らせよう。\n影は石について、わたしは影についていく。', 'letter.5.sign': '——左岸より', 'letter.5.end': '第二巻『ページをめくる』第一章、完。\nページの角は、まだ貼りついている。',
       // chapter 6 「めくる」
       'pre.flip': 'めくる', 'chHead.6': '六 · めくる', thirdPage: '三枚目のページ',
-      'no.flip.open': '閉じてから、めくる', 'no.flip.leaf': 'めくるページの上に立っている——閉じたまま左ページへ歩いてから、めくる', 'no.flip.single': 'この手紙は二ページしかない',
+      covered: '持ち上がったページがそのマスを隠している。下の方向ボタンで歩いて', coveredKeys: '持ち上がったページがそのマスを隠している。「アクセシビリティ」で「大きなボタン」をオンにして、方向ボタンで歩いて', 'no.flip.open': '閉じてから、めくる', 'no.flip.leaf': 'めくるページの上に立っている——閉じたまま左ページへ歩いてから、めくる', 'no.flip.single': 'この手紙は二ページしかない',
       layerRule: '閉じたまま歩くとき：両方のページが紙なら、いまのページにとどまる。片方だけが紙のところで、そのページへ移る', shadowOnPaper: '紙の上の影は、ただの紙。あなたを運べるのは、すき間の上の影だけ', 'why.stoneTop': '上のページの石がこの重なりを押さえている', 'why.stoneUnder': 'この重なりの下は左ページの石',
       turned: 'めくった。左ページの向かいは三枚目のページ', turnedBack: 'めくり戻した。左ページの向かいはまた右ページ',
       crushedFlip: 'めくったページの石が、このマスに落ちてきた。本は元に戻る。最初から',
@@ -440,9 +440,9 @@
       dragCrease: '접는 선을 끌어요', gridLabel: '책: 1~4열은 왼쪽 페이지, 5~8열은 오른쪽 페이지',
       gridHelp: '접는 선은 4열과 5열 사이에 있어요. 닫으면 오른쪽 페이지가 왼쪽 페이지 위에 겹쳐요: 5열은 4열 위에, 8열은 1열 위에. 방향키로 칸마다 듣고, Enter로 그 칸까지 걸어요. F는 조금 접기, Shift+F는 조금 펴기, H는 힌트, R은 다시 하기, U는 되돌리기, 물음표는 모든 키.',
       'mode.open': '펼침', 'mode.pop': '세움', 'mode.lean': '기울임', 'mode.fold': '닫힘',
-      audioBadge: '소리 모드', coachSlider: '끌어서 닫기', foldAngle: '접는 각도',
+      audioBadge: '소리 모드', coachSlider: '끌어서 닫기', foldAngle: '페이지 각도',
       'pre.open': '펴기', 'pre.half': '반쯤', 'pre.close': '닫기', tilt: '기울기', tiltOn: '기울기: 켬',
-      bbFold: '책 접기', foldLess: '조금 펴기', foldMore: '조금 접기', openAll: '펴기', closeAll: '닫기', undo: '되돌리기',
+      bbFold: '책 접기', foldLess: '조금 펴기', foldMore: '조금 접기', openAll: '펴기', closeAll: '닫기', undo: '되돌리기', hintClose: '힌트 접기', hintClosed: '힌트를 접었어요',
       foldLessLabel: '조금 펴기', foldMoreLabel: '조금 접기',
       bbWalk: '한 걸음', left: '왼쪽', up: '위', down: '아래', right: '오른쪽',
       stepLeft: '왼쪽으로 한 걸음', stepUp: '위로 한 걸음', stepDown: '아래로 한 걸음', stepRight: '오른쪽으로 한 걸음',
@@ -502,7 +502,7 @@
       'letter.5.title': '왼쪽 강가에서 온 편지', 'letter.5.body': '너를 따라 넘어가려 했는데, 페이지 모서리가 붙어 버렸어.\n붙은 것은 페이지와 함께 움직여—\n그러니 돌이 먼저 강을 건너게 할게.\n그림자는 돌을 따르고, 나는 그림자를 따라갈게.', 'letter.5.sign': '— 왼쪽 강가에서', 'letter.5.end': '제2권 《책장 넘기기》 1장 끝.\n모서리는 아직 붙어 있어.',
       // chapter 6 「넘김」
       'pre.flip': '넘기기', 'chHead.6': '6장 · 넘김', thirdPage: '셋째 페이지',
-      'no.flip.open': '먼저 닫아야 넘길 수 있어요', 'no.flip.leaf': '넘길 페이지 위에 서 있어요. 닫은 채 왼쪽 페이지로 걸어간 다음 넘겨요', 'no.flip.single': '이 편지는 두 페이지뿐이에요',
+      covered: '들린 페이지가 그 칸을 가리고 있어요. 아래 방향 버튼으로 걸어가요', coveredKeys: '들린 페이지가 그 칸을 가리고 있어요. 접근성에서 큰 버튼을 켜고 방향 버튼으로 걸어가요', 'no.flip.open': '먼저 닫아야 넘길 수 있어요', 'no.flip.leaf': '넘길 페이지 위에 서 있어요. 닫은 채 왼쪽 페이지로 걸어간 다음 넘겨요', 'no.flip.single': '이 편지는 두 페이지뿐이에요',
       layerRule: '닫은 채 걸을 때: 두 페이지가 모두 종이인 곳에서는 지금 페이지에 머물러요. 한쪽만 종이인 곳에서만 그 페이지로 옮겨 가요', shadowOnPaper: '종이 위의 그림자는 그냥 종이예요. 나를 데려가는 건 틈 위의 그림자뿐이에요', 'why.stoneTop': '위 페이지의 돌이 이 겹을 누르고 있어요', 'why.stoneUnder': '이 겹 아래는 왼쪽 페이지의 돌이에요',
       turned: '넘겼어요. 왼쪽 페이지가 셋째 페이지와 마주 봐요', turnedBack: '되넘겼어요. 왼쪽 페이지가 다시 오른쪽 페이지와 마주 봐요',
       crushedFlip: '넘긴 페이지의 돌이 이 칸으로 내려왔어요. 책은 되돌아가요. 처음부터',
@@ -1182,7 +1182,19 @@
     subs.forEach((f) => f(l));
   }
 
+  // Which text answers a refusal of tools/engine.js (`no`), and a death (`cause`). tools/test.js checks that every one the engine can give has
+  // its text in all four languages. how: 'tap' (walk there) or 'step'; a tap says where the way is blocked too ({ why }).
+  const REFUSALS = { folded: 'tri.walkFolded', aside: 'tri.aside', together: 'no.together', 'flap:stone': 'tri.blocked', 'flap:gap': 'tri.blocked', 'flap:cover': 'tri.covered', 'flap:her': 'no.flapHer',
+    'crease:bookFirst': 'tri.bookFirst', 'crease:flapFirst': 'tri.flapFirst', 'flip:open': 'no.flip.open', 'flip:leaf': 'no.flip.leaf', 'flip:single': 'no.flip.single' };
+  const DEATHS = { off: 'fellOff', glue: 'crushedGlue', stone: 'crushed', fell: 'fell', melt: 'melted', herFell: 'herFell', herStone: 'herCrushed', herGlue: 'herGlue', herOff: 'herOff', herMelt: 'herMelted' };
+  function refusal(no, how, shut) {
+    if (REFUSALS[no]) return { key: REFUSALS[no] };
+    if (how !== 'tap') return { key: 'no.' + no };
+    return { key: 'cantReachWhy', why: 'why.' + (shut && no === 'stone' ? 'stoneTop' : shut && no === 'card' ? 'stoneUnder' : no) };
+  }
+
   window.I18N = {
+    refusal, DEATHS,
     t, level, setLang, applyStatic, langs: Object.keys(S), strings: S, levelTexts: LV,
     get lang() { return lang; }, get tag() { return TAG[lang]; },
     onChange: (f) => subs.push(f),

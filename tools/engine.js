@@ -1,5 +1,5 @@
-// The game as a headless state machine: what main.js does with the hinge, the figures, the presses and undo, without a DOM.
-// logic.js holds the rules; this file holds the ORDER they run in. tools/play.js plays through it, tools/trace.js writes the
+// The game as a headless state machine: the hinge, the figures, the presses and undo, without a DOM.
+// logic.js holds the rules; this file holds the ORDER they run in. The page (main.js) and tools/play.js play through it, tools/trace.js writes the
 // fixtures the native engine replays (docs/trace-format.md), tools/test.js replays the solver's edges in it.
 //
 // The order is native Game.swift's (FoldGame.apply). A turn of the hinge is walked in sub-steps of at most 5° from the angle it
@@ -160,13 +160,23 @@
       || (e.mode !== 'fold' && dr === 0 && dc === (L.isRight(ch.c) ? -1 : 1) && L.sealedAt(s, ch.c, ch.r) && nb.find((n) => n.c === L.mirror(ch.c) && n.r === ch.r))
       || null;
   }
+  // The step one square (dc, dr) away: { n } to take, or { no, at } why not and where.
+  function way(e, dc, dr) {
+    const no = e.won ? 'won' : walkBlock(e), n = !no && neighbourAt(e, dc, dr);
+    if (no || n) return no ? { no } : { n };
+    const at = L.stepBlock(e.s, e.s.char, dc, dr, e.mode, shade(e));
+    return { no: at.why, at };
+  }
+  // The path a tap on `target` walks: { path }, or { no, at }.
+  function route(e, target) {
+    const no = e.won ? 'won' : walkBlock(e), path = !no && L.findPath(e.s, target, e.mode, shade(e));
+    if (no || path) return no ? { no } : { path };
+    const at = L.pathBlock(e.s, target, e.mode, shade(e));
+    return { no: at.why, at };
+  }
   function step(e, dc, dr) {
-    const ev = [];
-    if (e.won) return { ev, no: 'won' };
-    const w = walkBlock(e);
-    if (w) return { ev, no: w };
-    const n = neighbourAt(e, dc, dr);
-    if (!n) return { ev, no: L.stepBlock(e.s, e.s.char, dc, dr, e.mode, shade(e)).why };
+    const ev = [], { n, no } = way(e, dc, dr);
+    if (no) return { ev, no };
     stepTo(e, n, ev);
     return { ev };
   }
@@ -181,11 +191,8 @@
     return { ev };
   }
   function walk(e, target) {
-    if (e.won) return { ev: [], no: 'won' };
-    const w = walkBlock(e);
-    if (w) return { ev: [], no: w };
-    const path = L.findPath(e.s, target, e.mode, shade(e));
-    return path ? follow(e, path) : { ev: [], no: L.pathBlock(e.s, target, e.mode, shade(e)).why };
+    const { path, no } = route(e, target);
+    return path ? follow(e, path) : { ev: [], no };
   }
 
   // ---------- turning the book over, the second crease ----------
@@ -265,6 +272,6 @@
     return r;
   }
 
-  const api = { SUB, create, shade, onFlap, mapCol, turn, rest, steps, step, stepTo, follow, walk, flip, creaseBlock, crease, pushUndo, undo, restart, act };
+  const api = { SUB, create, shade, onFlap, mapCol, turn, rest, steps, way, route, step, stepTo, follow, walk, flip, creaseBlock, crease, pushUndo, undo, restart, act };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldEngine = api;
 })(this);

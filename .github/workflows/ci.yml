@@ -18,3 +18,15 @@ jobs:
       - run: node tools/trace.js --self
       - run: node tools/hints.js
       - run: node tools/check.js
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium webkit
+      - run: node tools/page-test.js chromium
+      - run: node tools/page-test.js chromium --phone --levels none
+      - run: node tools/page-test.js webkit --levels none

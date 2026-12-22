@@ -695,6 +695,33 @@ console.log('engine tests passed');
       assert.strictEqual(end(k, false), snap(e), `${k.level} ${k.name}`); assert.notStrictEqual(end(k, true), snap(e), `${k.level} ${k.name}: the case tells them apart`);
     }
   });
+  named('every refusal and death has its text', () => {   // what the page says (i18n.js refusal, DEATHS), in all four languages, for everything the engine answers on any level
+    const fs = require('fs'), path = require('path'), G = require('./gen.js'), ctx = { window: {}, localStorage: { getItem: () => null }, navigator: { languages: ['en'] } };
+    require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8'), ctx);
+    const { refusal, DEATHS, strings } = ctx.window.I18N, seen = new Set(), silent = ['won', 'empty', 'crease:single'];   // nothing to say: the level is over, there is nothing to undo, a book without a third page has no such button
+    const has = (key, from) => { for (const l of ['zh', 'en', 'ja', 'ko']) assert.ok(typeof strings[l][key] === 'string' && strings[l][key], `${l} has no text ${key} (${from})`); };
+    const no = (x, how, shut) => { if (!x || silent.includes(x)) return; seen.add(how ? `${how} ${x}` : x); const { key, why } = refusal(x, how, shut); has(key, x); if (why) has(why, x); };
+    let i = 0;
+    for (const lv of LEVELS) {
+      const pr = G.prep(lv), B = { grids: pr.G, level: lv };
+      for (const s of G.explore(pr).nodes.values()) {
+        if (i++ % 41) continue;
+        const shut = s.a >= L.FOLD_MIN, at = () => P.load(B, s);
+        for (const [c, r] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) no(E.step(at(), c, r).no, 'step');
+        for (let r = 0; r < pr.h; r++) for (let c = 0; c < L.vw(at().s); c++) no(E.walk(at(), { c, r }).no, 'tap', shut);
+        for (const a of [0, 100, 130, 180]) { const e = at(), r = E.turn(e, a); no(r.no); for (const x of [...r.ev, ...E.rest(e).ev]) if (x.type === 'die') { assert.ok(DEATHS[x.cause], x.cause); has(DEATHS[x.cause], x.cause); } }
+        no(E.flip(at()).no); no(E.crease(at()).no);
+        if (L.trifold(at().s) && s.face !== 2 && s.a === 0) { const e = at(); E.crease(e); for (const [c, r] of [[1, 0], [0, 1]]) { no(E.step(e, c, r).no, 'step'); no(E.walk(e, { c: 0, r: 0 }).no, 'tap'); } no(E.turn(e, 180).no); no(E.crease(e).no); no(E.step(e, 1, 0).no, 'step'); E.turn(e, 90); no(E.crease(e).no); }
+      }
+    }
+    // the ones the source can give, whether the sample met them or not
+    for (const x of ['edge', 'stone', 'card', 'door', 'gap', 'crease', 'together', 'folded', 'aside']) { no(x, 'step'); no(x, 'tap', false); no(x, 'tap', true); }
+    for (const x of ['flap:stone', 'flap:cover', 'flap:gap', 'flap:her', 'crease:bookFirst', 'crease:flapFirst', 'flip:open', 'flip:leaf', 'flip:single']) no(x);
+    for (const x of ['off', 'glue', 'stone', 'fell', 'melt', 'herFell', 'herStone', 'herGlue', 'herOff', 'herMelt']) has(DEATHS[x], x);
+    for (const k of ['crushedFlip', 'covered', 'coveredKeys', 'cantReachWhy']) has(k, 'page');
+    assert.ok(seen.has('tap together') && seen.has('step together'), [...seen].join());
+    assert.strictEqual(seen.size, 27, [...seen].join());   // 9 for a step, 9 for a tap, 9 for the third page, the creases and the turn: a new reason is added to the lists above
+  });
   named('N2 the opening shadow catches', () => {   // river: the press crushed the ice under you; at 150° a shadow lies there
     const lv = { map: ['Sx.--.~.'], lamp: 'L' }, B = C.grids(lv); B.level = lv;
     const s = { c: 6, r: 0, a: 180, face: 0, g: B.press(0, 0) }, e = P.load(B, s), r = E.turn(e, 150);
@@ -728,6 +755,14 @@ console.log('engine tests passed');
     assert.strictEqual(e.won, false);
     const m = E.create({ map: ['----G------S'], trifold: true }); E.act(m, ['c']); E.act(m, ['a', 180]); assert.strictEqual(m.won, false, 'you on the third page, folded over the letter');
   });
+}
+{
+  // tools/build-vol5.js: the page with volume five alone. Saved progress is a list of level numbers, so their order is fixed; a new level goes at the end
+  const fs = require('fs'), path = require('path'), { html, files } = require('./build-vol5.js').page(), LEVELS = require('../levels.js');
+  for (const f of ['logic.js', 'tools/engine.js', 'levels.js', 'main.js', 'i18n.js', 'style.css']) assert.ok(files.includes(f), `the volume five page loads ${f}`);
+  for (const f of files) assert.ok(fs.existsSync(path.join(__dirname, '..', f)), f);
+  assert.ok(html.indexOf('src="levels.js"') < html.indexOf('LEVELS.push(...k)') && html.indexOf('LEVELS.push(...k)') < html.indexOf('src="main.js"'));
+  assert.deepStrictEqual(LEVELS.filter((l) => l.chapter >= 17 && !l.optional).map((l) => l.id).slice(0, 24), ['turn17', 'ride17', 'shut17', 'over17', 'kept17', 'ferry18', 'swap18', 'odd18', 'brake18', 'look18', 'wax19', 'pass19', 'dark19', 'once19', 'roof19', 'far19', 'carry19', 'near20', 'under20', 'before20', 'block20', 'last20', 'first20', 'send20']);
 }
 console.log('rule tests passed');
 

@@ -1,27 +1,32 @@
-// Fold — rendering, input and sound. Game rules live in logic.js, levels in levels.js.
+// Fold — rendering, input and sound. Game rules live in logic.js, the order they run in lives in tools/engine.js (the hinge, the figures,
+// the presses, undo: the same engine the solver is checked against and the native fixtures come from), levels in levels.js.
 (() => {
-  const F = window.FoldLogic;
+  const F = window.FoldLogic, E = window.FoldEngine;
   const { N } = F;
   const $ = (s) => document.querySelector(s);
-  const { t } = window.I18N, lvText = (i) => window.I18N.level(LEVELS[i].id);
+  const I18N = window.I18N, { t } = I18N, lvText = (i) => window.I18N.level(LEVELS[i].id);
 
   const ui = {
     book: $('#book'), left: $('#page-left'), right: $('#page-right'), grab: $('#grab'),
     slider: $('#fold'), modeWord: $('#mode-word'), angleNum: $('#angle-num'),
-    name: $('#level-name'), line: $('#level-line'), toast: $('#toast'),
+    name: $('#level-name'), line: $('#level-line'), toast: $('#toast'), hint: $('#hint'), hintText: $('#hint-text'),
     sheetLevels: $('#sheet-levels'), sheetWin: $('#sheet-win'), levelGrid: $('#level-grid'),
     winText: $('#win-text'), next: $('#btn-next'), tilt: $('#btn-tilt'),
   };
 
   const STEP = 15;                                   // keyboard / button fold step, degrees
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const opts = Object.assign({ audio: false, speak: false, hc: matchMedia('(prefers-contrast: more)').matches, big: false, motor: false },
+  const opts = Object.assign({ audio: false, speak: false, hc: matchMedia('(prefers-contrast: more)').matches, big: false, motor: true },
     JSON.parse(localStorage.getItem('fold.a11y') || '{}'));
   // tiny event bus: a11y.js listens to the game through it
   const bus = (() => { const m = {}; return { on: (e, f) => (m[e] ||= []).push(f), emit: (e, d) => (m[e] || []).forEach((f) => f(d)) }; })();
   const done = new Set(JSON.parse(localStorage.getItem('fold.done') || '[]'));
 
-  let index = 0, state, angle = 0, mode = 'open', won = false;
+  // g: the game (tools/engine.js); state = g.s, its board. `angle` is the hinge as DRAWN: g.angle, except while a new level's book still
+  // swings open and for the moment a fall is shown on a trifold (the engine has already laid it flat).
+  let index = 0, g, state, angle = 0;
+  const mode = () => g.mode;
+  const intro = () => LEVELS[index].id === 'bridge';   // the first level of the whole game: the one with the ghost hand. The page also runs with volume five alone (tools/build-vol5.js), so what belongs to a level goes by the level, not by its number
   let cells = [], els = [], charEl, herEl = null, tabs = [], walkTimer = null, tween = null;   // vol. 5 ch. 17: herEl — she walks (state.her)
   // vol. 3 ch. 12 「三折」 (docs/design-ch12.md §1): a trifold's third page hangs off the right page's outer edge on a crease of
   // its own. It is drawn as a child of the right page (so flat, it lifts with it: one rigid leaf) and swings on its own
@@ -30,6 +35,7 @@
   const tri = () => !!state && F.trifold(state);
   ui.third = document.createElement('div'); ui.third.className = 'page third'; ui.third.id = 'page-third'; ui.third.hidden = true;
   ui.third.innerHTML = '<div class="light"></div>'; ui.right.appendChild(ui.third);
+  ui.book.addEventListener('click', (e) => { if (!e.target.closest('.cell') && e.target !== ui.grab && state && !g.won && !demo) { const u = underneath(e); if (covered(u)) sayCovered(u.c, u.r); } });   // on its margin, over a square of the flat page
   ui.crease = document.createElement('button'); ui.crease.id = 'btn-crease'; ui.crease.className = 'crease'; ui.crease.hidden = true;
   ui.crease.setAttribute('aria-keyshortcuts', 'P'); ui.crease.setAttribute('aria-pressed', 'false');
   $('#btn-flip').after(ui.crease);
@@ -37,7 +43,7 @@
   $('#bb-flip').after(ui.bbCrease);
   // the map column (0–11) behind a visible column — what the trifold's texts and hints count in
   const mapCol = (c, r) => (!tri() ? c : c < 0 ? c + N : F.colOf(state, c, r));
-  let shade = new Map(), shadowEls = new Map(), rideSrc = null, herSrc = null;   // vol. 5: herSrc — the shadow she rides
+  let shade = new Map(), shadowEls = new Map();
 
   // ---------- sound: tiny WebAudio synth ----------
   const sound = (() => {
@@ -89,18 +95,26 @@
   })();
 
   // ---------- layout ----------
+  const HINT_MIN = 96, LIFT = .95;   // px: three lines; cells
+  let hintRung = 0, hintShown = null, hintAt = -1;   // presses, which text is open ('hint1' | 'hint'), of which level
   function layout() {
     const h = state.h;
     const availW = Math.min(window.innerWidth - 24, 1100);
-    const availH = window.innerHeight - document.querySelector('.top').offsetHeight -
-      document.querySelector('.controls').offsetHeight - 40;
+    const free = window.innerHeight - document.querySelector('.top').offsetHeight - document.querySelector('.controls').offsetHeight - 40;
     const k = opts.big ? 0.15 : 0.35;                // page margin, in cells
     const pages = state && F.trifold(state) ? 3 : 2;   // ch. 12: the third page lies beside the right page
-    const cell = Math.floor(Math.min(availW / (pages * N + 2 * pages * k), availH / (h + 2 * k), opts.big ? 150 : 92));
+    // An open hint takes the height the book leaves over, and the book gives way only for its first lines. The page rises
+    // above the flat book as it turns: LIFT cells stay free under the hint, so that no square goes behind it.
+    const open = !ui.hint.hidden, lift = open ? LIFT : 0, room = free + (open ? 12 : 0), css = document.documentElement.style;
+    const fit = (availH) => Math.floor(Math.min(availW / (pages * N + 2 * pages * k), availH / (h + 2 * k + lift), opts.big ? 150 : 92));
+    if (open) css.setProperty('--hint', Math.max(HINT_MIN, room - fit(room) * (h + 2 * k + lift)) + 'px');
+    const cell = fit(room - (open ? ui.hint.offsetHeight : 0));
+    css.setProperty('--lift', Math.max(0, cell * lift - 20) + 'px');
     document.documentElement.style.setProperty('--cell', cell + 'px');
     document.documentElement.style.setProperty('--pad-k', k);
     bus.emit('layout');
     document.documentElement.style.setProperty('--rows', h);
+    document.documentElement.style.setProperty('--controls', document.querySelector('.controls').offsetHeight + 'px');
   }
 
   // ---------- rendering ----------
@@ -122,15 +136,15 @@
   };
 
   function build() {
-    hintRung = 0;
+    hintRung = 0; if (hintAt !== index) closeHint();   // a level started over keeps its hint open
     const lv = LEVELS[index];
-    state = F.create(lv);
-    won = false;
+    clearTimeout(fallT); fallT = null; letGo = false; cancelTween();
+    g = E.create(lv); state = g.s;
     // paper per volume: vol. 1 xuan paper (levels 1–25), vol. 2 letter paper with a printed grid (design-v2c1.md §2)
-    document.body.dataset.paper = index >= 25 ? 'letter' : 'xuan';
+    document.body.dataset.paper = lv.chapter || index >= 25 ? 'letter' : 'xuan';
     document.body.dataset.face = 0;
     // from chapter 3 the lamp is lit: a Lean preset (135°) lands where the shadows show (Half, 90°, casts none)
-    $('#btn-lean').hidden = index < 13;
+    $('#btn-lean').hidden = !lv.chapter && index < 13;
     // from chapter 6 the book has a third page: 「翻」 turns the closed book over (logic.js flip)
     $('#btn-flip').hidden = state.pages < 3 || tri();
     // ch. 12: the second crease — the 「第三页」 toggle switches which hinge the slider and the buttons drive
@@ -139,7 +153,7 @@
     ui.crease.setAttribute('aria-pressed', 'false'); ui.bbCrease.setAttribute('aria-pressed', 'false'); ui.crease.classList.remove('on');
     stopWalk();
     for (const page of [ui.left, ui.right, ui.third]) page.querySelectorAll('.cell, .char, .tab, .shadow').forEach((e) => e.remove());
-    shadowEls = new Map(); shade = new Map(); rideSrc = null; herSrc = null;
+    shadowEls = new Map(); shade = E.shade(g);
     // one element per visible column: the right page shows whichever face of the leaf is turned towards the left page.
     // Trifold: one element per MAP column (left | right | third page); viewCells() says which one each visible column is.
     els = Array.from({ length: state.h }, (_, r) => Array.from({ length: tri() ? 3 * N : 2 * N }, (_, m) => {
@@ -147,7 +161,7 @@
       el.className = 'cell';
       el.style.setProperty('--x', m % N); el.style.setProperty('--y', r);
       el.dataset.c = m; el.dataset.r = r;
-      el.addEventListener('click', () => { const v = visOf(m); if (v != null) onTap(v, r); });
+      el.addEventListener('click', (e) => { const v = visOf(m); if (v != null) onTap(v, r, underneath(e)); });
       (m < N ? ui.left : m < 2 * N ? ui.right : ui.third).appendChild(el);
       return el;
     }));
@@ -155,7 +169,7 @@
     buildTabs();
     charEl = document.createElement('div');
     charEl.className = 'char';
-    charEl.innerHTML = '<i></i>' + (index === 0 ? `<b class="tag" data-i18n="you">${t('you')}</b>` : '');
+    charEl.innerHTML = '<i></i>' + (intro() ? `<b class="tag" data-i18n="you">${t('you')}</b>` : '');
     // vol. 5 ch. 17 「应」: her sprite — the figure's mirror, a woman with a letter (state.her; the G tile is only where she started)
     if (herEl && herEl.parentNode) herEl.remove();
     herEl = state.her ? document.createElement('div') : null;
@@ -165,11 +179,9 @@
     paintTiles();
     placeChar(true);
     placeHer(true);
-    shade = F.shadows(state, angle);
     applyAngle();
     hideSheets();
     coachMarks();
-    undoStack = [];
     bus.emit('build');
   }
 
@@ -192,7 +204,7 @@
     viewCells();
     shadowEls.forEach((el) => el.remove()); shadowEls = new Map();
     els.flat().forEach((el) => { delete el.dataset.kind; el.classList.remove('through'); });
-    shade = F.shadows(state, angle); rideSrc = null;
+    shade = E.shade(g);
     ui.third.hidden = !tri() || state.face === 3;
     const flap = tri() && state.face === 2;
     ui.crease.setAttribute('aria-pressed', String(flap)); ui.bbCrease.setAttribute('aria-pressed', String(flap));
@@ -238,57 +250,56 @@
   // pressed pages fire; a stone on the new facing page over your square comes down on you (design-ch6.md §1).
   function flipBook() {
     sound.ensure();
-    if (won || demo) return;
-    const why = F.flipBlock(state, angle);
-    if (why) { sound.nope(); const text = t('no.flip.' + why); toast(text); bus.emit('blocked', { why: 'flip', reason: why, text }); return; }
-    stopWalk(); cancelTween();
-    pushUndo();
-    const { events, crush } = F.flip(state);
+    if (g.won || demo) return;
+    catchUp();
+    const why = F.flipBlock(state, g.angle);
+    if (why) { sound.nope(); const text = t(I18N.refusal('flip:' + why).key); toast(text); bus.emit('blocked', { why: 'flip', reason: why, text }); return; }
+    stopWalk();
+    save();
+    const turned = { ...state, grid: state.grid.map((row) => row.slice()), char: { ...state.char } };   // the page as it comes over: after a crush the engine has already started the level again
+    F.flip(turned);
+    const { ev } = E.flip(g), dead = ev.find((x) => x.type === 'die'), events = stampsOf(ev), real = state;
+    state = dead ? turned : real;
     document.body.dataset.face = state.face;
     ui.right.classList.remove('turned'); void ui.right.offsetWidth; ui.right.classList.add('turned');
     sound.crease();
     lastStamp = events;
-    paintTiles(); buildTabs(); applyAngle(); placeChar(true);   // vol. 3 ch. 10: the turn is a press — a crane under your feet flew to the third page with you (logic.flip moved state.char)
+    paintTiles(); buildTabs(); applyAngle();
+    if (!dead) { placeChar(true); placeHer(true); }   // vol. 3 ch. 10: the turn is a press — a crane under your feet flew to the third page with you
     if (events.length) { setTimeout(() => sound.stamp(), 120); events.forEach((e) => e.cells.forEach(({ c, r }) => flash(cells[r][c]))); }
     pulseLinks();
-    bus.emit('flip', { face: state.face, events, crush });
-    if (crush) {
-      const text = t(crush === 'glue' ? 'crushedGlue' : 'crushedFlip');
-      sound.fall(); charEl.classList.remove('fall'); void charEl.offsetWidth; charEl.classList.add('fall');
-      toast(text); bus.emit('crush', { cause: crush, text });
-      // a crush by the turn starts the level again: grids, face and figure as they began (else on 6-3 the next opening
-      // crushes her again under the same third-page stone). The book stays shut; undo still steps back before the turn.
-      setTimeout(() => {
-        F.restart(state); document.body.dataset.face = state.face; shade = F.shadows(state, angle); rideSrc = null;
-        charEl.classList.remove('fall'); paintTiles(); buildTabs(); applyAngle(); placeChar(true); bus.emit('fall');
-      }, 260);
-      return;
-    }
-    checkWin();
+    bus.emit('flip', { face: state.face, events, crush: dead && dead.cause });
+    state = real;
+    if (dead) fall(dead.cause, true);
+    if (ev.some((x) => x.type === 'win')) celebrate();
   }
 
+  // the page a visible column is drawn on, and its column there
+  function spotOf(c) {
+    const flap = tri() && state.face === 2;   // the flap's view: right | third, the left page aside
+    return { page: [ui.left, ui.right, ui.third][Math.floor(c / N) + (flap ? 1 : 0)], x: (c + N) % N };
+  }
   function placeChar(instant) {
-    const { c, r } = state.char;
-    let page = c < N ? ui.left : ui.right, x = c % N;
-    if (tri() && state.face === 2) { page = c < 0 ? ui.left : c < N ? ui.right : ui.third; x = (c + N) % N; }   // the flap's view: right | third, the left page aside
-    else if (tri() && c >= 2 * N) { page = ui.third; x = c - 2 * N; }
+    const { c, r } = state.char, { page, x } = spotOf(c);
     if (charEl.parentNode !== page) { page.appendChild(charEl); instant = true; }
     charEl.classList.toggle('instant', !!instant);
     charEl.style.setProperty('--x', x); charEl.style.setProperty('--y', r);
     if (!instant) { charEl.classList.remove('hop'); void charEl.offsetWidth; charEl.classList.add('hop'); }
   }
-  // vol. 5 ch. 17: where she stands (two-page books only — the trifold does not reply, design-vol5.md §1.1)
+  // vol. 5 ch. 17: where she stands
   function placeHer(instant) {
     if (!herEl || !state.her) return;
-    const { c, r } = state.her, page = c < N ? ui.left : ui.right, x = c % N;
+    const { c, r } = state.her, { page, x } = spotOf(c);
     if (herEl.parentNode !== page) { page.appendChild(herEl); instant = true; }
     herEl.classList.toggle('instant', !!instant);
     herEl.style.setProperty('--x', x); herEl.style.setProperty('--y', r);
     if (!instant) { herEl.classList.remove('hop'); void herEl.offsetWidth; herEl.classList.add('hop'); }
   }
-  const herHome = () => { let g = null; state.grid.forEach((row, r) => row.forEach((tile, c) => { if (tile === 'G') g = { c, r }; })); return g; };
 
+  // What the player reads is the page's angle, as the hints count it: 180° flat, 90° standing, 0° shut. The game and the slider count the fold.
+  const pageAngle = () => 180 - Math.round(angle);
   function applyAngle() {
+    const mode = F.modeOf(angle);   // of the hinge as drawn
     const a = angle, rad = (a * Math.PI) / 180;
     // ch. 12: in the flap's view (face 2) the book lies flat and the third page turns on its own crease
     const flap = tri() && state.face === 2, lifted = flap ? ui.third : ui.right, still = flap ? ui.right : ui.third;
@@ -312,83 +323,109 @@
     paintShadows();
     ui.book.dataset.mode = mode;
     ui.slider.value = Math.round(a);
-    ui.angleNum.textContent = Math.round(a) + '°';
+    ui.angleNum.textContent = pageAngle() + '°';
     ui.modeWord.textContent = t('mode.' + (mode !== 'fold' && a >= F.SHADE_MIN ? 'lean' : mode));
-    ui.slider.setAttribute('aria-valuetext', `${ui.modeWord.textContent} ${Math.round(a)}°`);
+    ui.slider.setAttribute('aria-valuetext', `${ui.modeWord.textContent} ${pageAngle()}°`);
     bus.emit('angle');
   }
 
-  // Shadows of right-page stones, foreshortened by the lean of the page.
+  // Shadows, foreshortened by the lean of the page. Each lies on the page of its own column: under lamp L that is the lifted one (ferry18).
   function paintShadows() {
     const squash = Math.max(0.3, -Math.cos((angle * Math.PI) / 180));
     for (const [key, el] of shadowEls) if (!shade.has(key)) { el.remove(); shadowEls.delete(key); }
     for (const [key, src] of shade) {
       let el = shadowEls.get(key);
-      const [q, r] = key.split(',').map(Number);
+      const [q, r] = key.split(',').map(Number), { page, x } = spotOf(q);
       if (!el) {
         el = document.createElement('div'); el.className = 'shadow';
-        el.style.setProperty('--y', r); (tri() && state.face === 2 ? ui.right : ui.left).appendChild(el); shadowEls.set(key, el);   // face 2: the right page is the flat page
+        el.style.setProperty('--y', r); page.appendChild(el); shadowEls.set(key, el);
       }
-      el.style.setProperty('--x', q); el.style.setProperty('--squash', squash.toFixed(3));
+      el.style.setProperty('--x', x); el.style.setProperty('--squash', squash.toFixed(3));
       el.dataset.src = src;
     }
   }
 
-  // The angle moved: shadows shift; a character standing on nothing but shadow goes with them.
-  function updateShade() {
-    const before = shade, was = state.char, herWas = state.her;
-    shade = F.shadows(state, angle);
-    const { c, r } = state.char;
-    const key = c + ',' + r;
-    if (F.crushed(state, state.char, angle) || F.offBook(state, state.char, angle)) return fall();   // ch. 12: closed with the third page open, you on it
-    if (state.her && (F.crushed(state, state.her, angle) || F.offBook(state, state.her, angle))) return fall(false, true);   // vol. 5: a stone (or the glue's stone) came down on HER, or (ch. 20) the open third page swung her off the book — the level starts again
-    // vol. 4 ch. 15 (15-2 bend): the press crushed the ice under you — a gap now — but the book is SHUT: you stand on the stacks, as in
-    // check.js sweep (the press comes after the ride loop) and native FoldCore. A hand wobble on the shut book moves nothing; the ride
-    // is judged again only when the book opens (angle < FOLD_MIN: the gap drops you, as the solver's opening sweep does).
-    if (mode === 'fold' && angle >= F.FOLD_MIN) { rideSrc = null; return; }
-    if (!F.isFloor(F.at(state, c, r))) {
-      if (rideSrc == null) rideSrc = before.get(key) ?? shade.get(key) ?? null;
-      const to = F.ride(state, state.char, rideSrc, angle);
-      if (!to) return fall();
-      if (to.c !== c) { state.char = to; placeChar(false); sound.slide(); bus.emit('slide'); }
-    } else rideSrc = null;
-    if (state.her) {   // vol. 5: she rides a shadow too, and falls with it (check.js sweep judges her at every 5° like you)
-      const hk = state.her.c + ',' + state.her.r;
-      if (!F.isFloor(F.at(state, state.her.c, state.her.r))) {
-        if (herSrc == null) herSrc = before.get(hk) ?? shade.get(hk) ?? null;
-        const th = F.ride(state, state.her, herSrc, angle);
-        if (!th) return fall(false, true);
-        if (th.c !== state.her.c) { state.her = th; placeHer(false); bus.emit('herSlide'); }
-      } else herSrc = null;
+  // What the engine did, shown and said. `was`: where you, she, the posture and the shadows were before it.
+  const before = () => ({ char: state.char, her: state.her, mode: g.mode, shade });
+  const same = (a, b) => (!a && !b) || (a && b && a.c === b.c && a.r === b.r);
+  const stampsOf = (ev) => ev.filter((x) => x.cells && !['roll', 'melt', 'froze'].includes(x.type));   // what a press did to the pages
+  function show(ev, was) {
+    const has = (type) => ev.some((x) => x.type === type), dead = ev.find((x) => x.type === 'die');
+    const rolls = ev.filter((x) => x.type === 'roll'), events = stampsOf(ev);
+    shade = E.shade(g);
+    if (dead && tri()) return fall(dead.cause);   // the level has started again, laid out flat: shown once the fall is over
+    // Loose stones (vol. 3 ch. 9): the page passed upright and they rolled. Say what moved.
+    if (rolls.length) {
+      paintTiles(); sound.slide();
+      rolls.forEach((e) => flash(cells[e.cells[1].r][e.cells[1].c]));
+      const last = rolls[rolls.length - 1];
+      toast(t(last.sank ? 'rolledSank' : last.slid ? 'rolledSlid' : last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: last.map[1].c + 1 }) }));   // vol. 4 ch. 14: on ice it slid, or sank
+      bus.emit('roll', rolls);
     }
-    if (state.char !== was || state.her !== herWas) checkWin();   // a shadow that brings you to the letter, or the two of you together, wins there
-    if ([...shade.keys()].join() !== [...before.keys()].join()) {
-      if (shade.size) sound.tick();
-      bus.emit('shade', before);
+    const slid = !dead && has('slide'), herSlid = !dead && has('herSlide');
+    if (!dead && !fallT) {   // a fall is shown where it happened; landed() puts them home
+      if (!same(was.char, state.char)) placeChar(!slid);
+      if (!same(was.her, state.her)) placeHer(!herSlid);
     }
+    if (slid) { sound.slide(); bus.emit('slide'); }
+    if (herSlid) bus.emit('herSlide');
+    if ([...shade.keys()].join() !== [...was.shade.keys()].join()) { if (shade.size) sound.tick(); bus.emit('shade', was.shade); }
+    if (has('press')) {
+      if (state.pages > 2 && !tri() && !localStorage.getItem('fold.layerRule')) { localStorage.setItem('fold.layerRule', '1'); toast(t('layerRule')); }
+      if (has('carry')) toast(t('carried', { col: t('col', { c: mapCol(state.char.c, state.char.r) + 1 }) }));   // vol. 3 ch. 10: the crane under your feet flew, with you
+      const sealEv = events.find((e) => e.type === 'seal');   // vol. 5 ch. 19: the first press sealed the wax — the one vermilion beat of the volume
+      if (sealEv) { toast(t('sealed', { a: t('col', { c: mapCol(sealEv.cells[0].c, sealEv.cells[0].r) + 1 }), b: t('col', { c: mapCol(sealEv.cells[1].c, sealEv.cells[1].r) + 1 }) })); bus.emit('sealed', sealEv.cells); }
+      if (events.length) {
+        paintTiles();
+        setTimeout(() => sound.stamp(), 120);
+        events.forEach((e) => e.cells.forEach(({ c, r }) => flash(cells[r][c])));
+      }
+      pulseLinks();
+    }
+    if (g.mode !== was.mode) {
+      if (g.mode === 'fold') { sound.crease(); lastStamp = events; } else if (was.mode === 'fold') sound.unfold(); else sound.tick();
+      bus.emit('mode', { prev: was.mode, next: g.mode });
+    }
+    if (dead) fall(dead.cause);
+    if (has('win')) celebrate();
   }
 
-  // her: vol. 5 ch. 17 — the hinge killed HER (herStone / herGlue / herMelt / the shadow under her slid away); the level starts again, as for you
-  function fall(melted = false, her = false) {
-    stopWalk(); rideSrc = null; herSrc = null;
+  // Someone died (vol. 5: you or HER) and the level starts again. The engine has it at its start already; here it is said why, and shown for
+  // a moment before the figures stand at home. A trifold starts again laid out flat, and the hand on the crease lets go of it.
+  let fallT = null, letGo = false;
+  function fall(cause, turned = false) {
+    stopWalk();
+    const her = cause.startsWith('her'), el = her ? herEl : charEl, flat = tri();
+    const text = t(turned && cause === 'stone' ? 'crushedFlip' : I18N.DEATHS[cause]);
+    if (flat) { cancelTween(); letGo = true; }
     sound.fall();
-    const el = her ? herEl : charEl;
     el.classList.remove('fall'); void el.offsetWidth; el.classList.add('fall');
-    // say why: the glue pulled the stone onto you, a stone came down on you, or the shadow you stood on slid away
-    // ch. 12: 'off' — the book closed with the third page lying open; it swung out past the left page, with you on it
-    const cause = melted ? 'melt' : F.crushCause(state, her ? state.her : state.char, angle);
-    const text = t(her ? (cause === 'off' ? 'herOff' : cause === 'melt' ? 'herMelted' : cause === 'glue' ? 'herGlue' : cause ? 'herCrushed' : 'herFell') : cause === 'melt' ? 'melted' : cause === 'off' ? 'fellOff' : cause === 'glue' ? 'crushedGlue' : cause ? 'crushed' : 'fell');
     toast(text);
-    bus.emit('crush', { cause: cause || 'fell', her, text });
-    setTimeout(() => {
-      el.classList.remove('fall');
-      // a trifold starts again laid out flat (the start square may be under the folded third page, or in another view)
-      if (tri()) { cancelTween(); F.restart(state); angle = 0; mode = 'open'; refreshView(); bus.emit('fall'); return; }
-      state.char = { ...state.start }; placeChar(true);
-      if (state.her) { state.her = herHome(); placeHer(true); }   // vol. 5: she goes back to G too (check.js: a death is the start state)
-      bus.emit('fall');
-    }, 260);
+    bus.emit('crush', { cause, her, text });
+    clearTimeout(fallT);
+    fallT = setTimeout(landed, 260);
   }
+  function landed() {
+    clearTimeout(fallT); fallT = null;
+    for (const f of [charEl, herEl]) if (f) f.classList.remove('fall');
+    document.body.dataset.face = state.face; angle = g.angle;
+    if (tri()) refreshView(); else { shade = E.shade(g); paintTiles(); buildTabs(); placeChar(true); placeHer(true); applyAngle(); }
+    bus.emit('fall');
+  }
+  // Before the next action: the drawing catches up with the engine (a fall being shown, a new level's book still opening). A turn on its way
+  // goes on to where it was going: cut short, the page would lie at an angle nobody chose, without its magnet and without its rest (ice!).
+  function catchUp() {
+    if (fallT) landed();
+    if (opening()) { cancelTween(); angle = g.angle; applyAngle(); bus.emit('settle'); }
+  }
+  function finishTurn() {   // …at once, for what needs the page at rest: taking the other crease
+    catchUp();
+    if (tween) { cancelTween(); setAngle(tweenTarget, false); bus.emit('settle'); if (fallT) landed(); }
+  }
+  // Saved in the middle of a turn (a step taken while the page moves, a hand that stops it): undo does not come back to such a moment, where the
+  // page never rested, but to the one before the turn.
+  const turning = () => (!!tween && !opening()) || sliding || dragging;
+  function save(mid = turning()) { E.pushUndo(g); g.undo[g.undo.length - 1].mid = mid; }
 
   // ---------- fold angle ----------
   let lastA = 0, lastT = 0;
@@ -399,84 +436,37 @@
     sound.rustle(Math.abs(a - lastA) / dt * 16);
     lastA = a; lastT = now;
     clearTimeout(setAngle.quiet); setAngle.quiet = setTimeout(() => sound.rustle(0), 90);
-    // ch. 12: the third page will not fold down onto a stone under your feet — the fold stops short, with a toast (not a death)
-    const folding = state && tri() && state.face === 2 && a >= F.FOLD_MIN;
-    const refused = folding && F.flapBlock(state);   // 'stone' | 'cover' (its paper would lie on you)
-    const refusedHer = folding && !refused && state.her && F.flapBlock(state, state.her);   // vol. 5 ch. 20 「寄」: the flap never folds down onto HER either (check.js flapOf)
-    if (refused || refusedHer) {
-      a = F.FOLD_MIN - 5;
-      if (!setAngle.blocked) { setAngle.blocked = true; sound.nope(); const text = t(refused ? (refused === 'cover' ? 'tri.covered' : 'tri.blocked') : 'no.flapHer'); toast(text); bus.emit('blocked', { why: 'flap', reason: refused || 'her', text }); }
+    if (fromUser) { if (letGo) return; if (angle !== g.angle && !fallT) angle = g.angle; }
+    const was = before(), { ev, no } = E.turn(g, a);
+    // ch. 12: the third page will not fold down onto a stone under your feet, nor its paper onto you (vol. 5 ch. 20: nor onto her) — it stops short, with a toast (not a death)
+    if (no) {
+      if (!setAngle.blocked) {
+        setAngle.blocked = true; sound.nope();
+        const reason = no.slice(5), text = t(I18N.refusal(no).key);
+        toast(text); bus.emit('blocked', { why: 'flap', reason, text });
+      }
     } else if (a < F.FOLD_MIN - 10) setAngle.blocked = false;
-    const prevA = angle;
-    angle = a;
-    const next = F.modeOf(a);
-    if (state && F.passes(prevA, a)) rollStones();   // vol. 3: the lifted page passed upright — loose stones roll before the shadows are read
-    if (!demo && state) updateShade();
-    if (next !== mode) changeMode(mode, next);
-    if (next === 'fold' && !demo) document.body.classList.remove('coach-fold');
+    show(ev, was);
+    if (fallT && tri()) return;   // the letter as it was, until the fall is over
+    angle = g.angle;
+    if (g.mode === 'fold' && !demo) document.body.classList.remove('coach-fold');
     applyAngle();
   }
+  // The book of a new level swings open from where the last one stood: drawn only, the level itself begins flat.
+  function drawAngle(a) { angle = a; applyAngle(); }
 
   // Ice (vol. 4 ch. 13 「冰」, docs/design-ch13.md): the hinge came to REST (the finger let go and the magnet settled, a button
   // landed, the slider was released) — the same beat on every device; the hinge of a folding phone is not an input (design-duo.md).
   // Leaning, the lit page's unshadowed ice melts (under your feet: you fall); laid flat, the water freezes back. Moving melts nothing.
   function rest() {
-    if (!state || won || demo || (tri() && state.face === 2)) return;
-    if (F.lit(angle)) {
-      const melted = F.melt(state, angle);
-      if (melted.length) { paintTiles(); sound.slide(); melted.forEach(({ c, r }) => flash(cells[r][c])); toast(t('melted.n', { n: melted.length })); bus.emit('melt', melted); }
-      if (F.meltCause(state, state.char)) fall(true);
-      else if (state.her && F.herCause(state, angle) === 'herMelt') fall(true, true);   // vol. 5: the rest melted the ice under HER
-    } else if (angle === 0) {
-      const froze = F.freeze(state);
-      if (froze.length) { paintTiles(); sound.tick(); toast(t('froze')); bus.emit('freeze', froze); }
-      else if (state.thaw && state.grid.some((row) => row.includes('u'))) toast(t('thawed'));   // vol. 4 ch. 16: spring — the water stays
-    }
+    if (!state || g.won || demo || angle !== g.angle || (fallT && tri())) return;
+    const { ev } = E.rest(g), melted = ev.find((x) => x.type === 'melt'), froze = ev.find((x) => x.type === 'froze'), dead = ev.find((x) => x.type === 'die');
+    if (melted) { const at = melted.cells; if (!dead || !tri()) paintTiles(); sound.slide(); at.forEach(({ c, r }) => flash(cells[r][c])); toast(t('melted.n', { n: at.length })); bus.emit('melt', at); }
+    if (froze) { paintTiles(); sound.tick(); toast(t('froze')); bus.emit('freeze', froze.cells); }
+    else if (angle === 0 && !E.onFlap(g) && state.thaw && state.grid.some((row) => row.includes('u'))) toast(t('thawed'));   // vol. 4 ch. 16: spring — the water stays
+    if (dead) fall(dead.cause);
   }
   bus.on('settle', rest);
-
-  // Loose stones (vol. 3 ch. 9): the page passed upright. Roll them, repaint, say what moved.
-  function rollStones() {
-    const events = F.roll(state);
-    if (!events.length) return;
-    paintTiles(); sound.slide();
-    events.forEach((e) => flash(cells[e.cells[1].r][e.cells[1].c]));
-    const last = events[events.length - 1];
-    toast(t(last.sank ? 'rolledSank' : last.slid ? 'rolledSlid' : last.filled ? 'rolledIn' : 'rolled', { col: t('col', { c: mapCol(last.cells[1].c, last.cells[1].r) + 1 }) }));   // vol. 4 ch. 14: on ice it slid, or sank
-    bus.emit('roll', events);
-  }
-
-  function changeMode(prev, next) {
-    mode = next;
-    if (next === 'fold') {
-      sound.crease();
-      if (state.pages > 2 && !tri() && !localStorage.getItem('fold.layerRule')) { localStorage.setItem('fold.layerRule', '1'); toast(t('layerRule')); }
-      const events = F.stamp(state);
-      const was = state.char; state.char = F.carried(events, state.char);   // vol. 3 ch. 10: the crane under your feet flew to its mirror cell, with you (the same stack while closed)
-      if (state.her) { const hw = state.her; state.her = F.carried(events, state.her); if (state.her !== hw) placeHer(true); }   // vol. 5: a crane under her carries her the same way
-      // ch. 12: the third page pressed down onto the right page. The solver (check.js flapOf) reads a folded flap as the folded
-      // leaf at once (face 3): you stand on its top layer, and there is no walking between the right and the third page. Stay in
-      // the flap's view but re-read the figure the same way, so opening the flap again matches the solver exactly.
-      if (tri() && state.face === 2) {
-        const out = F.flapOut(state, state.char, true);
-        if (out) { state.face = 3; state.char = F.flapIn(state, out); state.face = 2; placeChar(true); }
-        if (state.her) { const ho = F.flapOut(state, state.her, true); if (ho) { state.face = 3; state.her = F.flapIn(state, ho); state.face = 2; placeHer(true); } }   // vol. 5 ch. 20: she is re-read on the folded leaf the same way
-      }
-      if (state.char !== was) { placeChar(true); toast(t('carried', { col: t('col', { c: mapCol(state.char.c, state.char.r) + 1 }) })); }
-      lastStamp = events;
-      const sealEv = events.find((e) => e.type === 'seal');   // vol. 5 ch. 19: the first press sealed the wax — the one vermilion beat of the volume
-      if (sealEv) { toast(t('sealed', { a: t('col', { c: mapCol(sealEv.cells[0].c, sealEv.cells[0].r) + 1 }), b: t('col', { c: mapCol(sealEv.cells[1].c, sealEv.cells[1].r) + 1 }) })); bus.emit('sealed', sealEv.cells); }
-      if (events.length) {
-        paintTiles();
-        setTimeout(() => sound.stamp(), 120);
-        events.forEach((e) => e.cells.forEach(({ c, r }) => flash(cells[r][c])));
-      }
-      pulseLinks();
-    } else if (prev === 'fold') sound.unfold();
-    else sound.tick();
-    bus.emit('mode', { prev, next });
-    checkWin();
-  }
 
   function pulseLinks() {
     for (let r = 0; r < state.h; r++) for (let q = 0; q < N; q++) {
@@ -490,16 +480,19 @@
     setTimeout(() => el.classList.remove(cls), 900);
   }
 
+  let sliding = false, dragging = false;   // a hand is on the slider, on the crease
   let lastStamp = [], tweenTarget = 0;
-  function tweenTo(target, ms = 650) {
+  const opening = () => angle !== g.angle;   // a new level's book, still swinging open
+  function tweenTo(target, ms = 650, draw = (a) => setAngle(a, false)) {
     cancelTween();
     if (reduced.matches && !demo) ms = 1;
     tweenTarget = target;
     const from = angle, t0 = performance.now();
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now) => {
-      const t = Math.min(1, (now - t0) / ms);
-      setAngle(from + (target - from) * ease(t), false);
+      const t = Math.max(0, Math.min(1, (now - t0) / ms));   // a first frame can carry a time before t0: from 90° that went back under it, and a loose stone rolled once more
+      tween = null; draw(from + (target - from) * ease(t));
+      if (letGo) return;   // a fall laid the letter flat: the turn is over
       if (t < 1) tween = requestAnimationFrame(step); else { tween = null; bus.emit('settle'); autoCrease(); }
     };
     tween = requestAnimationFrame(step);
@@ -509,36 +502,52 @@
   // on its crease (no walking on a folded flap — tri.walkFolded), so the control goes back to the book's crease by itself, after
   // the magnet has settled (never mid-drag: the finger that folded the flap must not start closing the book). Laid FLAT again it
   // stays on the flap's crease: that view is still a book you can walk (right page | third page).
-  function autoCrease() { if (state && tri() && state.face === 2 && angle >= F.FOLD_MIN && !won && !demo) switchCrease(); }
+  function autoCrease() { if (state && tri() && state.face === 2 && angle >= F.FOLD_MIN && !g.won && !demo) switchCrease(); }
 
-  // gentle magnets at the three postures
+  // Gentle magnets at the three postures. The one at 90 is narrow: hints ask for 80° and 70° of page angle (fold 100, 110: pass19, look18), and
+  // both must hold after a drag; a bridge stands from fold 60 to 120, so it does not need the magnet.
   function snap() {
     if (angle > 165) tweenTo(180, 260);
-    else if (angle > 70 && angle < 110) tweenTo(90, 260);
+    else if (Math.abs(angle - 90) <= 7) tweenTo(90, 260);
     else if (angle < 22) tweenTo(0, 260);
   }
 
   // ---------- movement ----------
-  function onTap(c, r) {
+  // The lifted page stands over part of the flat one at a steep lean. The square of the flat page under a click that landed on the lifted one:
+  function underneath(e) {
+    const on = e.target.closest('.cell'), hit = document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest('.cell')).filter((x) => x && x !== on)[0];
+    if (!hit) return null;
+    for (let r = 0; r < state.h; r++) { const c = cells[r].indexOf(hit); if (c >= 0) return { c, r }; }
+    return null;
+  }
+  // …is it what the player meant? The click found no way on the lifted page, and there is one down there, or nothing up here to mean.
+  function covered(u, c, r) {
+    if (!u || mode() === 'fold') return false;
+    const paper = F.isFloor(F.at(state, u.c, u.r)) || shade.has(u.c + ',' + u.r), empty = c == null || F.at(state, c, r) === '-';
+    return paper && (empty || !!E.route(g, u).path);
+  }
+  function sayCovered(c, r) {
+    sound.nope();
+    const text = t($('#bigbar').hidden ? 'coveredKeys' : 'covered');
+    toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'covered', text });
+  }
+  function onTap(c, r, under = null) {
     sound.ensure();
     document.body.classList.remove('coach-tap');
-    if (won) return;
-    stopWalk();
-    if (tri() && state.face === 2 && mode === 'fold') { sound.nope(); const text = t('tri.walkFolded'); toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'folded', text }); return; }
-    if (tri() && state.face === 2 && state.char.c < 0) { sound.nope(); const text = t('tri.aside'); toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'aside', text }); return; }
-    const target = { c, r };
-    const path = F.findPath(state, target, mode, shade);
-    if (!path) {
+    if (g.won || demo) return;
+    stopWalk(); catchUp();
+    const { path, no, at: b } = E.route(g, { c, r }), fold = mode() === 'fold';
+    if (no) {
+      if (covered(under, c, r)) return sayCovered(under.c, under.r);
       sound.nope(); flash(cells[r][c], 'nope');
-      const b = F.pathBlock(state, target, mode, shade) || { why: 'gap', c, r };
-      const why = mode === 'fold' && b.why === 'stone' ? 'stoneTop' : mode === 'fold' && b.why === 'card' ? 'stoneUnder' : b.why;
-      const text = t('cantReachWhy', { why: t('why.' + why), pos: t('pos', { r: b.r + 1, c: (mode === 'fold' ? b.c : mapCol(b.c, b.r)) + 1 }) });
+      const { key, why } = I18N.refusal(no, 'tap', fold);
+      const text = t(key, why && { why: t(why), pos: t('pos', { r: b.r + 1, c: (fold ? b.c : mapCol(b.c, b.r)) + 1 }) });
       toast(text);
-      bus.emit('blocked', { c, r, why: 'path', reason: b.why, text });
+      bus.emit('blocked', { c, r, why: 'path', reason: no, text });
       return;
     }
     if (!path.length) { bus.emit('arrive', { already: true }); return; }
-    pushUndo();
+    save();
     walk(path);
   }
 
@@ -546,51 +555,39 @@
   // left/right is measured on the projected column.
   function stepDir(dc, dr) {
     sound.ensure();
-    if (won || demo) return;
-    stopWalk();
-    if (tri() && state.face === 2 && (mode === 'fold' || state.char.c < 0)) { sound.nope(); const text = t(mode === 'fold' ? 'tri.walkFolded' : 'tri.aside'); toast(text); bus.emit('blocked', { why: 'step', reason: 'flap', text }); return; }
-    const ch = state.char, col = (p) => (mode === 'fold' ? F.proj(p.c) : p.c);
-    const nb = F.neighbours(state, ch, mode, shade);
-    let to = nb.find((n) => col(n) === col(ch) + dc && n.r === ch.r + dr);
-    if (!to && mode !== 'fold' && dr === 0 && dc === (F.isRight(ch.c) ? -1 : 1) && F.sealedAt(state, ch.c, ch.r)) to = nb.find((n) => n.c === F.mirror(ch.c) && n.r === ch.r);   // vol. 5 ch. 19: from a sealed half, the step towards the crease is the step across it
-    if (!to) {
+    if (g.won || demo) return;
+    stopWalk(); catchUp();
+    const { n, no } = E.way(g, dc, dr);
+    if (no) {
       sound.nope();
-      const b = F.stepBlock(state, ch, dc, dr, mode, shade) || { why: 'step' };
-      const text = t('no.' + b.why);
+      const ch = state.char, text = t(I18N.refusal(no, 'step').key);
       toast(text);
-      bus.emit('blocked', { c: mode === 'fold' ? col(ch) + dc : ch.c + dc, r: ch.r + dr, why: 'step', reason: b.why, dc, dr, text });
+      bus.emit('blocked', { c: (mode() === 'fold' ? F.proj(ch.c) : ch.c) + dc, r: ch.r + dr, why: 'step', reason: no, dc, dr, text });
       return;
     }
-    pushUndo();
-    walk([to]);
+    save();
+    walk([n]);
   }
 
   function walk(path) {
     const next = () => {
       if (!path.length) { walkTimer = null; bus.emit('arrive', {}); return; }
-      const n = path.shift();
-      const ok = F.neighbours(state, state.char, mode, shade).some((p) => p.c === n.c && p.r === n.r);
-      if (!ok) { walkTimer = null; bus.emit('arrive', {}); return; }
-      const echo = state.her ? F.echo(state, state.char, n, mode, shade) : null;   // vol. 5 ch. 17: she answers each step you complete (the mirror step on her page; the same stack step when closed)
-      state.char = n;
-      if (echo) {
-        if (echo.waited) { toast(t('herWaits')); bus.emit('herWait', state.her); }
-        else { state.her = { c: echo.c, r: echo.r }; herSrc = F.isFloor(F.at(state, echo.c, echo.r)) ? null : shade.get(echo.c + ',' + echo.r) ?? null; placeHer(false); bus.emit('herStep', state.her); }
-      }
-      rideSrc = F.isFloor(F.at(state, n.c, n.r)) ? null : shade.get(n.c + ',' + n.r) ?? null;
+      const n = path.shift(), { ev, no } = E.follow(g, [n]);   // one step, and her answer to it
+      if (no) { walkTimer = null; bus.emit('arrive', {}); return; }
+      if (ev.some((x) => x.type === 'herWait')) { toast(t('herWaits')); bus.emit('herWait', state.her); }
+      else if (ev.some((x) => x.type === 'her')) { placeHer(false); bus.emit('herStep', state.her); }
       placeChar(false);
       sound.step();
       bus.emit('step', n);
-      if (checkWin()) { walkTimer = null; return; }
+      if (ev.some((x) => x.type === 'win')) { walkTimer = null; celebrate(); return; }
       walkTimer = setTimeout(next, 190);
     };
     walkTimer = setTimeout(next, 10);
   }
   function stopWalk() { clearTimeout(walkTimer); walkTimer = null; }
 
-  function checkWin() {
-    if (demo || won || !F.isWin(state, mode)) return false;
-    won = true;
+  function celebrate() {
+    if (demo) return;
     done.add(index); localStorage.setItem('fold.done', JSON.stringify([...done]));
     setTimeout(() => {
       sound.win();
@@ -599,7 +596,6 @@
       setTimeout(() => (ui.sheetWin.hidden = false), 300);
       bus.emit('win', { text: ui.winText.textContent, next: ui.next.textContent });
     }, 180);
-    return true;
   }
 
   function winTexts() {
@@ -615,36 +611,41 @@
     ui.line.textContent = lvText(index).line;
   }
 
-  function go(i) { if (demo) endDemo(false); index = (i + LEVELS.length) % LEVELS.length; build(); if (angle) tweenTo(0, 500); }
+  function go(i) { if (demo) endDemo(false); index = (i + LEVELS.length) % LEVELS.length; build(); if (angle) tweenTo(0, 500, drawAngle); }
 
   // ---------- undo, stepped folding (no precision or timing needed) ----------
-  let undoStack = [];
-  function pushUndo() {
-    undoStack.push({ grid: state.grid.map((row) => row.slice()), char: { ...state.char }, her: state.her && { ...state.her }, angle, face: state.face });   // ch. 12: face 2's angle is the third page's · vol. 5: her square
-    if (undoStack.length > 200) undoStack.shift();
-  }
   function undo() {
-    const s = undoStack.pop();
-    if (!s) return false;
-    cancelTween(); stopWalk();
-    state.grid = s.grid; state.char = s.char; state.her = s.her; angle = s.angle; state.face = s.face;
+    if (!g.undo.length) return false;
+    stopWalk(); cancelTween(); clearTimeout(fallT); fallT = null; letGo = false;
+    for (const f of [charEl, herEl]) if (f) f.classList.remove('fall');
+    for (let mid = true; mid && g.undo.length;) { mid = g.undo[g.undo.length - 1].mid; E.undo(g); }
+    angle = g.angle; shade = E.shade(g);
     document.body.dataset.face = state.face;
-    mode = F.modeOf(angle); shade = F.shadows(state, angle); rideSrc = null; herSrc = null; won = false;
     ui.sheetWin.hidden = true; charEl.classList.remove('joy'); if (herEl) herEl.classList.remove('joy');
     if (tri()) refreshView(); else { paintTiles(); buildTabs(); placeChar(true); placeHer(true); applyAngle(); }
     bus.emit('undo');
     return true;
   }
-  function foldTo(a) { sound.ensure(); if (demo) endDemo(true); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); pushUndo(); tweenTo(a, 380); }
+  function foldTo(a) { const mid = hold(); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); save(mid); tweenTo(a, 380); }
+  // A hand takes the hinge, wherever it is: whatever was still being shown is over. Returns whether it was moving.
+  function hold() { sound.ensure(); if (demo) endDemo(true); catchUp(); const mid = turning(); cancelTween(); letGo = false; return mid; }
   function foldBy(dir) {
-    const now = tween ? tweenTarget : angle;
+    const now = tween && !opening() ? tweenTarget : g.angle;
     const a = dir > 0 ? Math.floor(now / STEP + 1e-6) * STEP + STEP : Math.ceil(now / STEP - 1e-6) * STEP - STEP;
     foldTo(Math.max(0, Math.min(180, a)));
   }
-  let hintRung = 0;   // the 「?」 ladder: the level's hint1 first (if it has one), then its hint
+  // the 「?」 ladder: the level's hint1 first (if it has one), then its hint. It stays under the title until it is tapped or 「?」 is pressed again
   function hint() {
     const tx = lvText(index);
-    if (index === 0 && !opts.audio) playDemo(); else toast(tx.hint1 && hintRung++ === 0 ? tx.hint1 : tx.hint);
+    if (intro() && !opts.audio) return playDemo();
+    if (hintShown === 'hint' && !opts.audio) { closeHint(); layout(); return bus.emit('toast', t('hintClosed')); }   // in sound mode the key says it again
+    hintShown = !hintShown && tx.hint1 && hintRung++ === 0 ? 'hint1' : 'hint'; hintAt = index;
+    ui.hintText.textContent = tx[hintShown]; ui.hint.hidden = false; ui.hintText.scrollTop = 0;
+    layout(); bus.emit('toast', tx[hintShown]);
+  }
+  function closeHint() {
+    if (ui.hint.contains(document.activeElement)) $('#btn-hint').focus();
+    hintShown = null; ui.hint.hidden = true;
   }
 
   // ---------- ch. 12: the second crease ----------
@@ -652,31 +653,22 @@
   // book only while the third page lies flat or folded all the way onto the right page (logic.js flapIn / flapOut).
   function switchCrease() {
     sound.ensure();
-    if (won || demo || !tri()) return;
-    stopWalk(); cancelTween();
-    const no = (key) => { sound.nope(); const text = t(key); toast(text); bus.emit('blocked', { why: 'crease', reason: key, text }); };
-    if (state.face !== 2) {
-      if (angle > 3) return no('tri.bookFirst');
-      pushUndo();
-      const folded = state.face === 3;
-      const herIn = state.her && F.flapIn(state, state.her);   // vol. 5 ch. 20 「寄」: she is re-read in the flap's view too (check.js flapOf)
-      state.char = F.flapIn(state, state.char); if (herIn) state.her = herIn; state.face = 2; angle = folded ? 180 : 0;
-    } else {
-      const folded = angle >= F.FOLD_MIN;
-      if (!folded && angle > 3) return no('tri.flapFirst');
-      const out = F.flapOut(state, state.char, folded);
-      const why = folded ? F.flapBlock(state) : null; // laid flat: switching back to the book needs no flap check (native 0.1(26))
-      if (!out || why) return no(why === 'cover' ? 'tri.covered' : 'tri.blocked');
-      const herOut = state.her ? F.flapOut(state, state.her, folded) : null;   // vol. 5 ch. 20: her square out of the flap's view; the flap never folds down onto her
-      if (state.her && (!herOut || (folded && F.flapBlock(state, state.her)))) return no('no.flapHer');
-      pushUndo();
-      state.char = out; if (herOut) state.her = herOut; state.face = folded ? 3 : 0; angle = 0;
+    if (g.won || demo || !tri()) return;
+    stopWalk(); finishTurn();
+    if (g.won) return;
+    const why = E.creaseBlock(g);
+    if (why) {
+      const { key } = I18N.refusal(why), text = t(key);
+      sound.nope(); toast(text); bus.emit('blocked', { why: 'crease', reason: key, text });
+      return;
     }
-    mode = F.modeOf(angle);
+    save();
+    const { ev } = E.crease(g);
+    angle = g.angle;
     refreshView();
     toast(t(state.face === 2 ? 'tri.onFlap' : state.face === 3 ? 'tri.onBookFolded' : 'tri.onBookFlat'));
     bus.emit('crease', { face: state.face });
-    checkWin();
+    if (ev.some((x) => x.type === 'win')) celebrate();
   }
   function creaseLabels() {
     for (const b of [ui.crease, ui.bbCrease]) { b.textContent = t('pre.third'); b.setAttribute('aria-label', t('pre.thirdLabel')); }
@@ -691,9 +683,9 @@
 
   function coachMarks() {
     document.querySelectorAll('.coach').forEach((e) => e.remove());
-    const show = index === 0 && !demo && !done.has(0);
+    const show = intro() && !demo && !done.has(0);
     document.body.classList.toggle('coach-tap', show); document.body.classList.toggle('coach-fold', show);
-    if (index !== 0) return;
+    if (!intro()) return;
     const goal = cells.flat().find((el) => el.dataset.kind === 'goal');
     goal.insertAdjacentHTML('beforeend', `<b class="tag" data-i18n="goalTag">${t('goalTag')}</b>`);
     cells[1][1].insertAdjacentHTML('beforeend', `<b class="tag coach tap-tip" data-i18n="tapTip">${t('tapTip')}</b>`);
@@ -711,7 +703,7 @@
   function playDemo() {
     if (index !== 0) go(0);
     endDemo(false);
-    build(); setAngle(0, false);
+    build(); drawAngle(0);
     demo = true;
     document.body.classList.remove('coach-tap', 'coach-fold');
     const at = (ms, fn) => demoTimers.push(setTimeout(fn, ms));
@@ -723,10 +715,10 @@
     at(2320, () => {
       finger.classList.add('tap');
       sound.ensure();
-      walk(F.findPath(state, { c: 1, r: 4 }, mode) || []);
+      walk(E.route(g, { c: 1, r: 4 }).path || []);
     });
     at(3450, () => finger.classList.remove('on', 'tap'));
-    at(3600, () => { build(); demo = true; tweenTo(0, 600); });
+    at(3600, () => { build(); demo = true; tweenTo(0, 600, drawAngle); });
     at(4250, () => endDemo(true));
     window.addEventListener('pointerdown', skipDemo, true);
   }
@@ -739,7 +731,7 @@
     demo = false;
     cancelTween(); stopWalk();
     if (finished) {
-      build(); setAngle(0, false);
+      build(); drawAngle(0);
       localStorage.setItem('fold.intro', '1');
       document.body.classList.add('coach-tap', 'coach-fold');
     }
@@ -755,7 +747,7 @@
   function hideSheets() { document.querySelectorAll('.sheet').forEach((el) => (el.hidden = true)); }
 
   // chapter headings in the Levels sheet: first level index of each chapter (tools/check.js CHAPTER_START), its volume
-  const CHAPTERS = [{ at: 0, vol: 1, ch: 1 }, { at: 5, ch: 2 }, { at: 13, ch: 3 }, { at: 19, ch: 4 }, { at: 25, vol: 2, ch: 5 },
+  const CHAPTERS = [...(LEVELS[0].chapter ? [] : [{ at: 0, vol: 1, ch: 1 }, { at: 5, ch: 2 }, { at: 13, ch: 3 }, { at: 19, ch: 4 }, { at: 25, vol: 2, ch: 5 }]),
     { at: LEVELS.findIndex((l) => l.chapter === 6), ch: 6 }, { at: LEVELS.findIndex((l) => l.chapter === 7), ch: 7 }, { at: LEVELS.findIndex((l) => l.chapter === 8), ch: 8 },
     { at: LEVELS.findIndex((l) => l.chapter === 9), vol: 3, ch: 9 }, { at: LEVELS.findIndex((l) => l.chapter === 10), ch: 10 }, { at: LEVELS.findIndex((l) => l.chapter === 11), ch: 11 },
     { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 },
@@ -781,27 +773,35 @@
 
   $('#btn-levels').onclick = openLevels;
   $('#btn-hint').onclick = hint;
+  ui.hint.onclick = () => { closeHint(); layout(); };
   $('#btn-reset').onclick = () => go(index);
   ui.next.onclick = () => go(index + 1);
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = hideSheets));
   document.querySelectorAll('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s && s.id !== 'sheet-win') hideSheets(); }));
-  document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { sound.ensure(); pushUndo(); tweenTo(+b.dataset.a); }));
+  document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { save(hold()); tweenTo(+b.dataset.a); }));
   $('#btn-flip').onclick = flipBook;
 
-  let sliding = false;
-  ui.slider.addEventListener('input', () => { sound.ensure(); if (!sliding) { sliding = true; pushUndo(); } setAngle(+ui.slider.value); });
-  ui.slider.addEventListener('change', () => { sliding = false; snap(); bus.emit('settle'); });
+  // the hand lets go of the hinge: the magnets, then it rests. After a fall that laid a trifold flat there is nothing left to let go of.
+  function letDown() { if (letGo) { if (!fallT) applyAngle(); return; } snap(); if (!tween) bus.emit('settle'); }   // a magnet pulling it settles when it gets there
+  ui.slider.addEventListener('input', () => { const a = +ui.slider.value; if (!sliding) { save(hold()); sliding = true; } setAngle(a); });
+  // `change` ends a drag, but the browser leaves it out when the slider is back at the value it began with (a fall lays the letter flat: 0 again).
+  // So lifting the pointer ends it too, and pressing it down always begins a new one.
+  const slideEnd = () => { if (sliding) { sliding = false; letDown(); } };
+  ui.slider.addEventListener('change', slideEnd);
+  ui.slider.addEventListener('pointerup', slideEnd);
+  ui.slider.addEventListener('pointerdown', () => { sliding = false; });
 
   // drag the crease: pull left to close
   ui.grab.addEventListener('pointerdown', (e) => {
-    sound.ensure();
+    const mid = hold();
     ui.grab.setPointerCapture(e.pointerId);
-    pushUndo();
+    save(mid); dragging = true;
     const x0 = e.clientX, a0 = angle, pageW = ui.left.offsetWidth;
     const move = (ev) => setAngle(a0 + ((x0 - ev.clientX) / pageW) * 180);
-    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); snap(); bus.emit('settle'); };
+    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; letDown(); };
     ui.grab.addEventListener('pointermove', move);
     ui.grab.addEventListener('pointerup', up);
+    ui.grab.addEventListener('pointercancel', up);
   });
 
   // letter shortcuts (F / Shift+F / H / R / U …) live in a11y.js
@@ -813,6 +813,7 @@
     if (e.gamma == null) return;
     const target = Math.min(1, Math.abs(e.gamma) / 70) * 180;
     tiltA += (target - tiltA) * 0.25;
+    if (letGo) { if (fallT) return; letGo = false; tiltA = 0; }   // a trifold laid flat by a fall: the tilt takes hold again from there
     setAngle(tiltA);
   }
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) {
@@ -826,26 +827,27 @@
       tiltOn = !tiltOn;
       ui.tilt.classList.toggle('on', tiltOn);
       ui.tilt.textContent = t(tiltOn ? 'tiltOn' : 'tilt');
-      if (tiltOn) { tiltA = angle; window.addEventListener('deviceorientation', onTilt); toast(t('tiltHow')); }
+      if (tiltOn) { hold(); tiltA = angle; window.addEventListener('deviceorientation', onTilt); toast(t('tiltHow')); }
       else window.removeEventListener('deviceorientation', onTilt);
     };
   }
 
   window.FoldGame = {
     bus, opts, sound, STEP, reduced,
-    get state() { return state; }, get angle() { return angle; }, get mode() { return mode; },
-    get index() { return index; }, get won() { return won; }, get shade() { return shade; }, get demo() { return demo; },
+    get state() { return state; }, get angle() { return angle; }, get mode() { return g.mode; },
+    get index() { return index; }, get won() { return g.won; }, get shade() { return shade; }, get demo() { return demo; },
     get lastStamp() { return lastStamp; }, get tabs() { return tabs; },
     cells: () => cells, levels: LEVELS,
     tap: onTap, step: stepDir, foldBy, foldTo, flip: flipBook, crease: switchCrease, mapCol, undo, hint, go, layout, endDemo, toast,
-    reset: () => go(index), canUndo: () => undoStack.length > 0,
+    reset: () => go(index), canUndo: () => g.undo.length > 0,
   };
 
   // ---------- language: switch in place, keep the level, the angle and the moves ----------
   document.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => window.I18N.setLang(b.dataset.lang)));
   window.I18N.onChange(() => {
     header(); applyAngle(); creaseLabels();
-    if (!ui.sheetWin.hidden || won) winTexts();
+    if (hintShown) ui.hintText.textContent = lvText(index)[hintShown] || lvText(index).hint;
+    if (!ui.sheetWin.hidden || g.won) winTexts();
     if (!ui.sheetLevels.hidden) { const f = ui.levelGrid.contains(document.activeElement); openLevels(); if (f) ui.levelGrid.querySelector('.current')?.focus(); }
     ui.tilt.textContent = t(tiltOn ? 'tiltOn' : 'tilt');
     requestAnimationFrame(layout);
@@ -855,5 +857,5 @@
   window.addEventListener('resize', layout);
   build();
   // the ghost-hand demo is a visual lesson: skip it for audio mode and reduced motion
-  if (!localStorage.getItem('fold.intro') && !opts.audio && !reduced.matches) setTimeout(() => { if (!opts.audio) playDemo(); }, 500);
+  if (intro() && !localStorage.getItem('fold.intro') && !opts.audio && !reduced.matches) setTimeout(() => { if (!opts.audio) playDemo(); }, 500);
 })();
