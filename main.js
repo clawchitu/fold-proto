@@ -36,7 +36,7 @@
   const startsOver = () => !!state && E.startsOver(state);   // a death lays this level out flat, as it began (volume five, trifolds)
   ui.third = document.createElement('div'); ui.third.className = 'page third'; ui.third.id = 'page-third'; ui.third.hidden = true;
   ui.third.innerHTML = '<div class="light"></div>'; ui.right.appendChild(ui.third);
-  ui.book.addEventListener('click', (e) => { if (!e.target.closest('.cell') && e.target !== ui.grab && state && !g.won && !demo) { const u = underneath(e); if (covered(u)) sayCovered(u.c, u.r); } });   // on its margin, over a square of the flat page
+  ui.book.addEventListener('click', (e) => { if (!e.target.closest('.cell') && e.target !== ui.grab && state && !g.won && !demo) { const u = underneath(e); if (covered(u)) { if (E.route(g, u).path) onTap(u.c, u.r); else sayCovered(u.c, u.r); } } });   // on its margin, over a square of the flat page: there is nothing else it could mean
   ui.crease = document.createElement('button'); ui.crease.id = 'btn-crease'; ui.crease.className = 'crease'; ui.crease.hidden = true;
   ui.crease.setAttribute('aria-keyshortcuts', 'P'); ui.crease.setAttribute('aria-pressed', 'false');
   $('#btn-flip').after(ui.crease);
@@ -139,7 +139,7 @@
   function build() {
     hintRung = 0; if (hintAt !== index) closeHint();   // a level started over keeps its hint open
     const lv = LEVELS[index];
-    clearTimeout(fallT); fallT = null; letGo = false; cancelTween();
+    clearTimeout(fallT); fallT = null; letGo = tiltHold = false; cancelTween();
     g = E.create(lv); state = g.s;
     // paper per volume: vol. 1 xuan paper (levels 1–25), vol. 2 letter paper with a printed grid (design-v2c1.md §2)
     document.body.dataset.paper = lv.chapter || index >= 25 ? 'letter' : 'xuan';
@@ -620,7 +620,7 @@
     stopWalk(); cancelTween(); clearTimeout(fallT); fallT = null; letGo = false;
     for (const f of [charEl, herEl]) if (f) f.classList.remove('fall');
     for (let mid = true; mid && g.undo.length;) { mid = g.undo[g.undo.length - 1].mid; E.undo(g); }
-    angle = g.angle; shade = E.shade(g);
+    angle = g.angle; shade = E.shade(g); tiltHold = tiltOn;
     document.body.dataset.face = state.face;
     ui.sheetWin.hidden = true; charEl.classList.remove('joy'); if (herEl) herEl.classList.remove('joy');
     if (tri()) refreshView(); else { paintTiles(); buildTabs(); placeChar(true); placeHer(true); applyAngle(); }
@@ -791,6 +791,13 @@
   ui.slider.addEventListener('change', slideEnd);
   ui.slider.addEventListener('pointerup', slideEnd);
   ui.slider.addEventListener('pointerdown', () => { sliding = false; });
+  // A call, a swipe from the edge, another app: the finger is gone without a word. Left “held”, every later action would count as part of this
+  // drag, and one undo would take them all.
+  let creaseEnd = null;
+  const lost = () => { slideEnd(); if (creaseEnd) creaseEnd(); };
+  ui.slider.addEventListener('pointercancel', lost);
+  window.addEventListener('blur', lost);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) lost(); });
 
   // drag the crease: pull left to close
   ui.grab.addEventListener('pointerdown', (e) => {
@@ -799,7 +806,8 @@
     save(mid); dragging = true;
     const x0 = e.clientX, a0 = angle, pageW = ui.left.offsetWidth;
     const move = (ev) => setAngle(a0 + ((x0 - ev.clientX) / pageW) * 180);
-    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; letDown(); };
+    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; creaseEnd = null; letDown(); };
+    creaseEnd = up;
     ui.grab.addEventListener('pointermove', move);
     ui.grab.addEventListener('pointerup', up);
     ui.grab.addEventListener('pointercancel', up);
@@ -809,12 +817,14 @@
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideSheets(); });
 
   // phones: tilt left/right as a stand-in for the hinge sensor
-  let tiltOn = false, tiltA = 0;
+  let tiltOn = false, tiltA = 0, tiltHold = false;   // tiltHold: an undo has laid the page elsewhere; the phone takes hold of it again when it comes past there
   function onTilt(e) {
     if (e.gamma == null) return;
     const target = Math.min(1, Math.abs(e.gamma) / 70) * 180;
+    const was = tiltA;
     tiltA += (target - tiltA) * 0.25;
-    if (letGo) { if (fallT) return; letGo = false; tiltA = 0; }   // the letter laid flat by a fall: the tilt takes hold again from there
+    if (letGo) { if (fallT) return; letGo = tiltHold = false; tiltA = 0; }   // the letter laid flat by a fall: the tilt takes hold again from there
+    if (tiltHold) { if (Math.abs(tiltA - angle) > 8 && (was - angle) * (tiltA - angle) > 0) return; tiltHold = false; }
     setAngle(tiltA);
   }
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) {
@@ -828,7 +838,7 @@
       tiltOn = !tiltOn;
       ui.tilt.classList.toggle('on', tiltOn);
       ui.tilt.textContent = t(tiltOn ? 'tiltOn' : 'tilt');
-      if (tiltOn) { hold(); tiltA = angle; window.addEventListener('deviceorientation', onTilt); toast(t('tiltHow')); }
+      if (tiltOn) { hold(); tiltHold = false; tiltA = angle; window.addEventListener('deviceorientation', onTilt); toast(t('tiltHow')); }
       else window.removeEventListener('deviceorientation', onTilt);
     };
   }

@@ -1,7 +1,7 @@
 // The page in a real browser, with real clicks and drags. After every action its board, figures, face, angle and win must be the engine's, and
 // you, she and every shadow must be DRAWN on their square.
 //   npm i --no-save playwright && npx playwright install chromium webkit
-//   node tools/page-test.js [chromium|webkit] [--levels vol5|all|none] [--phone]
+//   node tools/page-test.js [chromium|webkit] [--levels vol5|all|none] [--case words] [--phone]
 'use strict';
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const pw = require(process.env.PLAYWRIGHT || 'playwright');
@@ -48,12 +48,12 @@ async function slide(to, { release = true } = {}) {
   for (let k = 1; k <= 12; k++) await p.mouse.move(x + (w * (from + ((to - from) * k) / 12)) / 180, y);
   if (release) await p.mouse.up();
 }
-async function pull(to) {   // the crease itself; false when the page covers it
+async function pull(to, { release = true } = {}) {   // the crease itself; false when the page covers it
   const g = await p.evaluate(() => { const r = document.querySelector('#grab').getBoundingClientRect(), y = r.top + r.height / 2; const hit = []; for (let x = r.left + 1; x < r.right; x += 2) if (document.elementFromPoint(x, y)?.id === 'grab') hit.push(x); return hit.length ? [hit[hit.length >> 1], y, document.querySelector('#page-left').offsetWidth, FoldGame.angle] : null; });
   if (!g) return false;
   await p.mouse.move(g[0], g[1]); await p.mouse.down();
   for (let k = 1; k <= 15; k++) await p.mouse.move(g[0] - (((to - g[3]) * k) / 15 / 180) * g[2], g[1]);
-  await p.mouse.up(); return true;
+  if (release) await p.mouse.up(); return true;
 }
 async function tap(c, r) {   // where the square can be hit; false when the lifted page covers it
   const g = await p.evaluate(([c, r]) => {
@@ -111,6 +111,77 @@ const CASES = {
       await slide(60); await idle(); assert.ok(Math.abs((await get()).angle - 60) < 1.1, `the next drag turns the page: ${(await get()).angle}°`);
       await slide(0); await idle();
     }
+  },
+  async 'a hand the system takes away has let go'() {   // a call, another app: no pointerup comes, and what follows is not part of the drag
+    const press = (dc, dr) => p.evaluate(([x, y]) => FoldGame.step(x, y), [dc, dr]), where = async () => { const s = await get(); return [s.char, s.her, s.angle, s.grid.map((r) => r.join(''))]; };
+    for (const id of ['press', 'turn17']) for (const by of [slide, pull]) for (const lost of ['pointercancel', 'blur', 'hidden']) {
+      const what = `${id}, ${by.name}, ${lost}`; await level(at(id)); const start = await where();
+      if ((await by(60, { release: false })) === false) continue;
+      await p.evaluate(([lost, grab]) => {
+        if (lost === 'pointercancel') document.querySelector(grab ? '#grab' : '#fold').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+        else if (lost === 'blur') window.dispatchEvent(new Event('blur'));
+        else { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; }
+      }, [lost, by === pull]);
+      await idle();
+      const free = [[0, 1], [0, -1], [1, 0], [-1, 0]].find(([c, r]) => { const f = E.create(LEVELS[at(id)]); E.act(f, ['a', 60]); return !E.act(f, ['s', c, r]).no; });
+      const states = [await where()]; for (const k of [1, -1]) { await press(free[0] * k, free[1] * k); await idle(); states.push(await where()); }
+      assert.notDeepStrictEqual(states[1], states[0], what);
+      const undo = async () => { await p.evaluate(() => FoldGame.undo()); await idle(); return where(); };
+      assert.deepStrictEqual(await undo(), states[1], `${what}: one undo, one step`); assert.deepStrictEqual(await undo(), states[0], what);
+      assert.deepStrictEqual(await undo(), start, `${what}: and then the drag`); await p.mouse.up(); await idle();
+    }
+  },
+  async 'a tilted phone does not take an undo back'() {
+    const ctx = await p.context().browser().newContext({ viewport, hasTouch: true }), was = p;
+    p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
+    try {
+      await p.addInitScript(() => {
+        for (const [k, v] of [['fold.intro', '1'], ['fold.layerRule', '1'], ['fold.lang', 'en']]) localStorage.setItem(k, v);
+        const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (q === '(pointer: coarse)' ? { matches: true, addEventListener() {} } : mm(q));   // a desktop engine has no coarse pointer, nor (WebKit) the sensor
+        window.DeviceOrientationEvent = class extends Event {};
+      });
+      await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await idle();
+      const tilt = async (fold) => { await p.evaluate(async (gamma) => { for (let i = 0; i < 30; i++) { window.dispatchEvent(Object.assign(new Event('deviceorientation'), { gamma })); await new Promise((ok) => setTimeout(ok, 8)); } }, (fold / 180) * 70); await idle(); };
+      const board = async () => { const s = await get(); return [s.char, s.her, Math.round(s.angle), s.grid.map((r) => r.join(''))]; };
+      for (const id of ['hold', 'brake18']) {   // a loose stone rolls when the page stands up
+        await level(at(id)); const [dc, dr] = [[0, -1], [0, 1], [1, 0], [-1, 0]].find(([c, r]) => !E.act(E.create(LEVELS[at(id)]), ['s', c, r]).no);
+        await p.click('#btn-tilt'); await tilt(0); const start = await board(); await p.evaluate(([c, r]) => FoldGame.step(c, r), [dc, dr]); await idle();
+        await tilt(120); const turned = await board(); assert.ok(Math.abs(turned[2] - 120) < 2, `${id}: the phone turns the page`); assert.notDeepStrictEqual(turned[3], start[3], `${id}: the stone has rolled`);
+        await p.evaluate(() => FoldGame.undo()); await idle(); assert.deepStrictEqual(await board(), start, id);
+        await tilt(120); assert.deepStrictEqual(await board(), start, `${id}: undone, and it stays so while the phone is held as it was`);
+        await tilt(2); await tilt(60); assert.ok(Math.abs((await board())[2] - 60) < 2, `${id}: the phone takes hold again where the page lies`);
+        await p.click('#btn-tilt');
+      }
+      assert.deepStrictEqual(errs, []);
+    } finally { p = was; await ctx.close(); }
+  },
+  async 'the squares a screen reader touches lie on the squares drawn'() {
+    const off = () => p.evaluate(() => Math.max(...[...document.querySelectorAll('#a11y-grid [role=gridcell]')].map((e) => { const a = e.getBoundingClientRect(), b = FoldGame.cells()[e.dataset.r][e.dataset.c].getBoundingClientRect(); return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height)); })));
+    for (const id of ['press', 'shadow', 'turn17', 'near20']) {
+      await level(at(id)); await p.waitForTimeout(400); assert.ok((await off()) < 1.5, `${id}, flat: ${await off()} px off`);
+      await slide(60); await idle(); await p.waitForTimeout(400); assert.ok((await off()) < 1.5, `${id}, leaning: ${await off()} px off`);
+      await p.evaluate(() => FoldGame.undo()); await idle(); await p.waitForTimeout(400); assert.ok((await off()) < 1.5, `${id}, undone: ${await off()} px off`);
+    }
+  },
+  async 'a tap on the margin of the leaning page goes to the open square under it'() {
+    let met = 0;
+    for (const id of ['press', 'shadow', 'stand', 'turn17', 'ferry18', 'dark19']) {
+      await level(at(id)); await slide(145); await idle();
+      const e = E.create(LEVELS[at(id)]); E.act(e, ['a', 145]);
+      const spots = (await p.evaluate(() => {
+        const out = {}, b = document.querySelector('#book').getBoundingClientRect(), cells = FoldGame.cells();
+        for (let y = Math.max(0, b.top - 60); y < Math.min(innerHeight, b.bottom + 60); y += 3) for (let x = Math.max(0, b.left - 60); x < Math.min(innerWidth, b.right + 60); x += 3) {
+          const on = document.elementFromPoint(x, y); if (!on || !on.closest('#book') || on.closest('.cell') || on.id === 'grab') continue;
+          const hit = document.elementsFromPoint(x, y).map((k) => k.closest('.cell')).find(Boolean); if (!hit) continue;
+          for (let r = 0; r < cells.length; r++) { const c = cells[r].indexOf(hit); if (c >= 0) out[c + ',' + r] ||= [x, y, c, r]; }
+        }
+        return Object.values(out);
+      })).filter(([, , c, r]) => (E.route(e, { c, r }).path || []).length);
+      if (!spots.length) continue;
+      const [x, y, c, r] = spots[0]; met++; await p.mouse.click(x, y); await idle(); const s = await get();
+      assert.deepStrictEqual(s.char, { c, r }, `${id}: ${s.toast}`);
+    }
+    assert.ok(met >= 2, `the margin lies over a way on ${met} levels`);
   },
   async 'both of you into the wax: said in words'() {
     await level(at('first20')); await p.click('#btn-crease'); await slide(180); await idle(); await slide(180); await idle(); await go(1, 0); await idle(); await slide(130); await idle(); for (const i of [1, 2]) { await go(1, 0); await idle(); }
@@ -213,7 +284,7 @@ async function vol5(browser, errors) {
   await p.addInitScript(() => { for (const [k, v] of [['fold.intro', '1'], ['fold.layerRule', '1'], ['fold.lang', 'en']]) localStorage.setItem(k, v); });
   await p.goto('file://' + path.join(__dirname, '..', 'index.html'));
   let bad = 0; const run = async (name, f) => { try { await f(); console.log('ok ' + name); } catch (e) { bad++; console.log('✗ ' + name + '\n  ' + e.message); await p.mouse.up(); } };
-  for (const [name, f] of Object.entries(CASES)) await run(name, f);
+  for (const [name, f] of Object.entries(CASES)) if (name.includes(opt('--case', ''))) await run(name, f);
   await run('volume five alone', () => vol5(browser, errors));
   if (which !== 'none') for (const lv of LEVELS) if (which === 'all' || lv.chapter >= 17) await run(lv.id, () => play(lv));
   if (errors.length) { bad++; console.log('page errors:\n  ' + errors.join('\n  ')); }

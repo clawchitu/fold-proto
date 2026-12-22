@@ -230,10 +230,10 @@
     if (placeQ) return; placeQ = true;
     requestAnimationFrame(() => {
       placeQ = false;
-      const cells = G.cells();
+      const cells = G.cells(), o = gridEl.getBoundingClientRect();   // the stage has a perspective: what is `fixed` in it is measured from the stage, not from the window
       gcells.forEach((row, r) => row.forEach((el, c) => {
         const b = cells[r][c].getBoundingClientRect(), s = el.style;
-        s.left = b.left + 'px'; s.top = b.top + 'px'; s.width = b.width + 'px'; s.height = b.height + 'px';
+        s.left = b.left - o.left + 'px'; s.top = b.top - o.top + 'px'; s.width = b.width + 'px'; s.height = b.height + 'px';
       }));
     });
   }
