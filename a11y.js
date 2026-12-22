@@ -29,6 +29,7 @@
     document.querySelectorAll('[data-opt]').forEach((s) => s.setAttribute('aria-checked', String(!!opts[s.dataset.opt])));
     $('#bigbar').hidden = !(opts.motor || opts.audio);
     $('#audio-badge').hidden = !opts.audio;
+    for (const act of ['row', 'where']) $(`#bigbar [data-act="${act}"]`).hidden = !opts.audio;   // they only speak
     requestAnimationFrame(() => { G.layout(); place(); });
   }
   function setOpt(k, v, quiet) {

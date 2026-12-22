@@ -9,7 +9,7 @@
   const ui = {
     book: $('#book'), left: $('#page-left'), right: $('#page-right'), grab: $('#grab'),
     slider: $('#fold'), modeWord: $('#mode-word'), angleNum: $('#angle-num'),
-    name: $('#level-name'), line: $('#level-line'), toast: $('#toast'),
+    name: $('#level-name'), line: $('#level-line'), toast: $('#toast'), hint: $('#hint'), hintText: $('#hint-text'),
     sheetLevels: $('#sheet-levels'), sheetWin: $('#sheet-win'), levelGrid: $('#level-grid'),
     winText: $('#win-text'), next: $('#btn-next'), tilt: $('#btn-tilt'),
   };
@@ -95,14 +95,21 @@
   })();
 
   // ---------- layout ----------
+  const HINT_MIN = 96, LIFT = .95;   // px: three lines; cells
+  let hintRung = 0, hintShown = null, hintAt = -1;   // presses, which text is open ('hint1' | 'hint'), of which level
   function layout() {
     const h = state.h;
     const availW = Math.min(window.innerWidth - 24, 1100);
-    const availH = window.innerHeight - document.querySelector('.top').offsetHeight -
-      document.querySelector('.controls').offsetHeight - 40;
+    const free = window.innerHeight - document.querySelector('.top').offsetHeight - document.querySelector('.controls').offsetHeight - 40;
     const k = opts.big ? 0.15 : 0.35;                // page margin, in cells
     const pages = state && F.trifold(state) ? 3 : 2;   // ch. 12: the third page lies beside the right page
-    const cell = Math.floor(Math.min(availW / (pages * N + 2 * pages * k), availH / (h + 2 * k), opts.big ? 150 : 92));
+    // An open hint takes the height the book leaves over, and the book gives way only for its first lines. The page rises
+    // above the flat book as it turns: LIFT cells stay free under the hint, so that no square goes behind it.
+    const open = !ui.hint.hidden, lift = open ? LIFT : 0, room = free + (open ? 12 : 0), css = document.documentElement.style;
+    const fit = (availH) => Math.floor(Math.min(availW / (pages * N + 2 * pages * k), availH / (h + 2 * k + lift), opts.big ? 150 : 92));
+    if (open) css.setProperty('--hint', Math.max(HINT_MIN, room - fit(room) * (h + 2 * k + lift)) + 'px');
+    const cell = fit(room - (open ? ui.hint.offsetHeight : 0));
+    css.setProperty('--lift', Math.max(0, cell * lift - 20) + 'px');
     document.documentElement.style.setProperty('--cell', cell + 'px');
     document.documentElement.style.setProperty('--pad-k', k);
     bus.emit('layout');
@@ -129,7 +136,7 @@
   };
 
   function build() {
-    hintRung = 0;
+    hintRung = 0; if (hintAt !== index) closeHint();   // a level started over keeps its hint open
     const lv = LEVELS[index];
     clearTimeout(fallT); fallT = null; letGo = false; cancelTween();
     g = E.create(lv); state = g.s;
@@ -627,10 +634,18 @@
     const a = dir > 0 ? Math.floor(now / STEP + 1e-6) * STEP + STEP : Math.ceil(now / STEP - 1e-6) * STEP - STEP;
     foldTo(Math.max(0, Math.min(180, a)));
   }
-  let hintRung = 0;   // the 「?」 ladder: the level's hint1 first (if it has one), then its hint
+  // the 「?」 ladder: the level's hint1 first (if it has one), then its hint. It stays under the title until it is tapped or 「?」 is pressed again
   function hint() {
     const tx = lvText(index);
-    if (intro() && !opts.audio) playDemo(); else toast(tx.hint1 && hintRung++ === 0 ? tx.hint1 : tx.hint);
+    if (intro() && !opts.audio) return playDemo();
+    if (hintShown === 'hint' && !opts.audio) { closeHint(); layout(); return bus.emit('toast', t('hintClosed')); }   // in sound mode the key says it again
+    hintShown = !hintShown && tx.hint1 && hintRung++ === 0 ? 'hint1' : 'hint'; hintAt = index;
+    ui.hintText.textContent = tx[hintShown]; ui.hint.hidden = false; ui.hintText.scrollTop = 0;
+    layout(); bus.emit('toast', tx[hintShown]);
+  }
+  function closeHint() {
+    if (ui.hint.contains(document.activeElement)) $('#btn-hint').focus();
+    hintShown = null; ui.hint.hidden = true;
   }
 
   // ---------- ch. 12: the second crease ----------
@@ -758,6 +773,7 @@
 
   $('#btn-levels').onclick = openLevels;
   $('#btn-hint').onclick = hint;
+  ui.hint.onclick = () => { closeHint(); layout(); };
   $('#btn-reset').onclick = () => go(index);
   ui.next.onclick = () => go(index + 1);
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = hideSheets));
@@ -830,6 +846,7 @@
   document.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => window.I18N.setLang(b.dataset.lang)));
   window.I18N.onChange(() => {
     header(); applyAngle(); creaseLabels();
+    if (hintShown) ui.hintText.textContent = lvText(index)[hintShown] || lvText(index).hint;
     if (!ui.sheetWin.hidden || g.won) winTexts();
     if (!ui.sheetLevels.hidden) { const f = ui.levelGrid.contains(document.activeElement); openLevels(); if (f) ui.levelGrid.querySelector('.current')?.focus(); }
     ui.tilt.textContent = t(tiltOn ? 'tiltOn' : 'tilt');

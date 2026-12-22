@@ -131,6 +131,33 @@ const CASES = {
     await p.mouse.click(x, y); await idle(); const s = await get();
     assert.deepStrictEqual(s.char, was.char); assert.strictEqual(s.toast, await p.evaluate(() => I18N.t('covered')));
   },
+  async 'the hint stays open, off the squares, until it is put away'() {
+    const seen = () => p.evaluate(() => { const h = document.querySelector('#hint'), q = document.querySelector('#hint-text'), b = h.getBoundingClientRect(); return { open: !h.hidden, text: q.textContent, bottom: b.bottom, top: b.top, all: q.scrollHeight <= q.clientHeight + 1, scrolls: getComputedStyle(q).overflowY === 'auto',
+      title: document.querySelector('.top').getBoundingClientRect().bottom, squares: Math.min(...[...document.querySelectorAll('.page .cell')].map((e) => e.getBoundingClientRect()).filter((x) => x.width).map((x) => x.top)), controls: document.querySelector('.controls').getBoundingClientRect().bottom <= innerHeight + 1 }; });
+    const text = (id, n, l = 'en') => p.evaluate(([id, n, l]) => I18N.levelTexts[l][id][n], [id, n, l]);
+    await level(at('look18')); assert.strictEqual((await seen()).open, false);
+    await p.click('#btn-hint'); assert.strictEqual((await seen()).text, await text('look18', 3), 'the first line first');
+    await p.click('#btn-hint'); assert.strictEqual((await seen()).text, await text('look18', 2), 'then all of it');
+    for (const to of [0, 70, 90, 110, 125, 150]) { await slide(to); await idle(); const s = await seen(); assert.ok(s.top >= s.title && s.bottom <= s.squares + 1 && s.controls, `turned to ${to}°: ${JSON.stringify(s)}`); }
+    if (!(await seen()).all) { assert.ok((await seen()).scrolls); assert.ok(await p.evaluate(() => { const q = document.querySelector('#hint-text'); q.scrollTop = 1e4; return q.scrollTop > 0; }), 'a long one scrolls'); }
+    await p.waitForTimeout(4600); assert.strictEqual((await seen()).open, true, 'it does not go away by itself');
+    for (const l of ['zh', 'ja', 'ko', 'en']) { await p.click(`[data-lang="${l}"]`); assert.strictEqual((await seen()).text, await text('look18', 2, l)); }
+    await p.click('#btn-reset'); await idle(); assert.strictEqual((await seen()).open, true, 'the level started over keeps it');
+    await p.click('#btn-hint'); assert.strictEqual((await seen()).open, false, 'pressed again');
+    await p.click('#btn-hint'); await p.click('#hint-text'); assert.strictEqual((await seen()).open, false, 'tapped');
+    await p.click('#btn-hint'); await p.click('#hint-close'); assert.strictEqual((await seen()).open, false, 'the ×');
+    await p.click('#btn-hint'); await level(at('carry19')); assert.strictEqual((await seen()).open, false, 'the next level starts without it');
+  },
+  async 'the big buttons hold their words'() {
+    for (const id of ['first20', 'far19', 'home', 'turn17']) { await level(at(id)); for (const l of ['zh', 'ja', 'ko', 'en']) {
+      await p.click(`[data-lang="${l}"]`);
+      assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('#bigbar button')].filter((b) => b.offsetWidth).filter((b) => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return t.left < o.left || t.right > o.right || t.top < o.top || t.bottom > o.bottom; }).map((b) => b.textContent)), [], `${id} ${l}`);
+    } }
+    const heard = () => p.evaluate(() => ['row', 'where'].map((a) => document.querySelector(`#bigbar [data-act="${a}"]`).offsetWidth > 0));
+    assert.deepStrictEqual(await heard(), [false, false]);
+    await p.click('#btn-a11y'); await p.click('[data-opt="audio"]'); assert.deepStrictEqual(await heard(), [true, true], 'sound mode');
+    await p.click('[data-opt="audio"]'); assert.deepStrictEqual(await heard(), [false, false]); await p.keyboard.press('Escape');
+  },
 };
 
 // the page with volume five alone, and progress saved by the page that is live
@@ -142,7 +169,7 @@ async function vol5(browser, errors) {
   await q.goto('file://' + path.join(dir, 'index.html')); await q.waitForTimeout(900);
   assert.deepStrictEqual(await q.evaluate(() => [FoldGame.levels.length, FoldGame.levels[0].id, FoldGame.demo]), [24, 'turn17', false]);
   assert.strictEqual(await q.isVisible('#bigbar'), false, 'a saved choice is kept'); assert.strictEqual(await q.isVisible('#btn-lean'), true);
-  await q.click('#btn-hint'); assert.ok((await q.textContent('#toast')).length > 20 && !(await q.evaluate(() => FoldGame.demo)), 'the hint, not the ghost hand');
+  await q.click('#btn-hint'); assert.ok((await q.textContent('#hint-text')).length > 20 && !(await q.evaluate(() => FoldGame.demo)), 'the hint, not the ghost hand');
   await q.click('#btn-levels'); assert.deepStrictEqual(await q.evaluate(() => [...document.querySelectorAll('#level-grid .lv')].map((b, i) => (b.classList.contains('done') ? i : -1)).filter((i) => i >= 0)), [0, 5, 22], 'old progress is read at the same levels');
   assert.strictEqual(await q.evaluate(() => document.querySelectorAll('#level-grid h3').length), 5, 'one volume, four chapters');
   await ctx.close(); fs.rmSync(dir, { recursive: true });

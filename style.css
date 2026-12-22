@@ -54,11 +54,21 @@ nav button, .presets button {
 nav button:hover, .presets button:hover { background: rgba(0, 0, 0, .05); color: var(--ink); }
 
 /* the leaning page rises towards the eye and over the header: the buttons stay on top of it */
-.top, .controls { position: relative; z-index: 10; }
+.top, .controls, .hint { position: relative; z-index: 10; }
+
+/* the hint: under the title, off the book, until it is put away. main.js layout() gives it the free height (--hint) */
+.hint {
+  display: flex; align-items: flex-start; align-self: center; flex: none; margin-top: 8px; cursor: pointer;
+  max-width: min(860px, calc(100% - 24px)); max-height: var(--hint, 96px); border-radius: 14px; background: rgb(43, 42, 40); color: #f7f4ee;
+}
+.hint[hidden] { display: none; }
+.hint p { margin: 0; padding: 10px 0 10px 16px; align-self: stretch; overflow-y: auto; overscroll-behavior: contain; font-size: 14px; line-height: 1.5; }
+.hint button { flex: none; width: 44px; height: 44px; font-size: 22px; line-height: 1; color: inherit; }
+body.hc .hint { background: #000; border: 3px solid #ffd400; }
 
 /* ---------- the book ---------- */
 .stage {
-  flex: 1; display: grid; place-items: center;
+  flex: 1; display: grid; place-items: center; padding-top: var(--lift, 0px);
   perspective: calc(var(--cell) * 22); perspective-origin: 32% -10%;
 }
 .book {
@@ -353,7 +363,7 @@ body[data-paper="letter"] .page {
 .bigbar { display: grid; gap: 8px; margin-top: 10px; }
 .bigbar[hidden] { display: none; }
 .bigbar > div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-@media (max-width: 560px) { .bigbar > div { gap: 5px; } .bigbar button { font-size: 13px; padding: 6px 0; min-height: 48px; white-space: nowrap; letter-spacing: -.02em; } .bigbar > div { grid-auto-columns: minmax(0, 1fr); } #bb-crease { white-space: normal; line-height: 1.15; } }
+@media (max-width: 560px) { .bigbar > div { gap: 5px; } .bigbar button { font-size: 13px; padding: 6px 0; min-height: 48px; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; letter-spacing: -.02em; } .bigbar > div { grid-auto-columns: minmax(0, 1fr); } }
 .bigbar button {
   min-height: 52px; padding: 8px 6px; border-radius: 14px; font-size: 16px; font-weight: 600;
   background: var(--card); color: var(--ink); box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 4px 10px -6px rgba(60, 45, 25, .4);
