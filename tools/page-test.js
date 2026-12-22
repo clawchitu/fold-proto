@@ -148,6 +148,23 @@ const CASES = {
     await p.click('#btn-hint'); await p.click('#hint-close'); assert.strictEqual((await seen()).open, false, 'the ×');
     await p.click('#btn-hint'); await level(at('carry19')); assert.strictEqual((await seen()).open, false, 'the next level starts without it');
   },
+  async 'a loose stone rolls once for each time the page passes upright'() {
+    const lv = at('hold'), rows = async () => (await get()).grid.map((r) => r.join('')), after = (...to) => { const e = E.create(LEVELS[lv]); for (const a of to) E.act(e, ['a', a]); return e.s.grid.map((r) => r.join('')); };
+    assert.notDeepStrictEqual(after(90, 135), after(90, 89.9, 135), 'one roll more can be seen here');
+    // the first frame of a turn that starts at 90° carries a time from before the turn
+    for (const motion of ['no-preference', 'reduce']) {
+      await p.emulateMedia({ reducedMotion: motion }); await level(lv); await p.click('.presets [data-a="90"]'); await idle(); assert.strictEqual((await get()).angle, 90);
+      await p.evaluate(() => { const raf = window.requestAnimationFrame; window.requestAnimationFrame = (f) => { window.requestAnimationFrame = raf; return raf(() => { window.early = true; f(performance.now() - 60); }); }; });
+      await p.click('.presets [data-a="135"]'); await idle(); assert.strictEqual(await p.evaluate(() => window.early), true);
+      assert.deepStrictEqual([(await get()).angle, await rows()], [135, after(90, 135)], motion);
+    }
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    // a finger that trembles about 90°: every pass counts, as in the engine, no more and no fewer
+    await level(lv); const [x, w, y] = await track(), X = (a) => x + (w * a) / 180, way = [30, 60, 86, 94, 86, 94, 105]; await p.mouse.move(X(0), y); await p.mouse.down();
+    for (const a of way) { await p.mouse.move(X(a), y); await p.waitForTimeout(40); } await p.mouse.up(); await idle();
+    assert.deepStrictEqual(await rows(), after(...way)); assert.deepStrictEqual(after(...way), after(94, 86, 94), 'three passes');
+    await p.click('[data-act="undo"]'); await idle(); assert.deepStrictEqual(await rows(), after(), 'one undo takes the whole drag back');
+  },
   async 'the big buttons hold their words'() {
     for (const id of ['first20', 'far19', 'home', 'turn17']) { await level(at(id)); for (const l of ['zh', 'ja', 'ko', 'en']) {
       await p.click(`[data-lang="${l}"]`);

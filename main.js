@@ -490,7 +490,7 @@
     const from = angle, t0 = performance.now();
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now) => {
-      const t = Math.min(1, (now - t0) / ms);
+      const t = Math.max(0, Math.min(1, (now - t0) / ms));   // a first frame can carry a time before t0: from 90° that went back under it, and a loose stone rolled once more
       tween = null; draw(from + (target - from) * ease(t));
       if (letGo) return;   // a fall laid the letter flat: the turn is over
       if (t < 1) tween = requestAnimationFrame(step); else { tween = null; bus.emit('settle'); autoCrease(); }
