@@ -726,8 +726,9 @@ console.log('engine tests passed');
     for (const x of ['edge', 'stone', 'card', 'door', 'gap', 'crease', 'together', 'folded', 'aside']) { no(x, 'step'); no(x, 'tap', false); no(x, 'tap', true); }
     for (const x of ['flap:stone', 'flap:cover', 'flap:gap', 'flap:herStone', 'flap:herCover', 'crease:bookFirst', 'crease:flapFirst', 'flip:open', 'flip:leaf', 'flip:single']) no(x);
     for (const x of ['off', 'glue', 'stone', 'fell', 'melt', 'herFell', 'herStone', 'herGlue', 'herOff', 'herMelt']) has(DEATHS[x], x);
-    for (const [x, w] of [['stone', 'crushed'], ['fell', 'fell'], ['melt', 'melted'], ['glue', 'crushedGlue']]) { assert.deepStrictEqual([death(x, false), death(x, true)], [w, w + '.over']); has(w + '.over', x); }   // with her the whole level starts over, and it says so
-    for (const x of ['off', 'herFell', 'herStone', 'herGlue', 'herOff', 'herMelt']) assert.strictEqual(death(x, true), DEATHS[x]);
+    for (const [x, w] of [['stone', 'crushed'], ['fell', 'fell'], ['melt', 'melted'], ['glue', 'crushedGlue'], ['off', 'fellOff']]) { assert.deepStrictEqual([death(x, false), death(x, true)], [w, w + '.over']); has(w + '.over', x); }   // with her the whole level starts over, and it says so
+    const over = { zh: /整关重来$/, en: /The level starts over\.$/, ja: /このステージは最初から$/, ko: /이 단계는 처음부터 다시 해요$/ };
+    for (const x of Object.keys(DEATHS)) for (const l of Object.keys(over)) { assert.match(strings[l][death(x, true)], over[l], `${l} ${x}`); if (!x.startsWith('her')) assert.doesNotMatch(strings[l][death(x, false)], over[l]); }   // hers and yours, in the same words
     for (const k of ['crushedFlip', 'covered', 'coveredKeys', 'cantReachWhy']) has(k, 'page');
     assert.ok(seen.has('tap together') && seen.has('step together'), [...seen].join());
     assert.strictEqual(seen.size, 28, [...seen].join());   // 9 for a step, 9 for a tap, 10 for the third page, the creases and the turn: a new reason is added to the lists above
