@@ -180,6 +180,34 @@ const CASES = {
     const s = await get(); assert.deepStrictEqual([s.angle, s.char, board(s)], [0, river.char, board(river)], 'the ice is back as well'); await look('after the ice');
     await slide(60); await idle(); assert.ok(Math.abs((await get()).angle - 60) < 1.1, 'and the hinge can be taken again');
   },
+  async 'why the third page stops because of her'() {
+    for (const [id, key, acts] of [
+      ['under20', 'no.flapHerStone', [['c'], ['a', 180]]],   // she stands on it, over the stone (6,2)
+      ['near20', 'no.flapHerCover', [['s', 1, 0], ['s', 1, 0], ['s', 1, 0], ['s', 0, 1], ['c'], ['a', 180], ['c'], ['s', 0, -1], ['c'], ['a', 0], ['c'], ['s', 0, 1], ['c'], ['a', 180]]],   // she walked off it onto the right page
+    ]) for (const l of ['zh', 'en', 'ja', 'ko']) {
+      await level(at(id)); await p.click(`[data-lang="${l}"]`); const e = E.create(LEVELS[at(id)]);
+      for (const x of acts) {
+        const skip = x[0] === 'c' && (await get()).face !== e.s.face, { no } = E.act(e, x);   // folded down, the third page hands the crease back by itself
+        assert.strictEqual(no || null, x === acts[acts.length - 1] ? 'flap:her' : null, `${id} ${x}`);
+        if (skip) continue;
+        if (x[0] === 'c') await p.click('#btn-crease'); else if (x[0] === 'a') await slide(x[1]); else await go(x[1], x[2]);
+        await idle();
+      }
+      const text = await p.evaluate((k) => I18N.strings[I18N.lang][k], key); assert.ok(text);
+      assert.strictEqual((await get()).toast, text, `${id} ${l}`);
+    }
+    await p.click('[data-lang="en"]');
+  },
+  async 'your own death says what starts again'() {   // with her in it the whole level; before volume five only you
+    for (const [id, key, acts] of [['press', 'crushed', [180]], ['shadow', 'fell', [[0, 1], 140, [0, 1], 60]], ['kept17', 'crushed.over', [180]], ['block20', 'fell.over', [150, [1, 0], 60]],
+      ['once19', 'crushed.over', [[0, -1], [1, 0], 180]], ['look18', 'melted.over', [[0, -1], [1, 0], 180, [0, 1], 100]]]) for (const l of ['zh', 'en', 'ja', 'ko']) {
+      await level(at(id)); await p.click(`[data-lang="${l}"]`);
+      for (const x of acts) { if (Array.isArray(x)) await go(...x); else await slide(x); await idle(); }
+      const text = await p.evaluate((k) => I18N.strings[I18N.lang][k], key); assert.ok(text);
+      assert.strictEqual((await get()).toast, text, `${id} ${l}`);
+    }
+    await p.click('[data-lang="en"]');
+  },
   async 'the big buttons hold their words'() {
     for (const id of ['first20', 'far19', 'home', 'turn17']) { await level(at(id)); for (const l of ['zh', 'ja', 'ko', 'en']) {
       await p.click(`[data-lang="${l}"]`);
