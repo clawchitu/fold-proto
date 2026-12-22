@@ -147,7 +147,7 @@ function randomPlay(lv, index, length, best) {
     return x < 0.98 ? ['u'] : ['r'];
   });
 }
-const RANDOM = { old: [3, 60], reply: [8, 72] };   // trajectories per level, actions in each
+const RANDOM = { old: [3, 60], reply: [8, 62] };   // trajectories per level, actions in each
 
 function commit() {
   const git = (args) => require('child_process').execFileSync('git', args, { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).trim();

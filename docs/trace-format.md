@@ -1,0 +1,179 @@
+# Trace fixtures: format and engine contract
+
+`node tools/trace.js <dir>` writes `vol1.jsonl` … `vol5.jsonl`: inputs, and what `tools/engine.js` did with each. The native engine replays them (`TraceReplayTests`) and must arrive at the same outcome, events and state after every line. This file is meant to be enough to write that replayer. Plan: letterfold `docs/plan-1.2.md` §3.
+
+Same commit, same bytes. `node tools/trace.js --self` writes nothing and checks the source instead: every level's shortest solution wins in the engine through the solver's own states, and the cases in `tools/trace-cases.js` come out as declared.
+
+## 1. Lines
+
+One JSON object per line, ASCII, `\n` after each. Three kinds:
+
+| Line | Has | Meaning |
+|---|---|---|
+| header | `v` | first line of the file: `{"v":1,"proto":"<commit>","sub":5}`. `v` format version, `proto` the fold-proto commit (`+changes` appended if its rules, levels or tools were edited and not committed), `sub` the largest sub-step in degrees |
+| opening | `t` | a new trajectory. `t` = `<level id>#<name>`; `level` = `{id, map}` plus `lamp`, `trifold`, `thaw`, `reply` when set; `s` = the state before any action. Start a fresh game from `level` |
+| action | `x` | one action, applied to the game as the previous line left it |
+
+An action line leaves out what says nothing:
+
+- `x` the action (§2), always there.
+- `o` the outcome (§3). **Absent = `"ok"`.**
+- `e` the events, in order (§5). **Absent = none.**
+- `s` the state after the action (§4). **Absent = the same ten values as on the line before.** The replayer must still compare: nothing may have changed.
+- `g` the whole map after the action, an array of rows. **Absent = the map has not changed.** The opening's map is `level.map`.
+
+A trajectory ends at the next opening, at the end of the file, or with the action that wins.
+
+## 2. Actions `x`
+
+Angles are **fold** angles: 0 flat, 90 upright, 180 shut (180 − the physical angle). They are JSON numbers, not always multiples of 5 (one decimal). They belong to the crease in view: the book's, or in face 2 the third page's.
+
+| `x` | The player | Engine |
+|---|---|---|
+| `["a",deg]` | turns to `deg` and lets go | turn (§6), then rest (§7) — also when the turn was refused or killed someone, and when it was there already |
+| `["m",deg]` | is still dragging | turn only: nothing melts or freezes |
+| `["s",dc,dr]` | one step | §8 |
+| `["w",c,r]` | taps the square at visible column `c`, row `r` | §8 |
+| `["f"]` | turns the shut book over | §9 |
+| `["c"]` | takes the other crease (trifold) | §9 |
+| `["u"]` | undo | §10 |
+| `["r"]` | starts again | §10 |
+
+## 3. Outcome `o`
+
+The first that applies: **`win`**, **`dead:<cause>`**, **`no:<reason>`**, `ok`. A turn can hold more than one (a refused fold after a death; a death whose start squares meet as the page shuts, which is a win).
+
+`dead:<cause>` is the first `die:` event of the action:
+
+| You | She | |
+|---|---|---|
+| `fell` | `herFell` | the shadow went, or a gate lay down |
+| `stone` | `herStone` | the closing page's stone |
+| `glue` | `herGlue` | the glue underfoot pulled the stone up |
+| `off` | `herOff` | the third page lay flat as the book shut |
+| `melt` | `herMelt` | the ice underfoot melted at a rest |
+
+`no:<reason>`:
+
+| Action | Reasons |
+|---|---|
+| `s`, `w` | `edge` `stone` `card` `door` `gap` `crease` `together` (`logic.js` `stepBlock` / `pathBlock`); `folded` `aside` (§8) |
+| `a`, `m` | `flap:stone` `flap:cover` `flap:her`: the third page stopped at 150° |
+| `f` | `flip:single` `flip:open` `flip:leaf` |
+| `c` | `crease:single` (no trifold), `crease:bookFirst`, `crease:flapFirst`, `flap:stone` `flap:cover` `flap:her`, `flap:gap` (the folded leaf has no floor under you) |
+| `u` | `empty` |
+
+## 4. State `s`
+
+`[c, r, hc, hr, a, face, gh, sh, nb, flags]`
+
+- `c`, `r`: you, in **visible** columns of the current view (`logic.js` `state.char`; −4…−1 in face 2 = the left page lying aside).
+- `hc`, `hr`: she, likewise. −1, −1 on a level without `reply`. (`hc` can be −1 in face 2 too; only `reply` tells the two apart.)
+- `a`: fold angle of the crease in view. The turn's exact target, never an accumulated sum: compare for equality.
+- `face`: 0 right page, 1 third page turned to face the left one, 2 the third page's own crease, 3 third page folded onto the right one.
+- `gh`: hash of the map: its rows (map columns, the third page included, whatever the face), joined with `/`.
+- `sh`: hash of the shadow table at this angle, or **0 when it is empty**. One entry `c,r>src` per shaded square, sorted by `c` then `r` (as numbers), joined with `;`. `src` is the visible column of the stone that casts it, `A` for an open gate, `m` for a square below a mirror (native `Rules.gateSource`, `Rules.mirrorSource`).
+- `nb`: the squares one step may land on now, `c,r`, sorted by `c` then `r`, joined with `;`. Empty while walking is refused as `folded` or `aside` (§8), whatever `Rules.neighbours` says. Computed after a win as well.
+- `flags`: 1 won · 2 pressed (native `closedOnce`) · 4 the book, or the third page in face 2, is shut (`a` ≥ 155).
+
+Hashes are FNV-1a, 32 bits, over the ASCII bytes: start 2166136261; for each byte xor, then multiply by 16777619 mod 2³². Written as unsigned decimal numbers. Check: `"S..G"` → 174202171.
+
+## 5. Events `e`
+
+Squares are visible columns at the moment of the event. Several squares are joined with `;`.
+
+| Event | |
+|---|---|
+| `roll:c,r>c,r` + suffix | a loose stone rolled. Suffix: `:s<n>` if it slid over n ice squares, then one of `:w` sank in water, `:i` broke through the last ice, `:f` filled a gap |
+| `slide:c,r` | a shadow carried you here |
+| `herSlide:c,r` | … her |
+| `die:<cause>` | someone died (§3); from here on both stand at home |
+| `bleed:n` | wet ink spread over n squares |
+| `crack:squares` | ice crushed into gaps |
+| `door:c,r>c,r` | key square, door square |
+| `ink:c,r>c,r` + `:wet` | ink square, printed square |
+| `glue:c,r>c,r` | where the stone was, the glue it is on now |
+| `crane:c,r>c,r` + `:g` | the crane flew; `:g` onto glue |
+| `crane:c,r:i` | the crane was soaked and stays |
+| `freeze:n` | the press froze n squares of water |
+| `seal:c,r\|c,r` (a plain bar in the file) | wax, and the square it is stuck to |
+| `carry:c,r` | the crane under you carried you here |
+| `herCarry:c,r` | … her |
+| `melt:squares` | a rest melted these |
+| `froze:n` | a rest on the flat book froze n squares |
+| `step:c,r` | you stepped here |
+| `her:c,r` | she answered with a step to here |
+| `herWait` | she could not answer |
+
+A win has no event (`o` says it). Native events without a counterpart are to be left out of the comparison: posture, shade, connection, dead-end, `blocked`, `flipped`, `creased`, `laidFlat` and `flapRefused`.
+
+## 6. A turn
+
+The hinge moves from its angle to the target in sub-steps of at most 5°: `next = min(target, a + 5)` (or `max(target, a − 5)`), so the last may be shorter. No sub-step if it is there already.
+
+**Third page (face 2), before each sub-step whose `next` ≥ 155**, unless won: if it would fold onto a stone under you or its paper onto you (`flapBlock` of you: `stone`, `cover`), else of her (`her`), the target becomes 150 and `next` = 150; if it is at 150 already the turn ends. The outcome is `no:flap:…`.
+
+**In each sub-step**, from `a0` to `a`:
+
+1. After a win: only the angle moves.
+2. If exactly one of `a0`, `a` is ≥ 90, the loose stones roll, both of you acting as brakes. The ridden shadows are forgotten.
+3. **You.** Crushed or off the book → die. On floor → nothing, forget the ridden shadow. Otherwise you ride: the shadow remembered; if none, the one on your square at `a0` (on the board as it is after the roll), else the one at `a`. `ride` gives the square, or you die (`fell`).
+4. **She**, by the same rule, with her own remembered shadow — not judged if you just died.
+5. If someone died, both go home, both shadows are forgotten. **In a trifold the level starts again instead: map as drawn, face 0, angle 0, not pressed, and the turn ends here.** Otherwise the turn goes on with this sub-step.
+6. If nobody died and someone changed column: win?
+7. If the posture changed (open / standing 60–120 / shut ≥ 155): on shutting, the press; then win?
+
+A death does not stop the page. If a home square is under a stone too, `die:` comes again at each further sub-step.
+
+**The press**: wet ink bleeds, ice is crushed, keys / ink / glue square by square, cranes fly, water freezes, wax seals; then the crane under you carries you, then the one under her. In face 2, both are then read again on the folded leaf (`flapOut` folded, then `flapIn` from face 3), with no event. It happens once per shutting: moving a shut book does not press again.
+
+The shadow remembered lasts from sub-step to sub-step and from action to action. It is set when you ride, or when a step (yours, or her answer) lands on a square that is only shadow. Rolling, a death, `f`, `c`, `u`, `r`, and standing on floor during a turn forget it.
+
+## 7. Rest
+
+Nothing after a win or in face 2. In the lamp window (91 ≤ `a` < 155): the lit page's ice under no shadow melts (`melt:`, row by row, columns ascending). Then, new melt or not: you on water → `die:melt`; else she on water → `die:herMelt`. A death leaves the hinge where it is, except in a trifold, which is laid out flat as in §6. At `a` = 0: water freezes back (`froze:`), unless the level has `thaw`.
+
+## 8. Steps and taps
+
+Refused before anything else, in face 2: `no:folded` while the third page is folded down (`a` ≥ 155), `no:aside` while you stand on the left page (`c` < 0). Both apps refuse these in their UI, not in the native `FoldGame`: the replayer does it.
+
+**`s`**: the neighbour whose column is yours + `dc` (shut: whose *stack* is yours + `dc`) and whose row is yours + `dr`. If there is none, the book is not shut, `dr` = 0, `dc` points at the crease and you stand on half of a sealed pair: the other half. If there is none either, `no:` + `stepBlock`.
+
+**`w`**: `findPath` (breadth first; neighbours in the order right, left, down, up, then across the wax), then the path step by step. Each step is checked again as it is taken, because she has moved: if it is refused now the walk ends there with `no:together`, and the steps taken stay. It also ends with a win. A tap on your own square (shut: your stack) is `ok` and does nothing. Without a path: `no:` + `pathBlock`.
+
+**One step**: you move (`step:`), she answers (`her:` or `herWait`), win? A refused step moves nobody.
+
+## 9. Flip, crease
+
+**`f`**: refused per `flipBlock`. The other page presses on the left one. If it crushes you, or her, that is a `die:` and the level starts again under the shut book: map as drawn, face 0, both at home, not pressed, the angle as it is. Otherwise the press of §6, then win?
+
+**`c`**: from face 0 or 3, only at `a` ≤ 3 (`crease:bookFirst`): face 2, at 0 from face 0 and at 180 from face 3. From face 2, only at `a` ≤ 3 or ≥ 155 (`crease:flapFirst`): face 0 or face 3, at 0. Folded, the refusals of the third page apply here too. You and she are read again in the new view, then win?
+
+## 10. Undo, restart
+
+Every action except `u` first saves map, face, both figures, angle and the pressed flag. The save is dropped again if the action was refused before anything moved: `f`, `c`, `s` with `no:`, and `w` with `no:` and no `step:`. `a` and `m` always keep it, even when refused or already there; so does `r`.
+
+`u` takes the last save back (also across deaths and restarts), or is `no:empty`. The ridden shadows are forgotten.
+
+`r`: the level as at its opening, history kept.
+
+## 11. Trajectories
+
+| Name | |
+|---|---|
+| `best` | the shortest solution (`gen.js` `bestPath`: fewest turns, then fewest steps), one step at a time |
+| `s15` | the shortest with turns to multiples of 15° only — the buttons |
+| `rnd0`… | a random player: 3 × 60 actions on the levels without `reply`, 8 × 62 on those with it. Odd-numbered ones first follow `best` part of the way. mulberry32, seeded with FNV-1a(level id) + number |
+| `neg:<name>` | the obvious road that must not work, from `tools/trace-cases.js` |
+
+Files by volume: chapters 1–4, 5–8, 9–12, 13–16, 17–20.
+
+## 12. Open until A2
+
+These fixtures show the engine as it is. Where A2 changes a rule they are written again, so the native side should start from A2's.
+
+- D1: shut, `findPath` marks squares visited by stack, not by square.
+- D2: a turn that starts from a shut book judges squares again at every sub-step ≥ 155. Native holds you there. (The turn that shut the book does hold.)
+- `s15` avoids 165° because of D3.
+- `pathBlock` has no rank for `together` among equally near blockers. No line of the present fixtures depends on it.
+- The other known differences between solver and engine are listed in `tools/parity.js` `KNOWN`.
