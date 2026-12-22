@@ -716,6 +716,12 @@ console.log('engine tests passed');
     const s = L.create(byId('wax19')); L.stamp(s); s.char = { c: 7, r: 0 }; s.her = { c: 2, r: 1 };
     assert.deepStrictEqual(L.pathBlock(s, { c: 0, r: 0 }, 'open', new Map()), { why: 'together', c: 4, r: 1 });
   });
+  named('a stone sealed to wax is a stone', () => {   // her answer would land on the wax, but your way is not open
+    const s = L.create({ map: ['S..s....', '......G.'], reply: true }); s.grid[0][3] = 'w'; s.grid[0][4] = 'x'; s.char = { c: 5, r: 0 }; s.her = { c: 2, r: 0 };
+    assert.strictEqual(L.together(s, 5, 0, { c: 4, r: 0 }, 'open', new Map()), true);
+    assert.deepStrictEqual(L.stepBlock(s, s.char, -1, 0, 'open', new Map()), { why: 'stone', c: 4, r: 0 });
+    s.grid[0][4] = '.'; assert.strictEqual(L.stepBlock(s, s.char, -1, 0, 'open', new Map()).why, 'together', 'on paper it is the beat');
+  });
   named('N6 the third page over the letter is no win', () => {   // hole (12-2): two turns and four steps must not do it
     const e = E.create(byId('hole'));
     for (const x of [['s', 0, 1], ['w', 6, 1], ['c'], ['a', 180], ['c']]) E.act(e, x);

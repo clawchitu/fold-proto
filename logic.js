@@ -249,7 +249,7 @@
     if (neighbours(s, from, mode, sh).some((n) => col(n) === col(from) + dc && n.r === from.r + dr)) return null;
     const c = col(from) + dc, r = from.r + dr;
     if (r < 0 || r >= s.h || c < 0 || c >= (mode === 'fold' ? N : vw(s))) return { why: 'edge', c, r };
-    if (mode !== 'fold' && together(s, from.c, from.r, { c, r }, mode, sh)) return { why: 'together', c, r };   // ch. 19: the wax takes one of you at a time
+    if (mode !== 'fold' && !cellBlock(s, c, r, mode, sh) && together(s, from.c, from.r, { c, r }, mode, sh)) return { why: 'together', c, r };   // ch. 19: the wax takes one of you at a time; a stone sealed to it is a stone
     if (mode !== 'fold' && ((from.c === N - 1 && dc === 1) || (from.c === N && dc === -1) || (from.c === 2 * N - 1 && dc === 1) || (from.c === 2 * N && dc === -1))) return { why: 'crease', c, r };
     return { why: cellBlock(s, c, r, mode, sh) || 'gap', c, r };
   }
