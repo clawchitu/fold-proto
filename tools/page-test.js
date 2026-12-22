@@ -92,9 +92,9 @@ async function play(lv) {
 
 const CASES = {
   async 'a tap in mid-turn lets the turn finish'() {
-    await level(at('turn17')); await p.click('.presets [data-a="180"]'); await p.waitForFunction(() => FoldGame.angle > 5);
-    await p.evaluate(() => { document.querySelector('#bigbar [data-act="go-1,0"]').addEventListener('click', () => { window.tappedAt = FoldGame.angle; }, { once: true }); });
-    await go(-1, 0); const mid = await p.evaluate(() => window.tappedAt);
+    await level(at('turn17'));   // the page taps by itself, at the first frame past 5°: a turn lasts 380 ms, and a click from here can come too late
+    await p.evaluate(() => { window.tappedAt = null; const step = document.querySelector('#bigbar [data-act="go-1,0"]'), look = () => { if (FoldGame.angle > 5) { window.tappedAt = FoldGame.angle; step.click(); } else requestAnimationFrame(look); }; look(); });
+    await p.click('.presets [data-a="180"]'); await p.waitForFunction(() => window.tappedAt != null); const mid = await p.evaluate(() => window.tappedAt);
     assert.ok(mid > 5 && mid < 180, `tapped at ${mid}°`);
     await idle(); assert.strictEqual((await get()).angle, 180);
     await p.click('[data-act="undo"]'); await idle(); const s = await get(); assert.deepStrictEqual([s.angle, s.char.c], [0, 1], 'undo goes back to before the turn, not to the angle in passing');
