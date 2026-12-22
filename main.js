@@ -546,7 +546,7 @@
     const from = angle, t0 = performance.now();
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now) => {
-      const t = Math.min(1, (now - t0) / ms);
+      const t = Math.max(0, Math.min(1, (now - t0) / ms));   // the first frame's time may lie before t0: a turn that starts at 90° must not dip under it, or the stones roll
       setAngle(from + (target - from) * ease(t), false);
       if (dying) return;
       if (t < 1) tween = requestAnimationFrame(step); else { tween = null; bus.emit('settle'); autoCrease(); }

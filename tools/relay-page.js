@@ -1,0 +1,45 @@
+// Relay levels on the real page, with real clicks: the solver's route is walked in a browser, and after every action the board, the figure, the
+// angle, the pass and the win must be the engine's, and the figure must be drawn on its square. Then undo, all the way back to the first evening.
+//   npm i --no-save playwright && npx playwright install chromium
+//   node tools/relay-page.js [level id …] [--phone] [--webkit]          PLAYWRIGHT / BROWSER_PATH: another copy of either
+'use strict';
+const assert = require('assert'), fs = require('fs'), http = require('http'), path = require('path');
+const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const L = require('../logic.js'), E = require('./engine.js'), R = require('./relay.js'), LEVELS = require('../levels.js');
+const args = process.argv.slice(2), phone = args.includes('--phone'), ids = args.filter((a) => !a.startsWith('--'));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, root = path.join(__dirname, '..');
+const server = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\.\./g, '')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'text/plain' }); r.end(b); }); });
+
+(async () => {
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const browser = await pw[args.includes('--webkit') ? 'webkit' : 'chromium'].launch(process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : {});
+  const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: !args.includes('--webkit') } : { viewport: { width: 1350, height: 700 } });
+  const p = await ctx.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message));
+  await p.addInitScript(() => localStorage.setItem('fold.dawn', '1'));
+  const page = () => p.evaluate(() => { const g = FoldGame, s = g.state; return [s.phase, s.char.c, s.char.r, Math.round(g.angle), s.lamp, g.won, s.grid.map((r) => r.join('')).join('/')].join(' '); });
+  const engine = (e) => [e.s.phase, e.s.char.c, e.s.char.r, e.angle, e.s.lamp, e.won, e.s.grid.map((r) => r.join('')).join('/')].join(' ');
+  const settle = async (want) => { let got; for (let i = 0; i < 60; i++) { got = await page(); if (got === want) break; await p.waitForTimeout(100); } return got; };
+  for (const lv of LEVELS.filter((l) => l.relay && (!ids.length || ids.includes(l.id)))) {
+    await p.goto(`http://127.0.0.1:${server.address().port}/index.html?level=${lv.id}`); await p.waitForTimeout(400);
+    const A = R.analyse(lv), sol = R.solution(A), e = E.create(lv), seen = [engine(e)];
+    // one action per tap: a run of steps is one tap on its last square
+    const acts = []; for (const [P, route] of [[A.night, sol.night], [A.day, sol.day]]) route.forEach((x, i) => { if (x.e.step && i && route[i - 1].e.step) acts.pop(); acts.push(x.e.step ? { to: P.node.get(x.k) } : { fold: x.e.hinge }); });
+    for (const a of acts) {
+      if (a.to) {
+        E.pushUndo(e); const r = E.walk(e, a.to); assert.ok(!r.no, lv.id + ' walk ' + r.no);
+        const at = await p.evaluate(({ c, r }) => { const g = FoldGame, b = g.cells()[r][g.mode === 'fold' && c > 3 ? 7 - c : c].getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, a.to);
+        await p.mouse.click(at[0], at[1]);
+      } else { E.pushUndo(e); const r = E.turn(e, a.fold); E.rest(e); assert.ok(!r.ev.some((x) => x.type === 'die')); await p.evaluate((n) => FoldGame.foldTo(n), a.fold); }
+      const want = engine(e); assert.strictEqual(await settle(want), want, `${lv.id} after ${JSON.stringify(a.to ? { c: a.to.c, r: a.to.r } : a)}`);
+      seen.push(want);
+      await p.waitForTimeout(e.s.phase && seen.length > 1 && seen[seen.length - 2][0] === '0' ? 1900 : 420);   // the dawn runs out, the figure arrives
+      const off = await p.evaluate(() => { const g = FoldGame, s = g.state, a = document.querySelector('.char').getBoundingClientRect(), b = g.cells()[s.char.r][s.char.c].getBoundingClientRect(); return Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2); });
+      assert.ok(off < 8, `${lv.id}: the figure is drawn ${Math.round(off)} px off its square`);
+    }
+    assert.ok(e.won); await p.waitForTimeout(700); assert.ok(await p.evaluate(() => !document.querySelector('#sheet-win').hidden), lv.id + ': the end is shown');
+    for (let i = seen.length - 2; i >= 0; i--) { await p.evaluate(() => FoldGame.undo()); assert.strictEqual(await settle(seen[i]), seen[i], lv.id + ': undo'); }
+    console.log(`${lv.id}: ${acts.length} actions and back, page = engine`);
+  }
+  assert.deepStrictEqual(errors, []);
+  await browser.close(); server.close();
+})().catch((e) => { console.error(e.message); process.exit(1); });
