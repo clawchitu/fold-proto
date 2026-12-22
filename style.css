@@ -483,6 +483,8 @@ body.trifold[data-face="2"] .book[data-mode="fold"] .page.third .tile { opacity:
    door's side (right) and crosses the sheet to the house: --edge is where the night still begins on a page, --night how much of it is
    left on a square. Both are registered so they can move. */
 @property --edge { syntax: '<percentage>'; inherits: false; initial-value: -40%; }
+@property --words { syntax: '<color>'; inherits: true; initial-value: #2b2a28; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #6b665d; }
 @property --night { syntax: '<number>'; inherits: true; initial-value: 0; }
 body[data-relay] { background: transparent; }
 body[data-relay]::before, body[data-relay]::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
@@ -548,10 +550,11 @@ body[data-relay] .char.instant { transition: opacity .35s; }
 .char i { transition: transform .35s; }
 .book.settling, .book.settling .page { transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
 /* words around the sheet */
-body[data-relay] .top *, body[data-relay] .controls * { transition: color .5s ease .45s; }
-body[data-relay] .top .tools * { transition-delay: .2s; } body[data-relay] .top .brand * { transition-delay: .9s; }
-body[data-relay="night"] { --muted: #cdbda3; }
-body[data-relay="night"] .top, body[data-relay="night"] #mode-word, body[data-relay="night"] .top nav button, body[data-relay="night"] .presets button { color: #f1e6d2; }
+/* one colour for them all, moved once on <body>: a transition per element would start again at every level of inheritance */
+body[data-relay] { --words: #2b2a28; transition: --words .5s ease .5s, --muted .5s ease .5s; }
+.long-dawn[data-relay] { transition-delay: 1.3s; }
+body[data-relay] .top, body[data-relay] #mode-word, body[data-relay] .top nav button, body[data-relay] .presets button { color: var(--words); }
+body[data-relay="night"] { --muted: #cdbda3; --words: #f1e6d2; }
 body[data-relay="night"] .lang { background: rgba(255, 255, 255, .1); }
 body[data-relay="night"] .lang button { color: #dccfb8; }
 body[data-relay="night"] .lang button[aria-pressed="true"] { background: #f1e6d2; color: var(--ink); }
@@ -571,6 +574,4 @@ body.hc[data-relay][data-relay] { --muted: #222; } body.hc[data-relay][data-rela
 body.hc[data-relay][data-relay] .toast { background: #000; color: #fff; }
 body.hc .trail .now path { stroke: #000; opacity: 1; stroke-width: .08; } body.hc .trail .was path { stroke: #000; opacity: 1; stroke-dasharray: .12 .14; }
 @media (prefers-reduced-motion: reduce) { body[data-relay] *, body[data-relay]::before, body[data-relay]::after { transition-delay: 0s !important; animation-delay: 0s !important; } }
-body.hc[data-relay] .top *, body.hc[data-relay] .controls * { transition: none; }
-/* in the long dawn the words darken only when the light behind them has come */
-.long-dawn[data-relay] .top *, .long-dawn[data-relay] .controls * { transition-delay: 1.3s; } .long-dawn[data-relay] .top .tools * { transition-delay: .8s; } .long-dawn[data-relay] .top .brand * { transition-delay: 2s; }
+body.hc[data-relay] { transition: none; }
