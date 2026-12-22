@@ -526,7 +526,7 @@ body[data-relay] .book[data-mode="fold"] .page.right .cell.over-stone .tile { op
 /* the goat: a paper tent, standing; in the shut book it lies flat */
 .cell[data-kind="goat"] .tile { cursor: default; box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 14px 16px -9px rgba(50, 45, 45, .6); }
 .cell[data-kind="goat"] .tile svg { width: 100%; height: 100%; transition: transform .3s, opacity .3s; transform-origin: 50% 90%; }
-.cell[data-kind="goat"] .hide { fill: #fffdf7; stroke: #4a433b; stroke-width: 1.7; stroke-linejoin: round; } .cell[data-kind="goat"] .hair { fill: none; stroke: #4a433b; stroke-width: 1.6; stroke-linecap: round; }
+.cell[data-kind="goat"] .hide { fill: #fffdf7; stroke: #4a433b; stroke-width: 1.7; stroke-linejoin: round; } .cell[data-kind="goat"] .fold { fill: rgba(107, 90, 72, .13); } .cell[data-kind="goat"] .hair { fill: none; stroke: #4a433b; stroke-width: 1.6; stroke-linecap: round; }
 .book[data-mode="fold"] .cell[data-kind="goat"] .tile { background: transparent !important; box-shadow: none; } .book[data-mode="fold"] .cell[data-kind="goat"] .tile svg { transform: scaleY(.35); opacity: .45; }
 body.hc .cell[data-kind="goat"] .hide, body.hc .cell[data-kind="goat"] .hair { stroke: #000; stroke-width: 2.6; }
 .flying { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; display: grid; place-items: center; filter: drop-shadow(0 14px 8px rgba(40, 32, 24, .35)); }

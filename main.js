@@ -127,7 +127,7 @@
   };
 
   // vol. 6 「羊」: one sheet folded along the back and stood up like a small tent — an outline, a bent horn, one fold
-  SVG.y = '<svg viewBox="0 0 40 40"><path class="hide" d="M8 33L9.5 18 23 17 28 10.5 35.5 15.5 34.5 18 30.5 18.5 28.5 23 28.5 33H25.5L24 26H13.5L11.5 33z"/><path class="hide" d="M28 10.5C26 5 19 3.5 14.5 8.5C19 7.5 22.5 9 24.6 14z"/><path class="hair" d="M9.5 18L6.5 14.5M9.5 18L28.5 23M31.5 18.5L31 22"/></svg>';
+  SVG.y = '<svg viewBox="0 0 40 40"><path class="hide" d="M6.5 34L8.5 17.5 5.5 13.5 11 16.5 23.5 16 28.5 9 36 14.5 34 17.5 29.5 18.5 29.5 34H26L22.5 25H14L10 34z"/><path class="fold" d="M8.5 17.5L23.5 16 29.5 18.5 29.5 22 22.5 25 14 25 8 22z"/><path class="hide" d="M28.5 9C26.5 2.5 18.5 1.5 13.5 7C18.5 6 22.5 7.5 24.7 13.8z"/><path class="hair" d="M8.5 17.5L29.5 18.5"/></svg>';
 
   // vol. 6: the two ends of the walk — home (a roof and two walls, lit from inside at night) and the door (one small square of red paper, nothing written on it)
   const RELAY_SVG = {
