@@ -662,6 +662,39 @@ console.log('engine tests passed');
     assert.strictEqual(paused.c, straight.c);
     const e = P.load(Object.assign(B, { level: lv }), s); E.turn(e, 125); E.rest(e); E.turn(e, 140); assert.strictEqual(e.s.char.c, straight.c);
   });
+  named('undo gives the shadow back', () => {   // a turn, undone and done again, ends as it did: reachable states of all levels, and every one where the remembered shadow is not the one a fresh look finds
+    const G = require('./gen.js'), every = process.argv.includes('--all-edges') ? 7 : 61, seen = { all: 0, you: 0, her: 0 };
+    const snap = (e) => JSON.stringify([e.s.grid.map((row) => row.join('')), e.s.char, e.s.her, e.s.face, e.angle, e.mode, e.pressed, e.won, e.src, e.herSrc]);
+    let i = 0;
+    for (const lv of LEVELS) {
+      const pr = G.prep(lv), B = { grids: pr.G, level: lv }, g = G.explore(pr);
+      for (const [k, s] of g.nodes) {
+        const own = s.src != null || s.hsrc != null;
+        if (g.wins.has(k) || (i++ % every && !own)) continue;
+        if (s.src != null) seen.you++; if (s.hsrc != null) seen.her++;
+        const e = P.load(B, s), was = snap(e);
+        for (const x of [...C.ANGLES.filter((a) => a !== s.a).map((a) => ['a', a]), ['r'], ['f'], ['c']]) {
+          const no = E.act(e, x).no, first = snap(e);
+          if (!e.undo.length) { assert.ok(no); continue; }
+          E.act(e, ['u']); assert.strictEqual(snap(e), was, `${lv.id} ${k}: undo of ${x}`);
+          E.act(e, x); assert.strictEqual(snap(e), first, `${lv.id} ${k}: ${x} again`);
+          E.act(e, ['u']); seen.all++;
+        }
+      }
+    }
+    assert.ok(seen.you > 100 && seen.her > 10, JSON.stringify(seen));
+    const T = require('./trace-cases.js').filter((k) => k.again), end = (k, forget) => {
+      const e = E.create(byId(k.level)); k.do.slice(0, -1).forEach((x) => E.act(e, x));
+      if (forget) e.src = e.herSrc = null;
+      E.act(e, k.do[k.do.length - 1]); return snap(e);
+    };
+    for (const id of ['take16', 'bend', 'late', 'stoneRain', 'pressedFlower']) assert.ok(T.some((k) => k.level === id), id);
+    assert.ok(T.some((k) => k.name === 'her'));
+    for (const k of T) {
+      const e = E.create(byId(k.level)); k.do.slice(0, -2).forEach((x) => E.act(e, x));
+      assert.strictEqual(end(k, false), snap(e), `${k.level} ${k.name}`); assert.notStrictEqual(end(k, true), snap(e), `${k.level} ${k.name}: the case tells them apart`);
+    }
+  });
   named('N2 the opening shadow catches', () => {   // river: the press crushed the ice under you; at 150° a shadow lies there
     const lv = { map: ['Sx.--.~.'], lamp: 'L' }, B = C.grids(lv); B.level = lv;
     const s = { c: 6, r: 0, a: 180, face: 0, g: B.press(0, 0) }, e = P.load(B, s), r = E.turn(e, 150);

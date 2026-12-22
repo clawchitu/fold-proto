@@ -236,16 +236,17 @@
   }
 
   // ---------- undo, restart ----------
+  // The save holds whose shadow carries each figure too: undone and done again, a turn ends as it did.
   function pushUndo(e) {
     const s = e.s;
-    e.undo.push({ grid: s.grid.map((row) => row.slice()), char: { ...s.char }, her: s.her && { ...s.her }, face: s.face, angle: e.angle, pressed: e.pressed });
+    e.undo.push({ grid: s.grid.map((row) => row.slice()), char: { ...s.char }, her: s.her && { ...s.her }, face: s.face, angle: e.angle, pressed: e.pressed, src: e.src, herSrc: e.herSrc });
     if (e.undo.length > UNDO_MAX) e.undo.shift();
   }
   function undo(e) {
     const u = e.undo.pop();
     if (!u) return { ev: [], no: 'empty' };
     Object.assign(e.s, { grid: u.grid, char: u.char, her: u.her, face: u.face });
-    Object.assign(e, { angle: u.angle, pressed: u.pressed, mode: L.modeOf(u.angle), src: null, herSrc: null, won: false });
+    Object.assign(e, { angle: u.angle, pressed: u.pressed, mode: L.modeOf(u.angle), src: u.src, herSrc: u.herSrc, won: false });
     return { ev: [] };
   }
   function restart(e) {
