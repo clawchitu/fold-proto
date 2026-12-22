@@ -16,6 +16,19 @@ jobs:
           node-version: 22
       - run: node tools/test.js --all-edges
       - run: node tools/trace.js --self
+      - run: node tools/hints.js
       - run: node tools/check.js
-      - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
-      - run: node tools/relay-page.js && node tools/relay-page.js --phone
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium webkit
+      - run: node tools/page-test.js chromium
+      - run: node tools/page-test.js chromium --phone --levels none
+      - run: node tools/page-test.js webkit --levels none
+      - run: node tools/relay-page.js
+      - run: node tools/relay-page.js --phone

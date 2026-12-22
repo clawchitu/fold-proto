@@ -1,0 +1,208 @@
+// The page in a real browser, with real clicks and drags. After every action its board, figures, face, angle and win must be the engine's, and
+// you, she and every shadow must be DRAWN on their square.
+//   npm i --no-save playwright && npx playwright install chromium webkit
+//   node tools/page-test.js [chromium|webkit] [--levels vol5|all|none] [--phone]
+'use strict';
+const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
+const pw = require(process.env.PLAYWRIGHT || 'playwright');
+const L = require('../logic.js'), LEVELS = require('../levels.js'), C = require('./check.js'), E = require('./engine.js');
+const { solution } = require('./trace.js');
+const args = process.argv.slice(2), opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
+const browserName = args.includes('webkit') ? 'webkit' : 'chromium', which = opt('--levels', 'vol5');
+const viewport = args.includes('--phone') ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+// where a hand can leave the page: not within the magnets
+const ANGLES = [0, 30, 35, 40, 45, 50, 55, 60, 65, 75, 90, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 180];
+const at = (id) => LEVELS.findIndex((l) => l.id === id);
+const said = (s, won) => [s.char.c, s.char.r, s.her && [s.her.c, s.her.r], s.face, s.grid.map((r) => r.join('')).join('/'), won].join();
+let p, checks = 0;
+
+const get = () => p.evaluate(() => { const s = FoldGame.state; return { char: s.char, her: s.her, face: s.face, grid: s.grid, angle: FoldGame.angle, won: FoldGame.won, toast: document.querySelector('#toast').textContent }; });
+async function idle() {
+  let last = '', n = 0;
+  for (let i = 0; i < 150 && n < 3; i++) {
+    await p.waitForTimeout(70);
+    const s = await p.evaluate(() => JSON.stringify([FoldGame.state.char, FoldGame.state.her, FoldGame.state.face, FoldGame.state.grid, FoldGame.angle, !!document.querySelector('.fall')]));
+    n = s === last ? n + 1 : 0; last = s;
+  }
+}
+const drawn = () => p.evaluate(() => {
+  const s = FoldGame.state, cells = FoldGame.cells(), out = [], x = (e) => e.style.getPropertyValue('--x') + ',' + e.style.getPropertyValue('--y');
+  const fig = (name, el, f) => {
+    if (!f || f.c < 0) return;   // the left page, lying aside in the third page's view, has no visible column
+    const c = cells[f.r][f.c], a = el.getBoundingClientRect(), b = c.getBoundingClientRect(), off = Math.hypot(a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2);
+    if (el.parentNode !== c.parentNode || x(el) !== x(c) || off > 4) out.push(`${name} (${f.c},${f.r}) is drawn on ${el.parentNode.id} ${x(el)}, ${Math.round(off)} px off`);
+  };
+  fig('you', document.querySelector('.char:not(.her)'), s.char); fig('she', document.querySelector('.char.her'), s.her);
+  const sh = [...document.querySelectorAll('.shadow')], keys = [...FoldGame.shade.keys()];
+  if (sh.length !== keys.length) out.push(`${sh.length} shadows drawn, ${keys.length} there`);
+  for (const k of keys) { const [q, r] = k.split(',').map(Number), c = cells[r][q]; if (!sh.some((e) => e.parentNode === c.parentNode && x(e) === x(c))) out.push(`no shadow drawn at ${k}`); }
+  return out;
+});
+async function look(what) { checks++; assert.deepStrictEqual(await drawn(), [], what); }
+
+async function level(i) { await p.click('#btn-levels'); await p.locator('#level-grid button.lv').nth(i).click(); await idle(); }
+const track = () => p.evaluate(() => { const r = document.querySelector('#fold').getBoundingClientRect(); return [r.left + 11, r.width - 22, r.top + r.height / 2, FoldGame.angle]; });
+async function slide(to, { release = true } = {}) {
+  const [x, w, y, from] = await track();
+  await p.mouse.move(x + (w * from) / 180, y); await p.mouse.down();
+  for (let k = 1; k <= 12; k++) await p.mouse.move(x + (w * (from + ((to - from) * k) / 12)) / 180, y);
+  if (release) await p.mouse.up();
+}
+async function pull(to) {   // the crease itself; false when the page covers it
+  const g = await p.evaluate(() => { const r = document.querySelector('#grab').getBoundingClientRect(), y = r.top + r.height / 2; const hit = []; for (let x = r.left + 1; x < r.right; x += 2) if (document.elementFromPoint(x, y)?.id === 'grab') hit.push(x); return hit.length ? [hit[hit.length >> 1], y, document.querySelector('#page-left').offsetWidth, FoldGame.angle] : null; });
+  if (!g) return false;
+  await p.mouse.move(g[0], g[1]); await p.mouse.down();
+  for (let k = 1; k <= 15; k++) await p.mouse.move(g[0] - (((to - g[3]) * k) / 15 / 180) * g[2], g[1]);
+  await p.mouse.up(); return true;
+}
+async function tap(c, r) {   // where the square can be hit; false when the lifted page covers it
+  const g = await p.evaluate(([c, r]) => {
+    const el = FoldGame.cells()[r][c], b = el.getBoundingClientRect(), q = (n) => FoldLogic.proj(n % 8);
+    for (const f of [0.5, 0.3, 0.7, 0.15, 0.85]) for (const k of [0.5, 0.3, 0.7]) {
+      const x = b.left + b.width * f, y = b.top + b.height * k, h = document.elementFromPoint(x, y)?.closest('.cell');
+      if (h && (h === el || (FoldGame.mode === 'fold' && h.dataset.r === el.dataset.r && q(+h.dataset.c) === q(c)))) return [x, y];
+    }
+    return null;
+  }, [c, r]);
+  if (g) await p.mouse.click(g[0], g[1]);
+  return !!g;
+}
+const go = (dc, dr) => p.click(`[data-act="go${dc},${dr}"]`);
+
+async function play(lv) {
+  await level(LEVELS.indexOf(lv)); await look(`${lv.id} at the start`);
+  const e = E.create(lv), { acts } = solution(lv, ANGLES) || solution(lv, C.STEPPED);
+  let turns = 0;
+  for (const [i, x] of acts.entries()) {
+    const what = `${lv.id}, action ${i + 1} ${JSON.stringify(x)}`;
+    if (x[0] === 'c' && (await get()).face !== e.s.face) { E.act(e, x); continue; }   // folded down, the third page hands the crease back by itself
+    const n = x[0] === 's' && E.way(e, x[1], x[2]).n;
+    E.act(e, x);
+    if (x[0] === 'a') { if (turns++ % 2 || [110, 120, 155].includes(x[1]) || !(await pull(x[1]))) await slide(x[1]); }   // on the edge of a rule only whole degrees are exact: the slider's
+    else if (x[0] === 's') { if (!(await tap(n.c, n.r))) await go(x[1], x[2]); }
+    else if (x[0] === 'w') assert.ok(await tap(x[1], x[2]), what);
+    else await p.click(x[0] === 'c' ? '#btn-crease' : '#btn-flip');
+    await idle(); await look(what);
+    const s = await get();
+    if (e.s.face === 2 && s.face !== 2) continue;   // it did, already
+    assert.strictEqual(said(s, s.won), said(e.s, e.won), what); assert.ok(Math.abs(s.angle - e.angle) < 0.6, `${what}: ${s.angle}°`);
+  }
+  await p.waitForSelector('#sheet-win:not([hidden])');
+}
+
+const CASES = {
+  async 'a tap in mid-turn lets the turn finish'() {
+    await level(at('turn17'));   // the page taps by itself, at the first frame past 5°: a turn lasts 380 ms, and a click from here can come too late
+    await p.evaluate(() => { window.tappedAt = null; const step = document.querySelector('#bigbar [data-act="go-1,0"]'), look = () => { if (FoldGame.angle > 5) { window.tappedAt = FoldGame.angle; step.click(); } else requestAnimationFrame(look); }; look(); });
+    await p.click('.presets [data-a="180"]'); await p.waitForFunction(() => window.tappedAt != null); const mid = await p.evaluate(() => window.tappedAt);
+    assert.ok(mid > 5 && mid < 180, `tapped at ${mid}°`);
+    await idle(); assert.strictEqual((await get()).angle, 180);
+    await p.click('[data-act="undo"]'); await idle(); const s = await get(); assert.deepStrictEqual([s.angle, s.char.c], [0, 1], 'undo goes back to before the turn, not to the angle in passing');
+    await level(at('thaw')); for (const d of [[0, 1], [1, 0], [1, 0], [1, 0]]) { await go(...d); await idle(); }
+    const from = await get(); await p.click('.presets [data-a="135"]'); await p.waitForFunction(() => FoldGame.angle > 104); await go(0, -1); await idle();
+    const now = await get(), ice = (g) => g.flat().filter((t) => t === 'u').length;
+    assert.strictEqual(now.angle, 135); assert.strictEqual(ice(now.grid) - ice(from.grid), 2, 'it came to rest, and the ice melted');
+    await go(0, -1); await idle(); await slide(180); await idle(); for (const d of [[0, 1], [0, -1]]) { await go(...d); await idle(); } assert.strictEqual((await get()).won, false, 'no way round the melting');
+  },
+  async 'the slider works again after a fall'() {
+    await level(at('first20'));
+    for (let i = 0; i < 2; i++) {
+      await slide(180, { release: false }); await p.waitForTimeout(500); await p.mouse.up(); await idle(); assert.strictEqual((await get()).angle, 0, 'the letter starts again, flat');
+      await slide(60); await idle(); assert.ok(Math.abs((await get()).angle - 60) < 1.1, `the next drag turns the page: ${(await get()).angle}°`);
+      await slide(0); await idle();
+    }
+  },
+  async 'both of you into the wax: said in words'() {
+    await level(at('first20')); await p.click('#btn-crease'); await slide(180); await idle(); await slide(180); await idle(); await go(1, 0); await idle(); await slide(130); await idle(); for (const i of [1, 2]) { await go(1, 0); await idle(); }
+    for (const l of ['zh', 'en', 'ja', 'ko']) { await p.click(`[data-lang="${l}"]`); await p.evaluate(() => FoldGame.tap(3, 2)); assert.strictEqual((await get()).toast, await p.evaluate(() => I18N.t('no.together'))); }
+    await p.click('[data-lang="en"]');
+  },
+  async 'magnets, and the angle that is read'() {
+    await level(at('turn17'));
+    for (const [to, rest] of [[84, 90], [96, 90], [80, 80], [99, 99], [100, 100], [105, 105], [110, 110], [170, 180], [15, 0]]) for (const by of [slide, pull]) {
+      if ((await by(to)) === false) continue;
+      await idle(); const { angle } = await get(); assert.ok(Math.abs(angle - rest) < 1.1, `let go at ${to}°: ${angle}°`);
+      assert.strictEqual(await p.textContent('#angle-num'), `${180 - Math.round(angle)}°`);
+    }
+  },
+  async 'a tap on a covered square says so'() {
+    await level(at('ferry18')); await go(0, -1); await idle(); await slide(150); await idle();
+    const [x, y] = await p.evaluate(() => { const b = FoldGame.cells()[2][1].getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }), was = await get();
+    await p.mouse.click(x, y); await idle(); const s = await get();
+    assert.deepStrictEqual(s.char, was.char); assert.strictEqual(s.toast, await p.evaluate(() => I18N.t('covered')));
+  },
+  async 'the hint stays open, off the squares, until it is put away'() {
+    const seen = () => p.evaluate(() => { const h = document.querySelector('#hint'), q = document.querySelector('#hint-text'), b = h.getBoundingClientRect(); return { open: !h.hidden, text: q.textContent, bottom: b.bottom, top: b.top, all: q.scrollHeight <= q.clientHeight + 1, scrolls: getComputedStyle(q).overflowY === 'auto',
+      title: document.querySelector('.top').getBoundingClientRect().bottom, squares: Math.min(...[...document.querySelectorAll('.page .cell')].map((e) => e.getBoundingClientRect()).filter((x) => x.width).map((x) => x.top)), controls: document.querySelector('.controls').getBoundingClientRect().bottom <= innerHeight + 1 }; });
+    const text = (id, n, l = 'en') => p.evaluate(([id, n, l]) => I18N.levelTexts[l][id][n], [id, n, l]);
+    await level(at('look18')); assert.strictEqual((await seen()).open, false);
+    await p.click('#btn-hint'); assert.strictEqual((await seen()).text, await text('look18', 3), 'the first line first');
+    await p.click('#btn-hint'); assert.strictEqual((await seen()).text, await text('look18', 2), 'then all of it');
+    for (const to of [0, 70, 90, 110, 125, 150]) { await slide(to); await idle(); const s = await seen(); assert.ok(s.top >= s.title && s.bottom <= s.squares + 1 && s.controls, `turned to ${to}°: ${JSON.stringify(s)}`); }
+    if (!(await seen()).all) { assert.ok((await seen()).scrolls); assert.ok(await p.evaluate(() => { const q = document.querySelector('#hint-text'); q.scrollTop = 1e4; return q.scrollTop > 0; }), 'a long one scrolls'); }
+    await p.waitForTimeout(4600); assert.strictEqual((await seen()).open, true, 'it does not go away by itself');
+    for (const l of ['zh', 'ja', 'ko', 'en']) { await p.click(`[data-lang="${l}"]`); assert.strictEqual((await seen()).text, await text('look18', 2, l)); }
+    await p.click('#btn-reset'); await idle(); assert.strictEqual((await seen()).open, true, 'the level started over keeps it');
+    await p.click('#btn-hint'); assert.strictEqual((await seen()).open, false, 'pressed again');
+    await p.click('#btn-hint'); await p.click('#hint-text'); assert.strictEqual((await seen()).open, false, 'tapped');
+    await p.click('#btn-hint'); await p.click('#hint-close'); assert.strictEqual((await seen()).open, false, 'the ×');
+    await p.click('#btn-hint'); await level(at('carry19')); assert.strictEqual((await seen()).open, false, 'the next level starts without it');
+  },
+  async 'a loose stone rolls once for each time the page passes upright'() {
+    const lv = at('hold'), rows = async () => (await get()).grid.map((r) => r.join('')), after = (...to) => { const e = E.create(LEVELS[lv]); for (const a of to) E.act(e, ['a', a]); return e.s.grid.map((r) => r.join('')); };
+    assert.notDeepStrictEqual(after(90, 135), after(90, 89.9, 135), 'one roll more can be seen here');
+    // the first frame of a turn that starts at 90° carries a time from before the turn
+    for (const motion of ['no-preference', 'reduce']) {
+      await p.emulateMedia({ reducedMotion: motion }); await level(lv); await p.click('.presets [data-a="90"]'); await idle(); assert.strictEqual((await get()).angle, 90);
+      await p.evaluate(() => { const raf = window.requestAnimationFrame; window.requestAnimationFrame = (f) => { window.requestAnimationFrame = raf; return raf(() => { window.early = true; f(performance.now() - 60); }); }; });
+      await p.click('.presets [data-a="135"]'); await p.waitForFunction(() => FoldGame.angle === 135, null, { timeout: 10000 }).catch(() => {}); await idle(); assert.strictEqual(await p.evaluate(() => window.early), true);
+      assert.deepStrictEqual([(await get()).angle, await rows()], [135, after(90, 135)], motion);
+    }
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    // a finger that trembles about 90°: every pass counts, as in the engine, no more and no fewer
+    await level(lv); const [x, w, y] = await track(), X = (a) => x + (w * a) / 180, way = [30, 60, 86, 94, 86, 94, 105]; await p.mouse.move(X(0), y); await p.mouse.down();
+    for (const a of way) { await p.mouse.move(X(a), y); await p.waitForTimeout(40); } await p.mouse.up(); await idle();
+    assert.deepStrictEqual(await rows(), after(...way)); assert.deepStrictEqual(after(...way), after(94, 86, 94), 'three passes');
+    await p.click('[data-act="undo"]'); await idle(); assert.deepStrictEqual(await rows(), after(), 'one undo takes the whole drag back');
+  },
+  async 'the big buttons hold their words'() {
+    for (const id of ['first20', 'far19', 'home', 'turn17']) { await level(at(id)); for (const l of ['zh', 'ja', 'ko', 'en']) {
+      await p.click(`[data-lang="${l}"]`);
+      assert.deepStrictEqual(await p.evaluate(() => [...document.querySelectorAll('#bigbar button')].filter((b) => b.offsetWidth).filter((b) => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return t.left < o.left || t.right > o.right || t.top < o.top || t.bottom > o.bottom; }).map((b) => b.textContent)), [], `${id} ${l}`);
+    } }
+    const heard = () => p.evaluate(() => ['row', 'where'].map((a) => document.querySelector(`#bigbar [data-act="${a}"]`).offsetWidth > 0));
+    assert.deepStrictEqual(await heard(), [false, false]);
+    await p.click('#btn-a11y'); await p.click('[data-opt="audio"]'); assert.deepStrictEqual(await heard(), [true, true], 'sound mode');
+    await p.click('[data-opt="audio"]'); assert.deepStrictEqual(await heard(), [false, false]); await p.keyboard.press('Escape');
+  },
+};
+
+// the page with volume five alone, and progress saved by the page that is live
+async function vol5(browser, errors) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vol5-'));
+  require('child_process').execFileSync('node', [path.join(__dirname, 'build-vol5.js'), dir]);
+  const ctx = await browser.newContext({ viewport }), q = await ctx.newPage(); q.on('pageerror', (e) => errors.push('vol5: ' + e));
+  await q.addInitScript(() => { if (!localStorage.getItem('fold.done')) { localStorage.setItem('fold.done', '[0,5,22]'); localStorage.setItem('fold.lang', 'en'); localStorage.setItem('fold.a11y', '{"audio":false,"speak":false,"hc":false,"big":false,"motor":false}'); } });
+  await q.goto('file://' + path.join(dir, 'index.html')); await q.waitForTimeout(900);
+  assert.deepStrictEqual(await q.evaluate(() => [FoldGame.levels.length, FoldGame.levels[0].id, FoldGame.demo]), [24, 'turn17', false]);
+  assert.strictEqual(await q.isVisible('#bigbar'), false, 'a saved choice is kept'); assert.strictEqual(await q.isVisible('#btn-lean'), true);
+  await q.click('#btn-hint'); assert.ok((await q.textContent('#hint-text')).length > 20 && !(await q.evaluate(() => FoldGame.demo)), 'the hint, not the ghost hand');
+  await q.click('#btn-levels'); assert.deepStrictEqual(await q.evaluate(() => [...document.querySelectorAll('#level-grid .lv')].map((b, i) => (b.classList.contains('done') ? i : -1)).filter((i) => i >= 0)), [0, 5, 22], 'old progress is read at the same levels');
+  assert.strictEqual(await q.evaluate(() => document.querySelectorAll('#level-grid h3').length), 5, 'one volume, four chapters');
+  await ctx.close(); fs.rmSync(dir, { recursive: true });
+}
+
+(async () => {
+  const browser = await pw[browserName].launch(), errors = [], ctx = await browser.newContext({ viewport }), t0 = Date.now();
+  p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
+  await p.addInitScript(() => { for (const [k, v] of [['fold.intro', '1'], ['fold.layerRule', '1'], ['fold.lang', 'en']]) localStorage.setItem(k, v); });
+  await p.goto('file://' + path.join(__dirname, '..', 'index.html'));
+  let bad = 0; const run = async (name, f) => { try { await f(); console.log('ok ' + name); } catch (e) { bad++; console.log('✗ ' + name + '\n  ' + e.message); await p.mouse.up(); } };
+  for (const [name, f] of Object.entries(CASES)) await run(name, f);
+  await run('volume five alone', () => vol5(browser, errors));
+  if (which !== 'none') for (const lv of LEVELS) if (which === 'all' || lv.chapter >= 17) await run(lv.id, () => play(lv));
+  if (errors.length) { bad++; console.log('page errors:\n  ' + errors.join('\n  ')); }
+  await browser.close();
+  console.log(`${browserName} ${viewport.width}×${viewport.height}: ${bad ? bad + ' FAILED' : 'all right'}, ${checks} looks at where things are drawn, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  process.exit(bad ? 1 : 0);
+})();
