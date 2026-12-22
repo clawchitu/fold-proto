@@ -170,15 +170,15 @@ Files by volume: chapters 1–4, 5–8, 9–12, 13–16, 17–20.
 
 ## 12. The files
 
-Written with the rules of volume five as they are since 2026-12-22 (A2). The solver and the engine agree on every edge (`tools/parity.js`), so nothing here is provisional.
+Written with the rules of volume five as they are since 2026-12-22 (A2). The solver and the engine agree on every edge (`tools/parity.js`), so nothing here is provisional. The first line of each file names the commit, so the checksum leaves it out: `tail -n +2 vol1.jsonl | shasum -a 256`.
 
-| File | Lines | Bytes | SHA-256, first 16 digits |
+| File | Lines | Bytes | SHA-256 without the first line, 16 digits |
 |---|---|---|---|
-| `vol1.jsonl` | 5328 | 321226 | `2217755b50d7fd60` |
-| `vol2.jsonl` | 5936 | 374486 | `7a62e384183fd7de` |
-| `vol3.jsonl` | 4652 | 310914 | `743a43e355870bae` |
-| `vol4.jsonl` | 3926 | 260615 | `58a75369d5f8cce7` |
-| `vol5.jsonl` | 12255 | 763825 | `d1713cb61bc9e71b` |
+| `vol1.jsonl` | 5328 | 321218 | `d02fd099151e4725` |
+| `vol2.jsonl` | 5936 | 374478 | `dab5deb4cfa222c2` |
+| `vol3.jsonl` | 4652 | 310906 | `97a0d014d8072b7d` |
+| `vol4.jsonl` | 3926 | 260607 | `fe495855cd6d2648` |
+| `vol5.jsonl` | 12255 | 763817 | `d2093b5f7b4ab106` |
 
 What A2 changed in them, against the ones written by A1:
 
