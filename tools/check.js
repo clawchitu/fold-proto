@@ -579,7 +579,8 @@ function report(lv, withDifficulty = true) {
   return out;
 }
 
-module.exports = { stepTo, solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
+const isWin = (B, s) => L.isWin(worldOf(B, s), L.modeOf(s.a));
+module.exports = { keyOf, isWin, stepTo, solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
 if (require.main !== module) return;
 require('./test.js');   // logic.js unit tests (crush causes, block reasons); throws on failure
 const GEN = require('./gen.js');   // metric v3 (difficulty-postmortem.md §3): solution length, decoys, wrong turns. Loaded here to avoid a require cycle.

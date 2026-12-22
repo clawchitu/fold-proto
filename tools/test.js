@@ -569,3 +569,43 @@ console.log('ferry tests passed');
   assert.strictEqual(C.move(B17, { c: 6, r: 2, a: 125, face: 0, g: 0, hc: 3, hr: 1 }, 180), null, 'solver: same from 125');
 }
 console.log('seal tests passed');
+
+// tools/engine.js: the order things happen in while the hinge turns (docs/trace-format.md).
+{
+  const E = require('./engine.js'), types = (r) => r.ev.map((x) => x.type);
+  // sub-steps: 5° at a time from where the hinge is, the last one shorter; a refused action leaves nothing to undo
+  let e = E.create({ map: ['S..-x...'] });
+  E.act(e, ['a', 123.5]); assert.strictEqual(e.angle, 123.5); assert.deepStrictEqual([...E.shade(e).keys()], ['3,0']);
+  assert.strictEqual(E.act(e, ['s', -1, 0]).no, 'edge'); assert.strictEqual(e.undo.length, 1);
+  E.act(e, ['u']); assert.strictEqual(e.angle, 0); assert.strictEqual(E.act(e, ['u']).no, 'empty');
+  // a death sends you home and the page goes on, pressing; stopOnDeath leaves it where it happened, unpressed
+  const lv = { map: ['S.kD..x.'] };
+  e = E.create(lv); e.s.char = { c: 1, r: 0 };
+  assert.deepStrictEqual(types(E.turn(e, 180)), ['die', 'press']); assert.deepStrictEqual([e.angle, e.s.char.c, e.pressed], [180, 0, true]);
+  e = E.create(lv); e.s.char = { c: 1, r: 0 };
+  assert.deepStrictEqual(types(E.turn(e, 180, { stopOnDeath: true })), ['die']); assert.deepStrictEqual([e.angle, e.s.char.c, e.pressed], [155, 0, false]);
+  // one press per shutting, however the shut book is moved
+  e = E.create({ map: ['S..I-...', '........'] }); assert.ok(types(E.turn(e, 160)).includes('press')); assert.ok(!types(E.turn(e, 180)).includes('press'));
+  // she dies: both go home; undo brings both back
+  e = E.create({ map: ['.S.....G', '........'], reply: true });
+  E.act(e, ['s', 0, 1]); assert.deepStrictEqual([e.s.char, e.s.her], [{ c: 1, r: 1 }, { c: 7, r: 1 }]);
+  E.act(e, ['u']); assert.deepStrictEqual([e.s.char, e.s.her], [{ c: 1, r: 0 }, { c: 7, r: 0 }]);
+  // a trifold is laid out flat by a death, and the turn ends there
+  e = E.create({ map: ['...-----...S'], trifold: true }); assert.strictEqual(E.act(e, ['a', 180]).ev[0].cause, 'off'); assert.deepStrictEqual([e.angle, e.pressed], [0, false]);
+}
+console.log('engine tests passed');
+
+// The solver against the engine (tools/parity.js): every edge the solver explores ends in the same state in the game. A sample of the states
+// here; `node tools/test.js --all-edges` replays every edge of every level (CI), and then every known disagreement must still occur: a fixed
+// one has to leave the list.
+{
+  const P = require('./parity.js'), C = require('./check.js'), LEVELS = require('../levels.js');
+  const all = process.argv.includes('--all-edges'), every = all ? 1 : 16, out = { edges: 0, states: 0, known: {}, bad: [] };
+  P.run(LEVELS, { angles: C.ANGLES, every }, out); P.run(LEVELS, { angles: C.STEPPED, every }, out);
+  assert.strictEqual(out.bad.length, 0, `solver and engine disagree on ${out.bad.length} edges, the first: ${JSON.stringify(out.bad[0], null, 1)}`);
+  // design-hard-pass.md §8.3 (D7): solver and engine agree on her being crushed as the book closes, on the board it was reported for
+  const d7 = P.run([{ id: 'd7', map: ['---Gx-S.', '--.--x..', '-.-x--.x'], reply: true }], { angles: C.ANGLES });
+  assert.deepStrictEqual([d7.bad.length, d7.known], [0, {}], 'D7: every edge of the board, no disagreement and no exception');
+  if (all) for (const k of Object.keys(P.KNOWN)) assert.ok(out.known[k], `${k} no longer occurs: delete it from tools/parity.js KNOWN`);
+  console.log(`solver = engine on ${out.edges} edges (${all ? 'all' : `1 state in ${every}`}); known disagreements: ${Object.entries(out.known).map(([k, v]) => `${k} ${Object.values(v).reduce((a, b) => a + b, 0)}`).join(', ')}`);
+}
