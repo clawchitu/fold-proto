@@ -35,7 +35,7 @@
   const tri = () => !!state && F.trifold(state);
   ui.third = document.createElement('div'); ui.third.className = 'page third'; ui.third.id = 'page-third'; ui.third.hidden = true;
   ui.third.innerHTML = '<div class="light"></div>'; ui.right.appendChild(ui.third);
-  ui.book.addEventListener('click', (e) => { if (!e.target.closest('.cell') && e.target !== ui.grab && state && !g.won && !demo) { const u = underneath(e); if (covered(u)) sayCovered(u.c, u.r); } });   // on its margin, over a square of the flat page
+  ui.book.addEventListener('click', (e) => { if (!e.target.closest('.cell') && e.target !== ui.grab && state && !g.won && !demo) { const u = underneath(e); if (covered(u)) { if (relay() && (dawnSteps || E.route(g, u).path)) onTap(u.c, u.r); else sayCovered(u.c, u.r); } } });   // on its margin, over a square of the flat page
   ui.crease = document.createElement('button'); ui.crease.id = 'btn-crease'; ui.crease.className = 'crease'; ui.crease.hidden = true;
   ui.crease.setAttribute('aria-keyshortcuts', 'P'); ui.crease.setAttribute('aria-pressed', 'false');
   $('#btn-flip').after(ui.crease);
@@ -154,7 +154,7 @@
   function build() {
     hintRung = 0; if (hintAt !== index) closeHint();   // a level started over keeps its hint open
     const lv = LEVELS[index];
-    clearTimeout(fallT); fallT = null; letGo = false; lag = false; cancelTween(); dropDawn();
+    clearTimeout(fallT); fallT = null; letGo = false; lag = false; sliding = false; cancelTween(); dropDawn();
     g = E.create(lv); state = g.s; trail = []; nightTrail = [];
     // paper per volume: vol. 1 xuan paper (levels 1–25), vol. 2 letter paper with a printed grid (design-v2c1.md §2)
     document.body.dataset.paper = lv.chapter || index >= 25 ? 'letter' : 'xuan';
@@ -741,7 +741,7 @@
     stopWalk(); cancelTween(); clearTimeout(fallT); fallT = null; letGo = false;
     for (const f of [charEl, herEl]) if (f) f.classList.remove('fall');
     for (let mid = true; mid && g.undo.length;) { const u = g.undo[g.undo.length - 1]; mid = u.mid; if (u.trail) { trail = u.trail; nightTrail = u.nightTrail; } E.undo(g); }
-    if (relay()) { daylight(); header(); closeHint(); }   // vol. 6: back through the dawn, into the night
+    if (relay()) { tiltHold = true; daylight(); header(); freshHint(); }   // vol. 6: back through the dawn, into the night
     angle = g.angle; shade = E.shade(g);
     document.body.dataset.face = state.face;
     ui.sheetWin.hidden = true; charEl.classList.remove('joy'); if (herEl) herEl.classList.remove('joy');
@@ -770,6 +770,8 @@
     if (ui.hint.contains(document.activeElement)) $('#btn-hint').focus();
     hintShown = null; ui.hint.hidden = true;
   }
+  // vol. 6: the pass may be another one now — a hint for the other one goes, and the book takes its room back
+  function freshHint() { if (ui.hint.hidden) return; if (ui.hintText.textContent !== texts()[hintShown]) closeHint(); layout(); }
 
   // ---------- vol. 6 「过年」: one sheet, walked twice (docs/design-vol6.md) ----------
   const copyTrail = (tr) => tr.map((k) => ({ page: k.page, pts: k.pts.map((p) => p.slice()) }));
@@ -830,7 +832,7 @@
       [long ? 600 : 200, () => { charEl.classList.add('gone'); sound.leave(); }],
       [300, () => {
         sound.air(); ui.toast.classList.remove('show'); door.classList.remove('lit');
-        nightTrail = trail; trail = []; hintRung = 0; closeHint();
+        nightTrail = trail; trail = []; hintRung = 0; freshHint();
         b.add('dawning'); clearTimeout(breakDay.t); breakDay.t = setTimeout(() => b.remove('dawning', 'long-dawn'), long ? 3000 : 1900);
         if (!quick) for (const el of shadowEls.values()) { const old = el.cloneNode(); old.classList.add('fades'); el.parentNode.appendChild(old); setTimeout(() => old.remove(), long ? 1400 : 700); }
         shade = E.shade(g); daylight(quick); paintTiles(); settling(); applyAngle();
@@ -851,7 +853,7 @@
   // The pass you are in, from its beginning: the evening's sheet, or the morning's as he left it. Undo still steps back before it.
   function restartPass() { save(); cancelTween(); stopWalk(); E.restart(g, false); tiltHold = true; freshPass(); }
   function freshPass() {   // shown: the engine stands there already
-    settling(); lag = false; angle = g.angle; shade = E.shade(g); trail = []; hintRung = 0; closeHint();
+    settling(); lag = false; angle = g.angle; shade = E.shade(g); trail = []; hintRung = 0; freshHint();
     charEl.classList.remove('joy', 'fall');
     paintTiles(); buildTabs(); placeChar(true); daylight(); header(); applyAngle();
   }
@@ -1009,6 +1011,9 @@
   const slideEnd = () => { if (sliding) { sliding = false; letDown(); } };
   ui.slider.addEventListener('change', slideEnd);
   ui.slider.addEventListener('pointerup', slideEnd);
+  // A call, a swipe from the edge, another app: the finger is gone without a word. Left “held”, every later action would count as part of this drag, and one undo would take them all.
+  ui.slider.addEventListener('pointercancel', slideEnd);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) slideEnd(); });
   ui.slider.addEventListener('pointerdown', () => { sliding = false; });
 
   // drag the crease: pull left to close
@@ -1052,7 +1057,7 @@
       tiltOn = !tiltOn;
       ui.tilt.classList.toggle('on', tiltOn);
       ui.tilt.textContent = t(tiltOn ? 'tiltOn' : 'tilt');
-      if (tiltOn) { hold(); tiltA = angle; window.addEventListener('deviceorientation', onTilt); toast(t('tiltHow')); }
+      if (tiltOn) { hold(); tiltHold = false; tiltA = angle; window.addEventListener('deviceorientation', onTilt); toast(t('tiltHow')); }
       else window.removeEventListener('deviceorientation', onTilt);
     };
   }

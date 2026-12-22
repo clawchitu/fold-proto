@@ -95,6 +95,45 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     if (relay) { await open(180); await p.evaluate(() => FoldGame.foldTo(90)); await p.waitForTimeout(600); await p.evaluate(() => FoldGame.foldTo(180)); await p.waitForTimeout(600); assert.strictEqual(await p.evaluate(() => window.passes), 0, 'shut, 90°, shut: never past upright'); }
   }
   console.log('a trembling hand: one pass');
+  // What the review of 12-22 found on the page (docs/design-vol6.md has the rules)
+  {
+    const open = async (id) => { await p.goto(`${root0}?level=${id}`); await p.evaluate(() => I18N.setLang('en')); await p.waitForTimeout(400); }, cell = () => p.evaluate(() => document.documentElement.style.getPropertyValue('--cell'));
+    const at = () => p.evaluate(() => { const s = FoldGame.state; return [s.phase, s.char.c, s.char.r, Math.round(FoldGame.angle)]; });
+    // the finger is taken off the slider without a word (a call, another app): the actions after it are undone one by one
+    for (const lost of ['pointercancel', 'hidden']) {
+      await open('bridge21');
+      await p.evaluate((how) => { const s = document.querySelector('#fold'); s.dispatchEvent(new PointerEvent('pointerdown')); s.value = 45; s.dispatchEvent(new Event('input')); if (how === 'hidden') { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; } else s.dispatchEvent(new PointerEvent(how)); }, lost);
+      await p.waitForTimeout(400); for (const c of [1, 2]) { await p.evaluate((x) => FoldGame.tap(x, 0), c); await p.waitForTimeout(400); }
+      for (const want of [[0, 1, 0, 45], [0, 0, 0, 45], [0, 0, 0, 0]]) { await p.evaluate(() => FoldGame.undo()); assert.deepStrictEqual(await at(), want, lost + ': one undo, one action'); }
+    }
+    // an undo keeps the hint open; the dawn puts it away, and the book takes its room back
+    await open('bridge21'); const size = await cell(); await p.evaluate(() => FoldGame.tap(1, 0)); await p.waitForTimeout(400); await p.click('#btn-hint'); await p.click('#btn-hint'); await p.click('#btn-undo'); await p.waitForTimeout(500);
+    assert.ok(await p.isVisible('#hint'), 'the hint stays through an undo');
+    await p.evaluate(() => FoldGame.foldTo(90)); await p.waitForTimeout(700); await p.evaluate(() => FoldGame.tap(7, 1)); await p.waitForFunction(() => FoldGame.state.phase === 1 && !document.querySelector('.char.gone') && I18N.t('relay.day') === document.querySelector('#level-line').textContent.split(' · ')[0]);
+    assert.ok(!(await p.isVisible('#hint'))); assert.strictEqual(await cell(), size, 'the book is as large as before the hint');
+    // a tap through the margin of the leaning page reaches the square under it
+    await open('bridge21'); await p.evaluate(() => FoldGame.foldTo(145)); await p.waitForTimeout(1200);
+    const m = await p.evaluate(() => { const b = FoldGame.cells()[1][1].getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; return [x, y, document.elementFromPoint(x, y).id]; });
+    assert.strictEqual(m[2], 'page-right'); await p.mouse.click(m[0], m[1]); await p.waitForTimeout(700); assert.deepStrictEqual(await at(), [0, 1, 1, 145], 'the margin lets the tap through');
+    // what is shown is said: the stone that rolled as the page came to stand, at the end of the turn's own line — and a hand that never stands still does not keep it back
+    await open('bridge21'); await p.click('.presets [data-a="90"]'); await p.waitForTimeout(1100);
+    const [shown, said] = await p.evaluate(() => [document.querySelector('#toast').textContent, document.querySelector('#live').textContent]); assert.ok(shown && said.includes(shown), `shown: ${shown} said: ${said}`);
+    await open('bridge21'); assert.ok(await p.evaluate(async () => { const s = document.querySelector('#fold'), said = []; s.dispatchEvent(new PointerEvent('pointerdown')); for (let i = 0; i < 60; i++) { s.value = 95 + (i % 2); s.dispatchEvent(new Event('input')); await new Promise((ok) => setTimeout(ok, 50)); said.push(document.querySelector('#live').textContent); } s.dispatchEvent(new Event('change')); return said.some((x) => x.includes(I18N.t('relay.filled', { pos: I18N.t('pos', { r: 2, c: 6 }) }))); }), 'said while the hand still trembles');
+    // under the night lamp a stone on the right page casts no shadow, and is not said to
+    await p.goto(`${root0}?board=S.....xG`); await p.evaluate(() => I18N.setLang('en')); await p.waitForTimeout(400);
+    { const said = await p.evaluate(() => FoldA11y.label(6, 0)); assert.ok(/stone/.test(said) && !/shadow/.test(said), said); }
+    // the squares a screen reader touches, and the ring of the keyboard, lie on the squares that are drawn
+    await open('road22'); const off = () => p.evaluate(() => Math.max(...[...document.querySelectorAll('#a11y-grid [role=gridcell]')].map((e) => { const a = e.getBoundingClientRect(), b = FoldGame.cells()[e.dataset.r][e.dataset.c].getBoundingClientRect(); return Math.hypot(a.x - b.x, a.y - b.y); })));
+    for (const a of [90, 125, 150, 180, null, 90]) { await p.evaluate((x) => (x == null ? FoldGame.undo() : FoldGame.foldTo(x)), a); await p.waitForTimeout(1100); assert.ok((await off()) < 2, `at ${a}: ${await off()} px off`); }
+    // tilting: an undo is not taken back by the phone that has not moved
+    if (phone) {
+      await open('bridge21'); await p.evaluate(() => { DeviceOrientationEvent.requestPermission = undefined; });
+      const tilt = (g) => p.evaluate(async (gamma) => { for (let i = 0; i < 25; i++) { window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma })); await new Promise((ok) => setTimeout(ok, 16)); } }, g);
+      await p.click('#btn-tilt'); await tilt(20); await p.evaluate(() => FoldGame.tap(1, 0)); await p.waitForTimeout(400); await tilt(50); assert.strictEqual((await at())[3], 129); await p.click('#btn-undo'); await tilt(50); assert.deepStrictEqual(await at(), [0, 0, 0, 51], 'undone, and it stays so');
+      await tilt(20); await tilt(40); assert.strictEqual((await at())[3], 103, 'the phone takes hold again where the book lies');
+    }
+  }
+  console.log('the hint, the lost finger, the margin, the spoken line');
   assert.deepStrictEqual(errors, []);
   await browser.close(); server.close();
 })().catch((e) => { console.error(e.message); process.exit(1); });

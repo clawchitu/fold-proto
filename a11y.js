@@ -34,7 +34,7 @@
   }
   function setOpt(k, v, quiet) {
     opts[k] = v; save(); apply();
-    if (k === 'audio' && v) { G.sound.ensure(); if (G.demo) G.endDemo(true); clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); }
+    if (k === 'audio' && v) { G.sound.ensure(); if (G.demo) G.endDemo(true); clearTimeout(flushT); flushT = null; pend = newPend(); saidAngle = Math.round(G.angle); }
     if (quiet) return;
     say(t(v ? 'optOn' : 'optOff', { name: t('opt.' + k) }) + (k === 'audio' && v ? t('audioIntro') : ''));
   }
@@ -184,7 +184,7 @@
     } else {
       const col = t('col', { c: m + 1 });
       if (tl === 'x' && M === 'g') extra = t('stoneGlued', { col });
-      else if (tl === 'x') extra = t('stoneShadow', { col });
+      else if (tl === 'x') { if (F.lampOf(st).includes('R')) extra = t('stoneShadow', { col }); }   // under the left-bank lamp alone it casts none
       else if (tl === 'g' && M === 'x') extra = t('glueTakes');
       else if (tl === 'k' && M === 'D') extra = t('keyOpens', { col });
       else if ((tl === 'i' || tl === 'I') && M === '-') extra = t('inkTo', { col });
@@ -230,10 +230,10 @@
     if (placeQ) return; placeQ = true;
     requestAnimationFrame(() => {
       placeQ = false;
-      const cells = G.cells();
+      const cells = G.cells(), o = gridEl.getBoundingClientRect();   // the stage has a perspective: what is `fixed` in it is measured from the stage, not from the window
       gcells.forEach((row, r) => row.forEach((el, c) => {
         const b = cells[r][c].getBoundingClientRect(), s = el.style;
-        s.left = b.left + 'px'; s.top = b.top + 'px'; s.width = b.width + 'px'; s.height = b.height + 'px';
+        s.left = b.left - o.left + 'px'; s.top = b.top - o.top + 'px'; s.width = b.width + 'px'; s.height = b.height + 'px';
       }));
     });
   }
@@ -284,16 +284,17 @@
     else if (lost && !pend.connected) pend.lost = true;
   }
   const said = (events) => events.filter((e) => ['door', 'ink', 'bleed', 'glue'].includes(e.type));   // the presses this line has words for (a crane's flight used to be read as glue)
-  const newPend = () => ({ mode: false, connected: false, lost: false, shade: false, stamp: [], fell: '' });
+  const newPend = () => ({ mode: false, connected: false, lost: false, shade: false, stamp: [], fell: '', notes: [], due: 0 });
   pend = newPend();
 
-  let flushT, saidAngle = 0, intro = null;
-  function soon() { clearTimeout(flushT); flushT = setTimeout(flush, G.reduced.matches ? 120 : 260); }
+  let flushT = null, saidAngle = 0, intro = null;
+  function soon() { clearTimeout(flushT); if (pend.due && performance.now() > pend.due) return flush(); flushT = setTimeout(flush, G.reduced.matches ? 120 : 260); }
   function flush() {
-    clearTimeout(flushT);
+    clearTimeout(flushT); flushT = null;
     const a = Math.round(G.angle), mode = G.mode, p = pend; pend = newPend();
     if (intro && !G.demo) { if (a === 0) { say(intro); intro = null; saidAngle = 0; rebase(); relabel(); } return; }
-    if (G.demo || (a === saidAngle && !p.mode && !p.connected && !p.shade && !p.stamp.length && !p.fell)) return;
+    if (G.demo || (a === saidAngle && !p.mode && !p.connected && !p.shade && !p.stamp.length && !p.fell && !p.notes.length)) return;
+    if (a === saidAngle && !p.mode && !p.connected && !p.shade && !p.stamp.length && !p.fell) return say([...new Set(p.notes)].join(t('semi')));
     saidAngle = a;
     const parts = [];
     if (p.mode) {
@@ -312,7 +313,7 @@
       if (on.length) parts.push(t('shadowOn', { cells: on.map(([c, r]) => pos(c, r)).join(t('list')) }));
       else if (p.shade && !G.shade.size) parts.push(t('shadowGone'));
     }
-    say(parts.join(t('sep')));
+    say([parts.join(t('sep')), ...new Set(p.notes)].join(t('semi')));
     relabel();
     // let the ear follow the right page: replay its half of your row where it now is
     const s = sfx();
@@ -334,6 +335,7 @@
     if (gridActive && (!ae || ae === document.body || ae.closest('[hidden]') || gridEl.contains(ae))) setTimeout(() => focusCell(st.char.c, st.char.r), 30);
   });
   bus.on('layout', place);
+  $('#book').addEventListener('transitionend', (e) => { if (e.target.matches('.book, .page')) place(); });   // the camera has come round, the book lies where the undo left it
   // ch. 12: a crease was switched (or the letter laid flat again): the visible columns changed — rebuild the grid, keep focus
   bus.on('view', () => { const had = gridActive && gridEl.contains(document.activeElement); buildGrid(); rebase(); if (had) { const ch = G.state.char; focusCell(Math.max(0, ch.c), ch.r); } });
   bus.on('angle', () => {
@@ -408,17 +410,19 @@
   bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer);
   bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
   bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive && !document.querySelector('.sheet:not([hidden])')) focusCell(ch.c, ch.r); });
-  bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) })); });
+  bus.on('undo', () => { clearTimeout(flushT); flushT = null; pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) })); });
   // vol. 6: the day broke — she stands at home on the sheet he left
   // … or a pass began again (a death, 「只重来早上」): the reason, then who stands where
   const freshPass = ({ text }) => {
-    clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place();
+    clearTimeout(flushT); flushT = null; pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place();
     const ch = G.state.char, end = /[。.]$/.test(text) ? '' : 'zh ja'.includes(I.lang) ? '。' : '.';
     say(text + end + ('zh ja'.includes(I.lang) ? '' : ' ') + t(G.state.phase ? 'relay.where' : 'relay.whereHe', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) }));
     if (gridActive && !document.querySelector('.sheet:not([hidden])')) focusCell(ch.c, ch.r);
   };
   bus.on('dawn', freshPass); bus.on('passAgain', freshPass);
-  bus.on('toast', (t) => say(t));
+  // What the turn did (a stone rolled, the crane flew) goes at the end of the turn's own line: said at once, that line would cut it off unheard.
+  // A hand, or a tilting phone, that never quite stands still waits no longer than a second and a half.
+  bus.on('toast', (text) => { if (flushT && !intro) { pend.notes.push(text); pend.due ||= performance.now() + 1500; } else say(text); });
   bus.on('win', ({ text, next }) => {
     say(t('win', { text: text.replace(/[。.]$/, ''), next }));
     if (fx) setTimeout(() => fx.motif(0, 1), 700);
