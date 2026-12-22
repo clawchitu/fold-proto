@@ -595,17 +595,151 @@ console.log('seal tests passed');
 }
 console.log('engine tests passed');
 
+// The rules of volume five where the solver, the engine and the page once disagreed (docs/design-ch3/12/13/15/17/19/20, lines of 2026-12-22).
+{
+  const E = require('./engine.js'), C = require('./check.js'), P = require('./parity.js'), LEVELS = require('../levels.js');
+  const byId = (id) => LEVELS.find((l) => l.id === id), types = (r) => r.ev.map((x) => x.type);
+  const named = (name, fn) => { try { fn(); } catch (e) { e.message = `[${name}] ${e.message}`; throw e; } };
+  const world = (lv, over) => { const B = C.grids(lv); B.level = lv; const s = { c: 0, r: 0, a: 0, face: 0, g: 0, ...over }; return { B, s, e: P.load(B, s) }; };
+
+  named('findPath shut = single steps', () => {   // D1: a tap in the shut book walks what single steps walk, square by square
+    let n = 0;
+    for (const lv of LEVELS) {
+      const s = L.create(lv); L.stamp(s);
+      const at = new Map([[s.char.c + ',' + s.char.r, 0]]), queue = [s.char];   // steps to every real square
+      while (queue.length) { const cur = queue.shift(); for (const t of L.neighbours(s, cur, 'fold')) if (!at.has(t.c + ',' + t.r)) { at.set(t.c + ',' + t.r, at.get(cur.c + ',' + cur.r) + 1); queue.push(t); } }
+      for (let r = 0; r < s.h; r++) for (let q = 0; q < L.N; q++) {
+        const d = Math.min(...[q, L.mirror(q)].map((c) => at.get(c + ',' + r) ?? Infinity)), path = L.findPath(s, { c: q, r }, 'fold');
+        assert.strictEqual(path ? path.length : Infinity, d, `${lv.id} stack ${q},${r}`);
+        let cur = s.char; for (const t of path || []) { assert.ok(L.neighbours(s, cur, 'fold').some((x) => x.c === t.c && x.r === t.r)); cur = t; n++; }
+      }
+    }
+    assert.ok(n > 500);
+  });
+  named('shut wobble holds', () => {   // D2, 15-2: the press crushed the ice under you; the shut book holds you until it opens
+    const lv = { map: ['Sx....~.'] }, B = C.grids(lv); B.level = lv;
+    const s = { c: 6, r: 0, a: 180, face: 0, g: B.press(0, 0) }, e = P.load(B, s);
+    assert.strictEqual(B.grids[s.g][0][6], '-');
+    assert.deepStrictEqual(types(E.turn(e, 160)), []); assert.deepStrictEqual(types(E.turn(e, 180)), []);
+    assert.deepStrictEqual([e.s.char.c, e.angle], [6, 180]);
+    assert.deepStrictEqual(types(E.turn(e, 150)), ['die'], 'it opens: nothing under you');
+    assert.strictEqual(C.move(B, s, 165).a, 165, 'the solver holds too'); assert.strictEqual(C.move(B, s, 150), null);
+  });
+  named('no re-press shut to shut', () => {   // D3: one press per shutting
+    const lv = { map: ['S..I-...', '...-....', '...-....'] }, B = C.grids(lv);
+    const shut = C.move(B, { c: 0, r: 0, a: 0, face: 0, g: 0 }, 165), on = C.move(B, shut, 180);
+    assert.notStrictEqual(shut.g, 0); assert.strictEqual(on.g, shut.g);
+    assert.deepStrictEqual(['print', 'over'].map((id) => C.solve(byId(id), C.STEPPED).cost), [3, 5], 'no level is cheaper in 15° steps for a press that is not there');
+  });
+  named('herOff on a flat close', () => {   // D4: the open third page takes her off the book: the level starts again
+    const lv = byId('send20'), e = E.create(lv), r = E.act(e, ['a', 180]);
+    assert.deepStrictEqual(r.ev.map((x) => x.cause), ['herOff']); assert.deepStrictEqual([e.angle, e.s.face, e.pressed], [0, 0, false]);
+    assert.strictEqual(L.herCause({ ...L.create(lv) }, 180), 'herOff');
+  });
+  named('win after a ride', () => {   // D5: her shadow brings her onto your square, the book still leaning
+    const { e } = world({ map: ['-S-...Gx'], reply: true }, { c: 1, a: 120, hc: 2, hr: 0 });
+    assert.deepStrictEqual(types(E.turn(e, 140)), ['herSlide', 'win']); assert.strictEqual(e.mode, 'open');
+  });
+  named('export ships gen needsPass', () => {   // D6
+    const { expect } = require('./export.js');
+    for (const id of ['pass19', 'far19', 'first20']) assert.strictEqual(expect(byId(id)).needsPass, true, id);
+  });
+  named('slip: what it says about distance', () => {   // D8: slip.send.body, measured (docs/design-ch20.md §1)
+    const gap = (e) => L.proj(e.s.her.c) - L.proj(e.s.char.c), lv = { map: ['.S..----..G.', '....--------'], trifold: true, reply: true };
+    const fold = (e) => { E.act(e, ['c']); E.act(e, ['a', 180]); E.act(e, ['c']); assert.strictEqual(e.s.face, 3); return gap(e); };
+    const a = E.create(lv), d0 = fold(a);
+    E.act(a, ['s', -1, 0]); assert.strictEqual(gap(a), d0, 'folded, walking changes nothing');
+    const b = E.create(lv); E.act(b, ['s', -1, 0]); assert.strictEqual(Math.abs(fold(b) - d0), 2, 'a step taken flat: two stacks');
+    const waits = (flat) => { const e = E.create(lv); e.s.her = { c: 8, r: 0 }; if (flat) { E.act(e, ['s', 1, 0]); return fold(e); } fold(e); const ev = E.act(e, ['s', -1, 0]).ev; return [types({ ev }), gap(e)]; };
+    const base = E.create(lv); base.s.her = { c: 8, r: 0 }; const at8 = fold(base);
+    assert.strictEqual(Math.abs(waits(true) - at8), 1, 'a wait while flat: one'); const w = waits(false);
+    assert.ok(w[0].includes('herWait')); assert.strictEqual(Math.abs(w[1] - at8), 1, 'a wait while folded: one');
+  });
+
+  named('N1 a pause keeps the shadow', () => {   // the stone that began to carry you goes on carrying you, wherever the hinge rests
+    const lv = { map: ['S..-xx..'] }, B = C.grids(lv), s = { c: 3, r: 0, a: 110, face: 0, g: 0 };
+    const straight = C.move(B, s, 140), paused = C.move(B, C.move(B, s, 125), 140);
+    assert.strictEqual(paused.c, straight.c);
+    const e = P.load(Object.assign(B, { level: lv }), s); E.turn(e, 125); E.rest(e); E.turn(e, 140); assert.strictEqual(e.s.char.c, straight.c);
+  });
+  named('undo gives the shadow back', () => {   // a turn, undone and done again, ends as it did: reachable states of all levels, and every one where the remembered shadow is not the one a fresh look finds
+    const G = require('./gen.js'), every = process.argv.includes('--all-edges') ? 7 : 61, seen = { all: 0, you: 0, her: 0 };
+    const snap = (e) => JSON.stringify([e.s.grid.map((row) => row.join('')), e.s.char, e.s.her, e.s.face, e.angle, e.mode, e.pressed, e.won, e.src, e.herSrc]);
+    let i = 0;
+    for (const lv of LEVELS) {
+      const pr = G.prep(lv), B = { grids: pr.G, level: lv }, g = G.explore(pr);
+      for (const [k, s] of g.nodes) {
+        const own = s.src != null || s.hsrc != null;
+        if (g.wins.has(k) || (i++ % every && !own)) continue;
+        if (s.src != null) seen.you++; if (s.hsrc != null) seen.her++;
+        const e = P.load(B, s), was = snap(e);
+        for (const x of [...C.ANGLES.filter((a) => a !== s.a).map((a) => ['a', a]), ['r'], ['f'], ['c']]) {
+          const no = E.act(e, x).no, first = snap(e);
+          if (!e.undo.length) { assert.ok(no); continue; }
+          E.act(e, ['u']); assert.strictEqual(snap(e), was, `${lv.id} ${k}: undo of ${x}`);
+          E.act(e, x); assert.strictEqual(snap(e), first, `${lv.id} ${k}: ${x} again`);
+          E.act(e, ['u']); seen.all++;
+        }
+      }
+    }
+    assert.ok(seen.you > 100 && seen.her > 10, JSON.stringify(seen));
+    const T = require('./trace-cases.js').filter((k) => k.again), end = (k, forget) => {
+      const e = E.create(byId(k.level)); k.do.slice(0, -1).forEach((x) => E.act(e, x));
+      if (forget) e.src = e.herSrc = null;
+      E.act(e, k.do[k.do.length - 1]); return snap(e);
+    };
+    for (const id of ['take16', 'bend', 'late', 'stoneRain', 'pressedFlower']) assert.ok(T.some((k) => k.level === id), id);
+    assert.ok(T.some((k) => k.name === 'her'));
+    for (const k of T) {
+      const e = E.create(byId(k.level)); k.do.slice(0, -2).forEach((x) => E.act(e, x));
+      assert.strictEqual(end(k, false), snap(e), `${k.level} ${k.name}`); assert.notStrictEqual(end(k, true), snap(e), `${k.level} ${k.name}: the case tells them apart`);
+    }
+  });
+  named('N2 the opening shadow catches', () => {   // river: the press crushed the ice under you; at 150° a shadow lies there
+    const lv = { map: ['Sx.--.~.'], lamp: 'L' }, B = C.grids(lv); B.level = lv;
+    const s = { c: 6, r: 0, a: 180, face: 0, g: B.press(0, 0) }, e = P.load(B, s), r = E.turn(e, 150);
+    assert.strictEqual(B.grids[s.g][0][6], '-'); assert.ok(!types(r).includes('die'));
+    const n = C.move(B, s, 150); assert.deepStrictEqual([n.c, n.r], [e.s.char.c, e.s.char.r]);
+  });
+  named('N3 a meeting in mid-turn wins', () => {
+    const lv = { map: ['-.---.xG', 'S.......'], reply: true }, B = C.grids(lv); B.level = lv;
+    const s = { c: 1, r: 0, a: 130, face: 0, g: 0, hc: 2, hr: 0 }, e = P.load(B, s); E.turn(e, 180);
+    assert.strictEqual(e.won, true); assert.strictEqual(C.isWin(B, C.move(B, s, 180)), true, 'the solver: the turn past it is a win too');
+  });
+  named('N4 ride, then the third page stops', () => {   // refused only where it would come down on you: before that you ride, and may fall
+    const lv = { map: ['S----x--.-x-'], trifold: true }, { B, s, e } = world(lv, { c: 3, a: 110, face: 2 });
+    assert.deepStrictEqual(types(E.turn(e, 180)), ['slide', 'die']); assert.strictEqual(C.move(B, s, 180), null, 'the solver: a death, not a refusal');
+    const on = world({ map: ['S----x--.-.-'], trifold: true }, { c: 6, a: 110, face: 2 }), no = E.turn(on.e, 180);   // on its paper over a stone: refused, and you stand
+    assert.deepStrictEqual([types(no), no.no, on.e.angle], [[], 'flap:stone', 150]); assert.strictEqual(C.move(on.B, on.s, 180), undefined);
+  });
+  named('N5 pathBlock says together', () => {   // wax19 sealed: the wax is the step you are refused, not the stone beside it
+    const s = L.create(byId('wax19')); L.stamp(s); s.char = { c: 7, r: 0 }; s.her = { c: 2, r: 1 };
+    assert.deepStrictEqual(L.pathBlock(s, { c: 0, r: 0 }, 'open', new Map()), { why: 'together', c: 4, r: 1 });
+  });
+  named('a stone sealed to wax is a stone', () => {   // her answer would land on the wax, but your way is not open
+    const s = L.create({ map: ['S..s....', '......G.'], reply: true }); s.grid[0][3] = 'w'; s.grid[0][4] = 'x'; s.char = { c: 5, r: 0 }; s.her = { c: 2, r: 0 };
+    assert.strictEqual(L.together(s, 5, 0, { c: 4, r: 0 }, 'open', new Map()), true);
+    assert.deepStrictEqual(L.stepBlock(s, s.char, -1, 0, 'open', new Map()), { why: 'stone', c: 4, r: 0 });
+    s.grid[0][4] = '.'; assert.strictEqual(L.stepBlock(s, s.char, -1, 0, 'open', new Map()).why, 'together', 'on paper it is the beat');
+  });
+  named('N6 the third page over the letter is no win', () => {   // hole (12-2): two turns and four steps must not do it
+    const e = E.create(byId('hole'));
+    for (const x of [['s', 0, 1], ['w', 6, 1], ['c'], ['a', 180], ['c']]) E.act(e, x);
+    assert.strictEqual(e.won, false);
+    const m = E.create({ map: ['----G------S'], trifold: true }); E.act(m, ['c']); E.act(m, ['a', 180]); assert.strictEqual(m.won, false, 'you on the third page, folded over the letter');
+  });
+}
+console.log('rule tests passed');
+
 // The solver against the engine (tools/parity.js): every edge the solver explores ends in the same state in the game. A sample of the states
-// here; `node tools/test.js --all-edges` replays every edge of every level (CI), and then every known disagreement must still occur: a fixed
-// one has to leave the list.
+// here; `node tools/test.js --all-edges` replays every edge of every level (CI).
 {
   const P = require('./parity.js'), C = require('./check.js'), LEVELS = require('../levels.js');
-  const all = process.argv.includes('--all-edges'), every = all ? 1 : 16, out = { edges: 0, states: 0, known: {}, bad: [] };
+  const all = process.argv.includes('--all-edges'), every = all ? 1 : 16, out = { edges: 0, states: 0, bad: [] };
   P.run(LEVELS, { angles: C.ANGLES, every }, out); P.run(LEVELS, { angles: C.STEPPED, every }, out);
   assert.strictEqual(out.bad.length, 0, `solver and engine disagree on ${out.bad.length} edges, the first: ${JSON.stringify(out.bad[0], null, 1)}`);
   // design-hard-pass.md §8.3 (D7): solver and engine agree on her being crushed as the book closes, on the board it was reported for
   const d7 = P.run([{ id: 'd7', map: ['---Gx-S.', '--.--x..', '-.-x--.x'], reply: true }], { angles: C.ANGLES });
-  assert.deepStrictEqual([d7.bad.length, d7.known], [0, {}], 'D7: every edge of the board, no disagreement and no exception');
-  if (all) for (const k of Object.keys(P.KNOWN)) assert.ok(out.known[k], `${k} no longer occurs: delete it from tools/parity.js KNOWN`);
-  console.log(`solver = engine on ${out.edges} edges (${all ? 'all' : `1 state in ${every}`}); known disagreements: ${Object.entries(out.known).map(([k, v]) => `${k} ${Object.values(v).reduce((a, b) => a + b, 0)}`).join(', ')}`);
+  assert.strictEqual(d7.bad.length, 0, 'D7: every edge of the board, no disagreement');
+  console.log(`solver = engine on ${out.edges} edges (${all ? 'all' : `1 state in ${every}`})`);
 }

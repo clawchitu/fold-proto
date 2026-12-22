@@ -45,7 +45,6 @@
   function turn(e, target, opts = {}) {
     const ev = [];
     let refused = null;
-    e.shutNow = false;
     target = Math.max(0, Math.min(180, target));
     while (e.angle !== target) {
       let next = target > e.angle ? Math.min(target, e.angle + SUB) : Math.max(target, e.angle - SUB);
@@ -69,10 +68,7 @@
       e.src = e.herSrc = null;
     }
     const prev = L.shadows(s, a0), sh = L.shadows(s, a);
-    // TODO(A2, D2): the shut book holds whoever stands on it, also when it wobbles (native: `e.mode === 'fold' && a >= L.FOLD_MIN`).
-    // Today only the turn that shut it holds; the next one judges the squares again at every sub-step, as both solvers do.
-    // opts.hold: the native rule already (tools/parity.js, to measure D2 before it is fixed).
-    const held = (e.shutNow || opts.hold) && e.mode === 'fold' && a >= L.FOLD_MIN;
+    const held = e.mode === 'fold' && a >= L.FOLD_MIN;   // the shut book holds whoever stands on it (15-2: the press may crush the ice underfoot), however it wobbles
     // one figure in this sub-step: { to, src } or { cause }. The shadow ridden is remembered from the sub-step (or the step) it began.
     const judge = (fig, src) => {
       const cause = L.crushCause(s, fig, a);
@@ -104,7 +100,7 @@
     const mode = L.modeOf(a);
     if (mode !== e.mode) {
       e.mode = mode;
-      if (mode === 'fold') { press(e, L.stamp(s), ev); e.shutNow = true; }
+      if (mode === 'fold') press(e, L.stamp(s), ev);
       win(e, ev);
     }
     return false;
@@ -233,16 +229,17 @@
   }
 
   // ---------- undo, restart ----------
+  // The save holds whose shadow carries each figure too: undone and done again, a turn ends as it did.
   function pushUndo(e) {
     const s = e.s;
-    e.undo.push({ grid: s.grid.map((row) => row.slice()), char: { ...s.char }, her: s.her && { ...s.her }, face: s.face, angle: e.angle, pressed: e.pressed });
+    e.undo.push({ grid: s.grid.map((row) => row.slice()), char: { ...s.char }, her: s.her && { ...s.her }, face: s.face, angle: e.angle, pressed: e.pressed, src: e.src, herSrc: e.herSrc });
     if (e.undo.length > UNDO_MAX) e.undo.shift();
   }
   function undo(e) {
     const u = e.undo.pop();
     if (!u) return { ev: [], no: 'empty' };
     Object.assign(e.s, { grid: u.grid, char: u.char, her: u.her, face: u.face });
-    Object.assign(e, { angle: u.angle, pressed: u.pressed, mode: L.modeOf(u.angle), src: null, herSrc: null, won: false });
+    Object.assign(e, { angle: u.angle, pressed: u.pressed, mode: L.modeOf(u.angle), src: u.src, herSrc: u.herSrc, won: false });
     return { ev: [] };
   }
   function restart(e) {

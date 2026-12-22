@@ -127,7 +127,7 @@ A death does not stop the page. If a home square is under a stone too, `die:` co
 
 **The press**: wet ink bleeds, ice is crushed, keys / ink / glue square by square, cranes fly, water freezes, wax seals; then the crane under you carries you, then the one under her. In face 2, both are then read again on the folded leaf (`flapOut` folded, then `flapIn` from face 3), with no event. It happens once per shutting: moving a shut book does not press again.
 
-The shadow remembered lasts from sub-step to sub-step and from action to action. It is set when you ride, or when a step (yours, or her answer) lands on a square that is only shadow. A step onto floor, a pass through 90°, a death, `f`, `c`, `u`, `r`, and a sub-step in which the figure stands on floor or is held by the shut book forget it.
+The shadow remembered lasts from sub-step to sub-step and from action to action. It is set when you ride, or when a step (yours, or her answer) lands on a square that is only shadow. A step onto floor, a pass through 90°, a death, `f`, `c`, `r`, and a sub-step in which the figure stands on floor or is held by the shut book forget it. `u` brings back the one that was remembered then (§10).
 
 ## 7. Rest
 
@@ -151,9 +151,11 @@ Refused before anything else, in face 2: `no:folded` while the third page is fol
 
 ## 10. Undo, restart
 
-Every action except `u` first saves map, face, both figures, angle and the pressed flag. The save is dropped again if the action was refused before anything moved: `f`, `c`, `s` with `no:`, and `w` with `no:` and no `step:`. `a` and `m` always keep it, even when refused or already there; so does `r`.
+Every action except `u` first saves map, face, both figures, the shadow each of them rides (§6), angle and the pressed flag. The save is dropped again if the action was refused before anything moved: `f`, `c`, `s` with `no:`, and `w` with `no:` and no `step:`. `a` and `m` always keep it, even when refused or already there; so does `r`.
 
-`u` takes the last save back (also across deaths and restarts), or is `no:empty`. The ridden shadows are forgotten.
+`u` takes the last save back (also across deaths and restarts), or is `no:empty`. The ridden shadows come back as they were, none if none was remembered: a turn, undone and done again, ends as it did.
+
+**Only in the native app, not in the fixtures** (2026-12-22): an undo that lands on a position which never had its rest owes it that rest (§7: ice melts, water kills). If the owed rest would kill you or her, undo goes on to the position before, in the same press. A cancelled drag returns exactly to where the finger came down. `u` is always exactly one save and no rest. The web page owes no rest after an undo, so it has no such case.
 
 `r`: the level as at its opening, history kept.
 
@@ -165,15 +167,27 @@ Every action except `u` first saves map, face, both figures, angle and the press
 | `s15` | the shortest with turns to multiples of 15° only — the buttons |
 | `rnd0`… | a random player: 3 × 60 actions on the levels without `reply`, 8 × 62 on those with it. Odd-numbered ones first follow `best` part of the way. mulberry32, seeded with FNV-1a(level id) + number |
 | `neg:<name>` | the obvious road that must not work, from `tools/trace-cases.js` |
+| `undo:you`, `undo:her` | a turn, `u`, the same turn, from where the shadow remembered is not the one a fresh look finds (`tools/trace-cases.js`) |
 
 Files by volume: chapters 1–4, 5–8, 9–12, 13–16, 17–20.
 
-## 12. Open until A2
+## 12. The files
 
-These fixtures show the engine as it is. Where A2 changes a rule they are written again, so the native side should start from A2's.
+Written with the rules of volume five as they are since 2026-12-22 (A2). The solver and the engine agree on every edge (`tools/parity.js`), so nothing here is provisional. The first line of each file names the commit, so the checksum leaves it out: `tail -n +2 vol1.jsonl | shasum -a 256`.
 
-- D1: shut, `findPath` marks squares visited by stack, not by square.
-- D2: a turn that starts from a shut book judges squares again at every sub-step ≥ 155. Native holds you there. (The turn that shut the book does hold.)
-- `s15` avoids 165° because of D3.
-- `pathBlock` has no rank for `together` among equally near blockers. No line of the present fixtures depends on it.
-- The other known differences between solver and engine are listed in `tools/parity.js` `KNOWN`.
+| File | Lines | Bytes | SHA-256 without the first line, 16 digits |
+|---|---|---|---|
+| `vol1.jsonl` | 5348 | 322879 | `941b78c80630ecd9` |
+| `vol2.jsonl` | 5963 | 376933 | `cf1c57441447349e` |
+| `vol3.jsonl` | 4682 | 313840 | `a6bbf1025d065643` |
+| `vol4.jsonl` | 3950 | 263165 | `fb66a323c1d12fb6` |
+| `vol5.jsonl` | 12302 | 767851 | `f59659974049c060` |
+
+What A2 changed in them, against the ones written by A1:
+
+- The shut book holds whoever stands on it for as long as `a` ≥ 155, also in a later turn.
+- `best` rests at another angle in three shipped levels (same squares, turns and steps): `settle`, third lean 110° instead of 100°; `bend`, last lean 140° instead of 150°; `river`, first lean after the close 140° instead of 150°.
+- Undo brings back the ridden shadows; the `undo:` trajectories are new.
+- `s15` uses 165° again.
+- Over the letter in face 2 is not a win: `isWin` reads that view as an open book.
+- `pathBlock`: among blockers equally near the target, `together` comes first, then `door`, `card`, `stone`, `crease`, `gap`.

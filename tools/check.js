@@ -36,6 +36,7 @@ function move(B, s, a, opts = {}) {
 }
 function sweep(B, s, a, opts = {}) {
   let cur = { c: s.c, r: s.r }, g = s.g, her = s.hc != null ? { c: s.hc, r: s.hr } : null;   // vol. 5 ch. 17: she is judged at every 5° like you
+  let src = s.src, hsrc = s.hsrc;   // whose shadow each rides, when it is not the one a fresh look would find (rideOf)
   const step = a > s.a ? 5 : -5;
   // ch. 11 「来回」: opts.noFro is the ch. 9/10 player's model — passes count only on the sweep of a close or of the opening after one.
   // A level that needs a lean that comes back (two passes, no press) is unsolvable, or dearer, in that model (needsFro).
@@ -43,28 +44,47 @@ function sweep(B, s, a, opts = {}) {
   // ch. 11 「来回」: opts.openPass is the other half of that model — every opening of a closed book rolls, as if it always
   // went flat. A level that needs a re-close from a lean (two presses, no pass between: needsHover) is unsolvable, or dearer, in it.
   const forced = opts.openPass && s.a >= L.FOLD_MIN && a < L.FOLD_MIN && !L.passes(s.a, a);
+  const state = () => ({ c: cur.c, r: cur.r, a, face: s.face, g, ...(her ? { hc: her.c, hr: her.r } : {}) });
   // The sweep runs in segments of one grid: a pass (the stones roll) starts a new segment and forgets the shadow being ridden.
   // Within a segment each figure rides alone (logic.js ride reads no other figure), so B.traj memoises it per (grid, angles, cell).
   // vol. 5: she rides a shadow, falls with it, is crushed on glue / under a stone. ch. 18: opts.noHerRide = the model in which the hinge moves only you (needsHerRide)
   const first = s.a + step;
-  let x0 = first;
-  const run = (x1) => {   // rides, falls, or is crushed when the book closes on a stone (B.traj)
-    cur = B.traj(g, s.face, x0, x1, step, cur); if (!cur) return false;
-    if (her && !opts.noHerRide) { her = B.traj(g, s.face, x0, x1, step, her); if (!her) return false; }
+  let x0 = first, met = false;
+  const run = (x1) => {   // rides, falls, or is crushed when the book closes on a stone (B.traj); a shadow that brings you to her on the way ends it (met)
+    const y = B.traj(g, s.face, x0, x1, step, cur, src), h = her && !opts.noHerRide ? B.traj(g, s.face, x0, x1, step, her, hsrc) : null;
+    const slides = h && h.slides.length ? [...y.slides, ...h.slides].sort((p, q) => (p.x - q.x) * step) : y.slides;
+    const past = (d, x) => d != null && (x - d) * step >= 0, at = (t, from, x) => t.slides.filter((p) => (x - p.x) * step >= 0).pop() || from;
+    for (const { x } of slides) {
+      if (past(y.dead, x) || (h && past(h.dead, x))) break;
+      const you = at(y, cur, x), she = h ? at(h, her, x) : her;
+      if (L.isWin(worldOf(B, { c: you.c, r: cur.r, g, face: s.face, ...(she ? { hc: she.c, hr: her.r } : {}) }), L.modeOf(x))) { cur = { c: you.c, r: cur.r }; if (she) her = { c: she.c, r: her.r }; met = true; return false; }
+    }
+    if (y.dead != null || (h && h.dead != null)) return false;
+    cur = { c: y.c, r: y.r }; src = y.src; if (h) { her = { c: h.c, r: h.r }; hsrc = h.src; }
     return true;
   };
   for (let x = first; step > 0 ? x <= a : x >= a; x += step) {
     if ((rolls && L.passes(x - step, x)) || (forced && x === first)) {
-      if (x !== x0 && !run(x - step)) return null;
-      g = B.roll(g, s.face, cur, !!opts.noSlide, her); x0 = x;
+      if (x !== x0 && !run(x - step)) return met ? state() : null;
+      g = B.roll(g, s.face, cur, !!opts.noSlide, her); x0 = x; src = hsrc = undefined;
     }
   }
-  if (step > 0 ? x0 <= a : x0 >= a) { if (!run(a)) return null; }
-  if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // vol. 3 ch. 10: the crane you stand on carries you across (ch. 18: opts.noHerFly = cranes carry only you — needsHerFly)
+  // ch. 12: the third page is refused where it would come down, not where it starts: you ride on (or fall) until then. Judged on the rolled board
+  // (a stone that rolled off the square over you leaves paper there). ch. 20: it never folds down onto HER either
+  if (s.face === 2 && a >= L.FOLD_MIN) {
+    if (x0 < L.FOLD_MIN) { if (!run(L.FOLD_MIN - 5)) return met ? state() : null; x0 = L.FOLD_MIN; }
+    const w = worldOf(B, { ...cur, g, face: 2 });
+    if (L.flapBlock(w, cur) || (her && L.flapBlock(w, her))) return undefined;   // refused, not fatal
+  }
+  if ((step > 0 ? x0 <= a : x0 >= a) && !run(a)) return met ? state() : null;
+  if (a >= L.FOLD_MIN && s.a < L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // the press is the shutting: a shut book that moves does not press again. vol. 3 ch. 10: the crane you stand on carries you across (ch. 18: opts.noHerFly = cranes carry only you — needsHerFly)
   // vol. 4 ch. 13 「冰」: the hinge came to REST. In the lamp window the lit page's unshadowed ice melts — under your feet, you fall;
-  // laid flat, the water freezes back. (A close froze it in the press.)
-  if (B.ice) { if (L.lit(a)) { g = B.melt(g, s.face, a, !!opts.noShelter); const wm = worldOf(B, { ...s, g, face: s.face }); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a === 0) g = B.freeze(g); }   // vol. 5: the ice under HER melts = the level starts again
-  return her ? { c: cur.c, r: cur.r, a, face: s.face, g, hc: her.c, hr: her.r } : { c: cur.c, r: cur.r, a, face: s.face, g };
+  // laid flat, the water freezes back. (A close froze it in the press.) Not on the third page's own crease (engine.js rest).
+  if (B.ice && s.face !== 2) { if (L.lit(a)) { g = B.melt(g, s.face, a, !!opts.noShelter); const wm = worldOf(B, { ...s, g, face: s.face }); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a === 0) g = B.freeze(g); }   // vol. 5: the ice under HER melts = the level starts again
+  const out = state();
+  if (src != null) out.src = src;
+  if (hsrc != null) out.hsrc = hsrc;
+  return out;
 }
 
 // Trifold (vol. 3 ch. 12 「三折」, docs/design-ch12.md §1): turning the SECOND crease (the flap) to b. Allowed only while the
@@ -81,11 +101,9 @@ function flapOf(B, s, b, opts = {}) {
   let from = s;
   // vol. 5 ch. 20 「寄」 (docs/design-ch20.md §1): she is re-read in the flap's view too, and the flap never folds down onto HER either (flapBlock on her square = refused)
   if (s.face !== 2) { const w = worldOf(B, s); from = { ...s, ...L.flapIn(w, { c: s.c, r: s.r }), face: 2, a: b0 }; if (s.hc != null) { const h = L.flapIn(w, { c: s.hc, r: s.hr }); from.hc = h.c; from.hr = h.r; } }
-  const blocked = (st) => { const w = worldOf(B, st); return L.flapBlock(w, { c: st.c, r: st.r }) || (st.hc != null && L.flapBlock(w, { c: st.hc, r: st.hr })); };
-  if (b >= L.FOLD_MIN && blocked(from)) return undefined;   // over a right-page stone / under third-page paper: the fold is refused, not fatal
-  const n = sweep(B, from, b, opts);
-  if (!n) return null;
-  if (b >= L.FOLD_MIN && blocked(n)) return undefined;   // judged again on the rolled board (a stone that rolled off the square over you leaves paper there)
+  const n = sweep(B, from, b, opts);   // over a right-page stone / under third-page paper: the fold is refused, not fatal
+  if (!n) return n;
+  if (isWin(B, n)) return n;   // you met on the way
   if (b > 0 && b < L.FOLD_MIN) return n;
   const wn = worldOf(B, n), folded = b >= L.FOLD_MIN, out = L.flapOut(wn, { c: n.c, r: n.r }, folded);
   if (!out) return undefined;
@@ -162,22 +180,29 @@ function grids(level) {
   // shadows depend only on the grid, the face and the angle (logic.js shadows reads no figure): memoised per (g, face, a).
   // The maps are shared — callers only read them.
   const shade = [];
-  // one figure riding the hinge from x0 to x1 (in `step`s) on grid g, starting with no shadow under it: its cell at x1, or null
-  // (fell / crushed). The sweep's per-5° loop (check.js sweep, before the memo) — the shadow ridden is remembered until it ends.
+  // one figure riding the hinge from x0 to x1 (in `step`s) on grid g: where it is at x1, the slides on the way, or the angle it died at. src = the
+  // source of the shadow it rides, undefined = look: the one it stood on as the turn began, else (the book opens and a shadow is there) the first to come.
   const trajMemo = new Map();
-  const traj = (g, face, x0, x1, step, fig) => {
-    const k = x0 % 5 || x1 % 5 || fig.c < -8 || fig.c >= 56 || fig.r < 0 || fig.r >= 64 ? g + ',' + face + ',' + x0 + ',' + x1 + ',' + step + ',' + fig.c + ',' + fig.r
+  const traj = (g, face, x0, x1, step, fig, src0) => {
+    const k = src0 != null || x0 % 5 || x1 % 5 || fig.c < -8 || fig.c >= 56 || fig.r < 0 || fig.r >= 64 ? g + ',' + face + ',' + x0 + ',' + x1 + ',' + step + ',' + fig.c + ',' + fig.r + ',' + src0
       : (((((g * 4 + face) * 64 + (x0 / 5 + 8)) * 64 + (x1 / 5 + 8)) * 2 + (step > 0 ? 1 : 0)) * 64 + fig.c + 8) * 64 + fig.r;   // packed (angles −40…275 in 5° steps)
     const hit = trajMemo.get(k);
     if (hit !== undefined) return hit;
     const w = { grid: table[g], h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw };
-    let cur = fig, src = null;
+    const shut = x0 - step >= L.FOLD_MIN;   // the turn began on a shut book: it holds whoever stands on it until it opens
+    const out = { c: fig.c, r: fig.r, src: undefined, slides: [], dead: null };
+    let cur = fig, src = src0 ?? null;
     for (let x = x0; step > 0 ? x <= x1 : x >= x1; x += step) {
-      if (!L.isFloor(L.at(w, cur.c, cur.r))) { if (src == null) src = shadowsAt(g, face, x - step).get(cur.c + ',' + cur.r) ?? null; } else src = null;
-      cur = L.ride(w, cur, src, x);
-      if (!cur) break;
+      if (L.isFloor(L.at(w, cur.c, cur.r)) || (shut && x >= L.FOLD_MIN && !L.crushCause(w, cur, x))) src = null;
+      else if (src == null) src = shadowsAt(g, face, x - step).get(cur.c + ',' + cur.r) ?? shadowsAt(g, face, x).get(cur.c + ',' + cur.r) ?? null;
+      if (shut && x >= L.FOLD_MIN && !L.crushCause(w, cur, x)) continue;
+      const to = L.ride(w, cur, src, x);
+      if (!to) { out.dead = x; break; }
+      if (to.c !== cur.c) out.slides.push({ x, c: to.c });
+      cur = to;
     }
-    const out = cur ? { c: cur.c, r: cur.r } : null;
+    out.c = cur.c; out.r = cur.r;
+    if (out.dead == null) out.src = rideOf(w, cur, src, shadowsAt(g, face, x1));
     trajMemo.set(k, out);
     return out;
   };
@@ -189,7 +214,10 @@ function grids(level) {
   };
   return { base, grids: table, press, roll, carry, melt, freeze, ice, pages: base.pages, shadowsAt, traj };
 }
-const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '');   // vol. 5 ch. 17: her square is part of the state (reply levels only)
+// The ridden shadow as part of a state: its source, only where it matters and only when a fresh look at the table would find another one (two
+// stones may shade one square; a pause must not change whose shadow carries you). undefined otherwise, so most states say nothing.
+const rideOf = (w, fig, src, sh) => (src == null || L.isFloor(L.at(w, fig.c, fig.r)) || L.at(w, fig.c, fig.r) === 'A' || sh.get(fig.c + ',' + fig.r) === src ? undefined : src);
+const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '') + (s.src != null || s.hsrc != null ? ',on ' + s.src + ',' + s.hsrc : '');   // vol. 5 ch. 17: her square is part of the state (reply levels only)
 // a press on the way from p to s: the book closing, a turn of the book, or (trifold) the flap folding onto the right page
 const pressed = (p, s) => (p.face === s.face ? L.modeOf(s.a) === 'fold' && L.modeOf(p.a) !== 'fold' : s.face === 1 || p.face === 1 || (s.face === 3 && p.face !== 3));
 const worldOf = (B, s) => ({ grid: B.grids[s.g], h: B.base.h, w: B.base.w, pages: B.pages, face: s.face, char: { c: s.c, r: s.r }, start: B.base.start, lamp: B.base.lamp, thaw: B.base.thaw, reply: !!B.base.reply, her: s.hc != null ? { c: s.hc, r: s.hr } : null });
@@ -197,7 +225,7 @@ const startOf = (B) => ({ c: B.base.char.c, r: B.base.char.r, a: 0, face: 0, g: 
 // vol. 5 ch. 17 「应」: one step of yours from state s onto cell n — and her answer (logic.js echo). still: the vol. 1–4 reader's model, in which she stands on G (needsReply).
 // ch. 18 「渡」: still = 'swap' is the model in which a closed step never changes HER page (a one-sided stack is a wait for her: needsSwap).
 // ch. 19 「封」: still = 'meet' is the model in which the wax admits both of you at once (the same square is a meeting): the world carries `meet`, neighbours() does not refuse the step (needsPass).
-const stepTo = (w, s, n, mode, sh, still) => { if (s.hc == null) return { ...s, c: n.c, r: n.r }; let e = still === true ? null : L.echo(w, w.char, n, mode, sh); if (e && still === 'swap' && L.isRight(e.c) !== L.isRight(s.hc)) e = null; return { ...s, c: n.c, r: n.r, ...(e ? { hc: e.c, hr: e.r } : {}) }; };
+const stepTo = (w, s, n, mode, sh, still) => { if (s.src != null) { s = { ...s }; delete s.src; } if (s.hc == null) return { ...s, c: n.c, r: n.r }; let e = still === true ? null : L.echo(w, w.char, n, mode, sh); if (e && still === 'swap' && L.isRight(e.c) !== L.isRight(s.hc)) e = null; if (e && !e.waited && s.hsrc != null) { s = { ...s }; delete s.hsrc; } return { ...s, c: n.c, r: n.r, ...(e ? { hc: e.c, hr: e.r } : {}) }; };
 // the goal in visible columns, with the face it lives on (null = left page)
 function goalOf(base) {
   for (let r = 0; r < base.h; r++) for (let c = 0; c < base.grid[r].length; c++) if (base.grid[r][c] === 'G') {
@@ -580,7 +608,7 @@ function report(lv, withDifficulty = true) {
 }
 
 const isWin = (B, s) => L.isWin(worldOf(B, s), L.modeOf(s.a));
-module.exports = { keyOf, isWin, stepTo, solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
+module.exports = { rideOf, keyOf, isWin, stepTo, solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
 if (require.main !== module) return;
 require('./test.js');   // logic.js unit tests (crush causes, block reasons); throws on failure
 const GEN = require('./gen.js');   // metric v3 (difficulty-postmortem.md §3): solution length, decoys, wrong turns. Loaded here to avoid a require cycle.

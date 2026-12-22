@@ -17,6 +17,7 @@
 | 等 | `echo` 返回 `waited: true`，她原地 | `lv.waits` 门；`needsWait` | 这是全章唯一改距离的办法 |
 | 合页对她 | `ride()` / `carried()` / `crushCause()` / `meltCause()` 对 `s.her` 跑同一段：`herCause(s, a)` → herStone / herGlue / herMelt / herOff | `sweep` 每 5° 骑她；`flipOf` 压她 / 载她；化水下她 = null | 石背不对称照旧：右页的她在左石上面是安全的——"她头顶是石头"只在她走到左页之后 |
 | 胜负 | `isWin`：同一行且（合：同叠 ｜ 开：同格） | `hOf` 瞄准她现在的格 | 一步里两人换格不算相遇（整步之后才判） |
+| 路上相遇（2026-12-22） | 转页中途影子把两人送到同一格，当场就赢，不等页停下 | `check.js` `sweep`、`engine.js` | 影子到位和走步到位同样算 |
 | 她不是刹车 | `roll()` 只看 `s.char` | 十七章 tile 不含 `r`（十八「渡」再扩 `roll(s, fig)`） | 三折 `flapIn/Out` 不动她：十七章只两页 |
 
 `needsReply`：卷一到卷四的读者模型（她站在 G 上不动）找不到路、路更贵、或在真板上重放失败。注意一关的"不动模型"的路碰巧也能活，`needsReply` 诚实地为假——那就用 `needsWait` 入库（17-1 的情况）。
