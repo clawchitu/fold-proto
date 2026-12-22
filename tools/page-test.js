@@ -170,12 +170,12 @@ const CASES = {
       const e = E.create(LEVELS[at(id)]); E.act(e, ['a', 145]);
       const spots = (await p.evaluate(() => {
         const out = {}, b = document.querySelector('#book').getBoundingClientRect(), cells = FoldGame.cells();
-        for (let y = Math.max(0, b.top - 60); y < Math.min(innerHeight, b.bottom + 60); y += 3) for (let x = Math.max(0, b.left - 60); x < Math.min(innerWidth, b.right + 60); x += 3) {
+        for (let y = Math.max(0, Math.round(b.top) - 60); y < Math.min(innerHeight, b.bottom + 60); y += 3) for (let x = Math.max(0, Math.round(b.left) - 60); x < Math.min(innerWidth, b.right + 60); x += 3) {
           const on = document.elementFromPoint(x, y); if (!on || !on.closest('#book') || on.closest('.cell') || on.id === 'grab') continue;
           const hit = document.elementsFromPoint(x, y).map((k) => k.closest('.cell')).find(Boolean); if (!hit) continue;
-          for (let r = 0; r < cells.length; r++) { const c = cells[r].indexOf(hit); if (c >= 0) out[c + ',' + r] ||= [x, y, c, r]; }
+          for (let r = 0; r < cells.length; r++) { const c = cells[r].indexOf(hit); if (c >= 0) (out[c + ',' + r] ||= []).push([x, y, c, r]); }
         }
-        return Object.values(out);
+        return Object.values(out).map((k) => k[k.length >> 1]);   // not on an edge: WebKit rounds a click to whole pixels
       })).filter(([, , c, r]) => (E.route(e, { c, r }).path || []).length);
       if (!spots.length) continue;
       const [x, y, c, r] = spots[0]; met++; await p.mouse.click(x, y); await idle(); const s = await get();
