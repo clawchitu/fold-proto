@@ -175,11 +175,11 @@ Written with the rules of volume five as they are since 2026-12-22 (A2). The sol
 
 | File | Lines | Bytes | SHA-256 without the first line, 16 digits |
 |---|---|---|---|
-| `vol1.jsonl` | 5328 | 321218 | `d02fd099151e4725` |
-| `vol2.jsonl` | 5936 | 374478 | `dab5deb4cfa222c2` |
-| `vol3.jsonl` | 4652 | 310906 | `97a0d014d8072b7d` |
-| `vol4.jsonl` | 3926 | 260607 | `fe495855cd6d2648` |
-| `vol5.jsonl` | 12255 | 763817 | `d2093b5f7b4ab106` |
+| `vol1.jsonl` | 5348 | 322879 | `941b78c80630ecd9` |
+| `vol2.jsonl` | 5963 | 376933 | `cf1c57441447349e` |
+| `vol3.jsonl` | 4682 | 313840 | `a6bbf1025d065643` |
+| `vol4.jsonl` | 3950 | 263165 | `fb66a323c1d12fb6` |
+| `vol5.jsonl` | 12302 | 767851 | `f59659974049c060` |
 
 What A2 changed in them, against the ones written by A1:
 
