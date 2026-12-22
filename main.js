@@ -20,7 +20,13 @@
     JSON.parse(localStorage.getItem('fold.a11y') || '{}'));
   // tiny event bus: a11y.js listens to the game through it
   const bus = (() => { const m = {}; return { on: (e, f) => (m[e] ||= []).push(f), emit: (e, d) => (m[e] || []).forEach((f) => f(d)) }; })();
-  const done = new Set(JSON.parse(localStorage.getItem('fold.done') || '[]'));
+  // Progress: the ids of the levels solved. It used to be their numbers: those are read once, in the order of this page, and written back as ids,
+  // so that a level put in between later moves nothing. An id this page does not have is kept.
+  const done = new Set(JSON.parse(localStorage.getItem('fold.done') || '[]').map((x) => (typeof x === 'number' ? LEVELS[x]?.id : x)).filter(Boolean));
+  const keepDone = () => localStorage.setItem('fold.done', JSON.stringify([...done]));
+  if (done.size) keepDone();
+  // What a level is called by number, in the title, the list and aloud: hidden letters count among themselves.
+  const numberOf = (i) => ({ dark: !!LEVELS[i].optional, n: LEVELS.slice(0, i + 1).filter((l) => !l.optional === !LEVELS[i].optional).length });
 
   // g: the game (tools/engine.js); state = g.s, its board. `angle` is the hinge as DRAWN: g.angle, except while a new level's book still
   // swings open and for the moment a fall is shown on a trifold (the engine has already laid it flat).
@@ -154,6 +160,7 @@
   function build() {
     hintRung = 0; if (hintAt !== index) closeHint();   // a level started over keeps its hint open
     const lv = LEVELS[index];
+    if (lv.id !== 'draft') localStorage.setItem('fold.last', lv.id);   // the page comes back to it
     clearTimeout(fallT); fallT = null; letGo = false; lag = false; sliding = false; cancelTween(); dropDawn();
     g = E.create(lv); state = g.s; trail = []; nightTrail = [];
     // paper per volume: vol. 1 xuan paper (levels 1–25), vol. 2 letter paper with a printed grid (design-v2c1.md §2)
@@ -706,7 +713,7 @@
 
   function celebrate() {
     if (demo) return;
-    if (LEVELS[index].id !== 'draft') done.add(index); localStorage.setItem('fold.done', JSON.stringify([...done]));
+    if (LEVELS[index].id !== 'draft') { done.add(LEVELS[index].id); keepDone(); }
     setTimeout(() => {
       if (!g.won) return;   // undone, or begun again, in the meantime
       sound.win();
@@ -723,10 +730,8 @@
     ui.next.textContent = t(last ? 'first' : 'next');
   }
   function header() {
-    const lv = LEVELS[index], main = LEVELS.filter((l) => !l.optional), mainCount = main.length;
-    ui.name.textContent = lv.optional
-      ? t('darkHead', { n: LEVELS.slice(0, index + 1).filter((l) => l.optional).length, name: lvText(index).name })
-      : t('levelHead', { n: main.indexOf(lv) + 1, total: mainCount, name: lvText(index).name });
+    const { dark, n } = numberOf(index);
+    ui.name.textContent = t(dark ? 'darkHead' : 'levelHead', { n, total: LEVELS.filter((l) => !l.optional).length, name: lvText(index).name });
     ui.line.textContent = relay() ? t(state.phase ? 'relay.day' : 'relay.night') + ' · ' + (texts().line || lvText(index).line) : lvText(index).line;
   }
 
@@ -903,7 +908,7 @@
 
   function coachMarks() {
     document.querySelectorAll('.coach').forEach((e) => e.remove());
-    const show = intro() && !demo && !done.has(0);
+    const show = intro() && !demo && !done.has('bridge');
     document.body.classList.toggle('coach-tap', show); document.body.classList.toggle('coach-fold', show);
     if (!intro()) return;
     const goal = cells.flat().find((el) => el.dataset.kind === 'goal');
@@ -984,8 +989,8 @@
       if (chap) head('lv-ch', t('chHead.' + chap.ch));
       if (i === firstDark) head('lv-ch', t('chHead.dark'));
       const b = document.createElement('button');
-      b.className = 'lv' + (done.has(i) ? ' done' : '') + (i === index ? ' current' : '');
-      b.innerHTML = `<span>${lv.optional ? t('darkTag') : i + 1}</span>${lvText(i).name}`;
+      b.className = 'lv' + (done.has(lv.id) ? ' done' : '') + (i === index ? ' current' : '');
+      b.innerHTML = `<span>${lv.optional ? t('darkTag') : numberOf(i).n}</span>${lvText(i).name}`;
       b.onclick = () => go(i);
       ui.levelGrid.appendChild(b);
     });
@@ -996,7 +1001,9 @@
   $('#btn-hint').onclick = hint;
   ui.hint.onclick = () => { closeHint(); layout(); };
   $('#btn-reset').onclick = reset;
-  ui.next.onclick = () => go(index + 1);
+  // A second tap on 「下一关」 would fall on the button that lay under it: for a moment nothing takes one.
+  ui.next.onclick = () => { go(index + 1); const b = document.body.classList; b.add('just-next'); clearTimeout(ui.next.t); ui.next.t = setTimeout(() => b.remove('just-next'), 450); };
+  window.addEventListener('click', (e) => { if (document.body.classList.contains('just-next')) { e.stopPropagation(); e.preventDefault(); } }, true);
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = hideSheets));
   document.querySelectorAll('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s && s.id !== 'sheet-win') hideSheets(); }));
   document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { if (dawnHeld() || (relay() && +b.dataset.a === angle && !tween)) return; const mid = hold(); if (dawnSteps) return; save(mid); tweenTo(+b.dataset.a); }));
@@ -1067,7 +1074,7 @@
     get state() { return state; }, get angle() { return angle; }, get mode() { return g.mode; },
     get index() { return index; }, get won() { return g.won; }, get shade() { return shade; }, get demo() { return demo; },
     get lastStamp() { return lastStamp; }, get tabs() { return tabs; },
-    cells: () => cells, levels: LEVELS,
+    cells: () => cells, levels: LEVELS, numberOf,
     tap: onTap, step: stepDir, foldBy, foldTo, flip: flipBook, crease: switchCrease, mapCol, undo, hint, go, layout, endDemo, toast,
     reset, canUndo: () => g.undo.length > 0,
   };
@@ -1088,8 +1095,8 @@
   // a draft board of a relay level, for trying one out: ?board=row,row,row[&lamp=LR] (tools/relay.js takes the same rows)
   const board = new URLSearchParams(location.search).get('board');
   if (board) LEVELS.push({ id: 'draft', relay: true, lamp: [...(new URLSearchParams(location.search).get('lamp') || 'LR')], map: board.split(',') });
-  const asked = board ? LEVELS.length - 1 : LEVELS.findIndex((l) => l.id === new URLSearchParams(location.search).get('level'));
-  if (asked > 0) index = asked;
+  const byId = (id) => LEVELS.findIndex((l) => l.id === id), asked = board ? LEVELS.length - 1 : byId(new URLSearchParams(location.search).get('level'));
+  index = Math.max(0, asked >= 0 ? asked : byId(localStorage.getItem('fold.last')));   // …or the level the page was left at
   build();
   // the ghost-hand demo is a visual lesson: skip it for audio mode and reduced motion
   if (intro() && !localStorage.getItem('fold.intro') && !opts.audio && !reduced.matches) setTimeout(() => { if (!opts.audio) playDemo(); }, 500);

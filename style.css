@@ -53,6 +53,8 @@ nav button, .presets button {
 }
 nav button:hover, .presets button:hover { background: rgba(0, 0, 0, .05); color: var(--ink); }
 
+body.just-next * { pointer-events: none !important; }   /* main.js: the second tap of a double tap on 「下一关」 */
+
 /* the leaning page rises towards the eye and over the header: the buttons stay on top of it */
 .top, .controls, .hint { position: relative; z-index: 10; }
 

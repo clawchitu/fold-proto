@@ -329,7 +329,8 @@
     const lv = I.level(G.levels[G.index].id), st = G.state, g = goalCell();
     $('#bb-flip').hidden = st.pages < 3 || tri();   // 「翻」 only in books with a third page (vol. 2 ch. 6)
     buildGrid(); rebase(); pend = newPend(); saidAngle = Math.round(G.angle);
-    intro = t('intro', { n: G.index + 1, name: lv.name, line: lv.line, you: pos(st.char.c, st.char.r), goal: g ? pos(g.c, g.r) : t('elsewhere') }) + (tri() ? ' ' + t('tri.help') : '');
+    const num = G.numberOf(G.index);
+    intro = t(num.dark ? 'introDark' : 'intro', { n: num.n, name: lv.name, line: lv.line, you: pos(st.char.c, st.char.r), goal: g ? pos(g.c, g.r) : t('elsewhere') }) + (tri() ? ' ' + t('tri.help') : '');
     if (!G.angle) { say(intro); intro = null; }      // otherwise said once the book has swung open
     const ae = document.activeElement;
     if (gridActive && (!ae || ae === document.body || ae.closest('[hidden]') || gridEl.contains(ae))) setTimeout(() => focusCell(st.char.c, st.char.r), 30);
@@ -548,7 +549,7 @@
   // level buttons get a spoken state
   new MutationObserver(() => document.querySelectorAll('#level-grid .lv').forEach((b, i) => {
     if (b.hasAttribute('aria-label')) return;
-    const bits = [t('lvAria', { n: i + 1, name: lvName(i) })];
+    const num = G.numberOf(i), bits = [t(num.dark ? 'darkHead' : 'lvAria', { n: num.n, name: lvName(i) })];
     if (b.classList.contains('done')) bits.push(t('lvDone'));
     if (b.classList.contains('current')) bits.push(t('lvCurrent'));
     b.setAttribute('aria-label', cap(bits.join(t('sep'))));

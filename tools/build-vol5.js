@@ -1,8 +1,8 @@
 // The page at vol5.haoqianglyu.com: this page with only the 24 levels of volume five.
 //   node tools/build-vol5.js <dir>     write everything the page needs into <dir> (an empty or a new one); publish that directory
 // index.html gets two lines: `noindex`, and a script after levels.js that keeps volume five. Everything index.html loads is copied, each at its own
-// path (tools/engine.js too). Progress is saved by the level's number (localStorage `fold.done`: 0 = turn17 … 23 = send20), so the
-// order of volume five must stay as it is; tools/test.js holds it.
+// path (tools/engine.js too). Progress is saved by the level's id (localStorage `fold.done`). It used to be the number (0 = turn17 … 23 = send20) and is
+// read once in this page's order, so the order of volume five must stay as it is; tools/test.js holds it.
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');

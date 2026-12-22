@@ -1,7 +1,7 @@
 // The page at vol6.haoqianglyu.com: this page with only the levels of volume six.
 //   node tools/build-vol6.js <dir>     write everything the page needs into <dir> (an empty or a new one); publish that directory
 // index.html gets two lines: `noindex`, and a script after levels.js that keeps volume six. Everything index.html loads is copied, each at its own
-// path (tools/engine.js too). Progress is saved by the level's number (localStorage `fold.done`).
+// path (tools/engine.js too). Progress is saved by the level's id (localStorage `fold.done`).
 // (Copied from tools/build-vol5.js.)
 'use strict';
 const fs = require('fs'), path = require('path');

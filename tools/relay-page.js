@@ -134,6 +134,40 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     }
   }
   console.log('the hint, the lost finger, the margin, the spoken line');
+  // The page with volume six alone: what it remembers, what it calls its levels, and the double tap on 「下一关」
+  {
+    const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vol6-')); require('child_process').execFileSync('node', [path.join(__dirname, 'build-vol6.js'), dir]);
+    const url = 'file://' + path.join(dir, 'index.html'), start = async () => { await p.goto(url); await p.waitForTimeout(500); }, where = () => p.evaluate(() => { const g = FoldGame; return [g.levels[g.index].id, g.state.phase, Math.round(g.angle), g.canUndo()]; });
+    await start(); assert.deepStrictEqual(await where(), ['bridge21', 0, 0, false], 'the first visit begins at the first level');
+    // numbers of the page before, and an id from another one
+    await p.evaluate(() => localStorage.setItem('fold.done', '[0,4,5,12,99,"elsewhere"]')); await start();
+    const ids = ['bridge21', 'crane21', 'hold21', 'stay23'], ticks = () => p.evaluate(() => [...document.querySelectorAll('#level-grid .lv')].flatMap((b, i) => (b.classList.contains('done') ? [FoldGame.levels[i].id] : [])));
+    for (let i = 0; i < 2; i++) { assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('fold.done'))), [...ids, 'elsewhere']); await p.click('#btn-levels'); assert.deepStrictEqual(await ticks(), ids); await start(); }
+    // one number for a level: the title, the list, the list read aloud, the level read aloud
+    for (const l of ['zh', 'en', 'ja', 'ko']) {
+      await p.evaluate((x) => I18N.setLang(x), l); await p.click('#btn-levels'); await p.waitForTimeout(50);
+      const list = await p.evaluate(() => [...document.querySelectorAll('#level-grid .lv')].map((b) => [b.querySelector('span').textContent, b.getAttribute('aria-label')])); await p.keyboard.press('Escape');
+      let n = 0, dark = 0;
+      for (const [i, lv] of LEVELS.filter((x) => x.chapter >= 21).entries()) {
+        const k = lv.optional ? ++dark : ++n; await p.evaluate((x) => FoldGame.go(x), i); await p.waitForTimeout(80);
+        const got = await p.evaluate(() => [document.querySelector('#level-name').textContent, document.querySelector('#live').textContent]);
+        const want = await p.evaluate(({ k, id, dark }) => { const { name, line } = I18N.level(id), T = I18N.t, s = FoldGame.state, at = (c, r) => T('pos', { r: r + 1, c: c + 1 }), g = s.grid.findIndex((row) => row.includes('G')); const up = (x) => x[0].toUpperCase() + x.slice(1);
+          return { tag: dark ? T('darkTag') : String(k), aria: up(T(dark ? 'darkHead' : 'lvAria', { n: k, name })), head: T(dark ? 'darkHead' : 'levelHead', { n: k, total: 12, name }), said: up(T(dark ? 'introDark' : 'intro', { n: k, name, line, you: at(s.char.c, s.char.r), goal: at(s.grid[g].indexOf('G'), g) })) }; }, { k, id: lv.id, dark: !!lv.optional });
+        assert.strictEqual(list[i][0], want.tag, lv.id); assert.ok(list[i][1].startsWith(want.aria), `${list[i][1]} / ${want.aria}`); assert.deepStrictEqual(got, [want.head, want.said], `${l} ${lv.id}`);
+      }
+    }
+    // left in the middle of a morning, the page comes back to that level, from its evening
+    await p.evaluate(() => FoldGame.go(1)); await p.evaluate(() => FoldGame.go(0)); await p.waitForTimeout(300); await p.evaluate(() => FoldGame.foldTo(90)); await p.waitForTimeout(700); await p.evaluate(() => FoldGame.tap(7, 1)); await p.waitForFunction(() => FoldGame.state.phase === 1); await p.waitForTimeout(2000);
+    // … and the win, with a double tap on what follows
+    await p.evaluate(() => FoldGame.tap(7, 1)); await p.waitForSelector('#sheet-win:not([hidden])'); await p.waitForTimeout(600);
+    const b = await p.evaluate(() => { const r = document.querySelector('#btn-next').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), press = (x, y) => (phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y));
+    await press(...b); await p.waitForTimeout(90); await press(...b); await p.waitForTimeout(1100); assert.deepStrictEqual(await where(), ['shut21', 0, 0, false], 'the second tap does nothing');
+    await p.click('.presets [data-a="180"]'); await p.waitForTimeout(900); assert.strictEqual((await where())[2], 180, 'and the buttons work again');
+    await p.evaluate(() => FoldGame.go(7)); await p.waitForTimeout(700); await p.evaluate(() => FoldGame.foldTo(90)); await p.waitForTimeout(600); await start(); assert.deepStrictEqual(await where(), ['carry22', 0, 0, false], 'back at the level it was left at');
+    await p.goto(url + '?level=bridge21'); await p.waitForTimeout(300); assert.strictEqual((await where())[0], 'bridge21', 'a link names its level');
+    fs.rmSync(dir, { recursive: true });
+  }
+  console.log('what the page remembers, its numbers, the double tap');
   assert.deepStrictEqual(errors, []);
   await browser.close(); server.close();
 })().catch((e) => { console.error(e.message); process.exit(1); });
