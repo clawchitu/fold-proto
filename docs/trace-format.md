@@ -155,6 +155,8 @@ Every action except `u` first saves map, face, both figures, the shadow each of 
 
 `u` takes the last save back (also across deaths and restarts), or is `no:empty`. The ridden shadows come back as they were, none if none was remembered: a turn, undone and done again, ends as it did.
 
+**Only in the native app, not in the fixtures** (2026-12-22): an undo that lands on a position which never had its rest owes it that rest (§7: ice melts, water kills). If the owed rest would kill you or her, undo goes on to the position before, in the same press. A cancelled drag returns exactly to where the finger came down. `u` is always exactly one save and no rest. The web page owes no rest after an undo, so it has no such case.
+
 `r`: the level as at its opening, history kept.
 
 ## 11. Trajectories
