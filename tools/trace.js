@@ -115,12 +115,13 @@ function solved(lv, name, angles) {
 }
 
 function special(k) {
-  const lv = LEVELS.find((l) => l.id === k.level), name = (k.again ? 'undo:' : 'neg:') + k.name, seen = [], act = list(k.do);
+  const lv = LEVELS.find((l) => l.id === k.level), name = (k.added ? 'case:' : k.again ? 'undo:' : 'neg:') + k.name, seen = [], act = list(k.do);
   const t = trace(lv, name, (e, i) => { seen.push(JSON.stringify([state(e), rows(e), e.src, e.herSrc])); return act(e, i); }), fail = (m) => { throw new Error(`${k.level}#${name}: ${m}`); };
   const want = k.do.map((x, i) => (i === k.do.length - 1 ? k.ends : (k.also || {})[i] || 'ok'));
   if (t.outs.join() !== want.join()) fail(`outcomes ${t.outs.join(' ')}, expected ${want.join(' ')}`);
   const n = k.do.length;
   if (k.again && (seen[n - 1] !== seen[n - 3] || seen[n] !== seen[n - 2])) fail(`undone and done again, the turn ends at ${seen[n]}, not at ${seen[n - 2]}`);
+  if (k.shows) { const got = (JSON.parse(t.lines[n]).e || []).pop() || 'nothing'; if (got !== k.shows && !got.startsWith(k.shows + ':')) fail(`the last event is ${got}, expected ${k.shows}`); }
   const { s } = t.e;
   if (k.her && (s.her.c !== k.her[0] || s.her.r !== k.her[1])) fail(`she is at ${p(s.her)}, expected ${k.her}`);
   if (k.deadEnd != null) {
@@ -148,6 +149,27 @@ function randomPlay(lv, index, length, best) {
     return x < 0.98 ? ['u'] : ['r'];
   });
 }
+// A player who taps, on the levels with her: a long way (half of the tries; there is not always one) or at a square there is no way to. Every second
+// one starts part of the way along the shortest solution. 50% a tap at least two steps long, 8% a tap that is refused, 27% turn and rest, 5% step,
+// 4% turn without resting, 3% crease, 2% undo, 1% restart. Where there is no such tap it is a turn, more often shut than anything else: there the ways are long.
+function walkPlay(lv, index, length, best) {
+  const rnd = mulberry32((fnv(lv.id + '#walk') + index) >>> 0), int = (n) => Math.floor(rnd() * n);
+  const angle = () => (rnd() < 0.35 ? 180 : rnd() < 0.3 ? 0 : 5 * int(37)), lead = index % 2 ? 1 + int(best.length - 1) : 0;
+  return trace(lv, 'walk' + index, (e, i) => {
+    if (i >= length) return null;
+    if (i < lead) return best[i];
+    const x = rnd(), to = [];
+    if (x < 0.58) for (let r = 0; r < e.s.h; r++) for (let c = 0; c < L.vw(e.s); c++) { const { path } = E.route(e, { c, r }); if (x < 0.5 ? path && path.length > 1 : !path) to.push(['w', c, r]); }
+    if (to.length) return to[int(to.length)];
+    if (x < 0.85) return ['a', angle()];
+    if (x < 0.9) return ['s', ...[[1, 0], [-1, 0], [0, 1], [0, -1]][int(4)]];
+    if (x < 0.94) return ['m', angle()];
+    if (x < 0.97) return lv.trifold ? ['c'] : ['a', angle()];
+    return x < 0.99 ? ['u'] : ['r'];
+  });
+}
+const WALKS = [3, 30];   // trajectories per level, actions in each
+const walks = (lv, best) => Array.from({ length: WALKS[0] }, (_, i) => walkPlay(lv, i, WALKS[1], best).lines).flat();
 const RANDOM = { old: [3, 60], reply: [8, 62] };   // trajectories per level, actions in each
 
 function commit() {
@@ -163,6 +185,11 @@ if (arg === '--self') {
   let bad = 0;
   const attempt = (f) => { try { f(); } catch (err) { bad++; console.log('✗ ' + err.message); } };
   for (const lv of LEVELS) { attempt(() => solved(lv, 'best', C.ANGLES)); attempt(() => solved(lv, 's15', C.STEPPED)); }
+  for (let n = 17; n <= 20; n++) attempt(() => {   // the taps of the walk trajectories are long ones
+    const own = LEVELS.filter((l) => l.chapter === n && l.reply), lines = own.flatMap((lv) => walks(lv, solution(lv, C.ANGLES).acts)).map((x) => JSON.parse(x)).filter((x) => x.x && x.x[0] === 'w');
+    const long = lines.filter((x) => (x.e || []).filter((v) => v.startsWith('step:')).length > 1).length;
+    if (long * 2 < lines.length) throw new Error(`chapter ${n}: only ${long} of ${lines.length} taps in the walk trajectories go two steps or more`);
+  });
   CASES.forEach((k) => attempt(() => special(k)));
   console.log(bad ? `${bad} FAILED` : `${LEVELS.length} levels: the shortest solution and the shortest in 15° steps win in the engine; ${CASES.length} cases come out as declared (${took()})`);
   process.exit(bad ? 1 : 0);
@@ -171,14 +198,16 @@ fs.mkdirSync(arg, { recursive: true });
 const head = JSON.stringify({ v: 1, proto: commit(), sub: E.SUB });
 let total = 0;
 for (let v = 1; v <= 5; v++) {
-  const out = [head];
+  const out = [head], added = [];   // `added` stands after every level, so that what was there before keeps its place
   for (const lv of LEVELS.filter((l) => volumeOf(l) === v)) {
     const best = solved(lv, 'best', C.ANGLES);
     out.push(...best.lines, ...solved(lv, 's15', C.STEPPED).lines);
     const [n, len] = lv.reply ? RANDOM.reply : RANDOM.old;
     for (let i = 0; i < n; i++) out.push(...randomPlay(lv, i, len, best.acts).lines);
-    for (const k of CASES.filter((x) => x.level === lv.id)) out.push(...special(k).lines);
+    for (const k of CASES.filter((x) => x.level === lv.id)) (k.added ? added : out).push(...special(k).lines);
+    if (lv.reply) added.push(...walks(lv, best.acts));
   }
+  out.push(...added);
   const text = out.join('\n') + '\n', file = path.join(arg, `vol${v}.jsonl`);
   fs.writeFileSync(file, text); total += text.length;
   console.log(`${file}  ${out.length} lines  ${(text.length / 1024).toFixed(0)} KB`);

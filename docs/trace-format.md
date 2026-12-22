@@ -168,6 +168,10 @@ Every action except `u` first saves map, face, both figures, the shadow each of 
 | `rnd0`… | a random player: 3 × 60 actions on the levels without `reply`, 8 × 62 on those with it. Odd-numbered ones first follow `best` part of the way. mulberry32, seeded with FNV-1a(level id) + number |
 | `neg:<name>` | the obvious road that must not work, from `tools/trace-cases.js` |
 | `undo:you`, `undo:her` | a turn, `u`, the same turn, from where the shadow remembered is not the one a fresh look finds (`tools/trace-cases.js`) |
+| `case:<name>` | events the others show hardly or not at all, from `tools/trace-cases.js` |
+| `walk0`… | 3 × up to 30 actions on each level with `reply`; about a third of them are taps that walk two steps or more. Odd-numbered ones first follow `best` part of the way. mulberry32, seeded with FNV-1a(level id + `#walk`) + number |
+
+The kinds above `case:` stand level by level. `case:` and `walk` stand after them at the end of `vol5.jsonl`, again level by level.
 
 Files by volume: chapters 1–4, 5–8, 9–12, 13–16, 17–20.
 
@@ -181,7 +185,7 @@ Written with the rules of volume five as they are since 2026-12-22 (A2). The sol
 | `vol2.jsonl` | 5963 | 376933 | `cf1c57441447349e` |
 | `vol3.jsonl` | 4682 | 313840 | `a6bbf1025d065643` |
 | `vol4.jsonl` | 3950 | 263165 | `fb66a323c1d12fb6` |
-| `vol5.jsonl` | 12352 | 745334 | `1c3cb74f9a1b27f5` |
+| `vol5.jsonl` | 15022 | 969081 | `6f1deebbed90c5cd` |
 
 What A2 changed in them, against the ones written by A1:
 
@@ -193,3 +197,26 @@ What A2 changed in them, against the ones written by A1:
 - `pathBlock`: among blockers equally near the target, `together` comes first, then `door`, `card`, `stone`, `crease`, `gap`.
 
 What the death rule changed (2026-12-22, `design-vol5.md` §1: with `reply` a death starts the level again, §6, §7): 65 of the 252 trajectories in `vol5.jsonl`, 20 of chapter 17, 21 of chapter 18, 24 of chapter 19, each from its first death on. Chapter 20 is all trifolds and does not change. `vol1`–`vol4` are the same bytes.
+
+Added after that (2026-12-22): 47 `case:` and 72 `walk` trajectories, 2670 lines at the end of `vol5.jsonl`. No rule changed with them. `vol1`–`vol4` and everything that was in `vol5.jsonl` keep their bytes: `head -n 12352 vol5.jsonl | tail -n +2 | shasum -a 256` still gives `1c3cb74f9a1b27f5`. A replayer that lists the kinds of trajectory it knows has to learn these two names.
+
+How many actions in `vol5.jsonl` show each (before → now):
+
+| | ch. 17 | ch. 18 | ch. 19 | ch. 20 |
+|---|---|---|---|---|
+| taps that walk two steps or more | 13 → 117 | 19 → 206 | 25 → 271 | 16 → 140 |
+| … four or more | 3 → 20 | 7 → 42 | 3 → 24 | 8 → 34 |
+| `dead:herFell` | 0 → 2 | 4 → 6 | 3 → 4 | 0 → 0 |
+| `dead:herGlue` | 0 → 1 | 0 → 0 | 0 → 2 | 0 → 0 |
+| `dead:herMelt` | 0 → 0 | 5 → 6 | 0 → 0 | 0 → 0 |
+| `dead:melt` | 0 → 0 | 1 → 3 | 0 → 0 | 0 → 0 |
+| `dead:herOff` | 0 → 0 | 0 → 0 | 0 → 0 | 167 → 227 |
+| `dead:off` | 0 → 0 | 0 → 0 | 0 → 0 | 36 → 51 |
+| won by your slide, book open or leaning | 0 → 1 | 0 → 1 | 0 → 1 | 0 → 1 |
+| won by her slide, book open or leaning | 0 → 1 | 0 → 1 | 0 → 2 | 0 → 1 |
+| won on the same square, book open or leaning, by a step or tap | 0 → 2 | 6 → 6 | 8 → 10 | 0 → 1 |
+| `no:together`, step | 0 → 0 | 0 → 0 | 0 → 2 | 1 → 2 |
+| `no:together`, tap | 0 → 0 | 0 → 0 | 0 → 4 | 0 → 2 |
+| `no:flap:her` | 0 → 0 | 0 → 0 | 0 → 0 | 48 → 65 |
+| `no:flap:cover` | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 1 |
+| `no:flap:stone` | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 2 |
