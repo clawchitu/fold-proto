@@ -112,26 +112,33 @@ const CASES = {
       await slide(0); await idle();
     }
   },
-  async 'a hand the system takes away has let go'() {   // a call, another app: no pointerup comes, and what follows is not part of the drag
-    const press = (dc, dr) => p.evaluate(([x, y]) => FoldGame.step(x, y), [dc, dr]), where = async () => { const s = await get(); return [s.char, s.her, s.angle, s.grid.map((r) => r.join(''))]; };
-    for (const id of ['press', 'turn17']) for (const by of [slide, pull]) for (const lost of ['pointercancel', 'blur', 'hidden']) {
+  async 'a drag the system breaks off has not been'() {   // a call, another app: no pointerup comes. No letting go (a magnet could shut the book on you): all is as when the finger came down
+    const where = async () => { const s = await get(); return [s.char, s.her, s.angle, s.grid.map((r) => r.join('')), s.won]; };
+    for (const [id, from, to] of [
+      ['press', 0, 170],       // let go there, the book shuts on you
+      ['hold', 50, 130],       // a loose stone has rolled on the way
+      ['kept17', 50, 180],     // you are dead already, and the level has begun again
+    ]) for (const by of [slide, pull]) for (const lost of ['pointercancel', 'blur', 'hidden']) {
       const what = `${id}, ${by.name}, ${lost}`; await level(at(id)); const start = await where();
-      if ((await by(60, { release: false })) === false) continue;
+      if (from) { await slide(from); await idle(); }
+      const down = await where(); if ((await by(to, { release: false })) === false) continue;
+      assert.notDeepStrictEqual(await where(), down, `${what}: the drag has done something`);
       await p.evaluate(([lost, grab]) => {
         if (lost === 'pointercancel') document.querySelector(grab ? '#grab' : '#fold').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
         else if (lost === 'blur') window.dispatchEvent(new Event('blur'));
         else { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; }
       }, [lost, by === pull]);
-      await idle();
-      const free = [[0, 1], [0, -1], [1, 0], [-1, 0]].find(([c, r]) => { const f = E.create(LEVELS[at(id)]); E.act(f, ['a', 60]); return !E.act(f, ['s', c, r]).no; });
-      const states = [await where()]; for (const k of [1, -1]) { await press(free[0] * k, free[1] * k); await idle(); states.push(await where()); }
-      assert.notDeepStrictEqual(states[1], states[0], what);
+      await idle(); assert.deepStrictEqual(await where(), down, `${what}: as when the finger came down`); await look(what);
+      await p.mouse.up(); await idle(); assert.deepStrictEqual(await where(), down, `${what}: lifted later`);
+      const free = [[0, 1], [0, -1], [1, 0], [-1, 0]].find(([c, r]) => { const f = E.create(LEVELS[at(id)]); E.act(f, ['a', from]); return !E.act(f, ['s', c, r]).no; });
       const undo = async () => { await p.evaluate(() => FoldGame.undo()); await idle(); return where(); };
-      assert.deepStrictEqual(await undo(), states[1], `${what}: one undo, one step`); assert.deepStrictEqual(await undo(), states[0], what);
-      assert.deepStrictEqual(await undo(), start, `${what}: and then the drag`); await p.mouse.up(); await idle();
+      await p.evaluate(([x, y]) => FoldGame.step(x, y), free); await idle(); assert.notDeepStrictEqual(await where(), down, what);
+      assert.deepStrictEqual(await undo(), down, `${what}: one undo, one step`);
+      if (from) assert.deepStrictEqual(await undo(), start, `${what}: then the turn before it`);
+      assert.strictEqual(await p.evaluate(() => FoldGame.canUndo()), false, `${what}: the broken drag left nothing to undo`);
     }
   },
-  async 'a tilted phone does not take an undo back'() {
+  async 'a tilted phone does not take an undo or a new start back'() {
     const ctx = await p.context().browser().newContext({ viewport, hasTouch: true }), was = p;
     p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
     try {
@@ -149,6 +156,8 @@ const CASES = {
         await tilt(120); const turned = await board(); assert.ok(Math.abs(turned[2] - 120) < 2, `${id}: the phone turns the page`); assert.notDeepStrictEqual(turned[3], start[3], `${id}: the stone has rolled`);
         await p.evaluate(() => FoldGame.undo()); await idle(); assert.deepStrictEqual(await board(), start, id);
         await tilt(120); assert.deepStrictEqual(await board(), start, `${id}: undone, and it stays so while the phone is held as it was`);
+        await tilt(2); await tilt(120); await p.click('#btn-reset'); await idle(); const again = await board();
+        await tilt(120); assert.deepStrictEqual([await board(), again[2]], [again, 0], `${id}: started over, and it stays so`);
         await tilt(2); await tilt(60); assert.ok(Math.abs((await board())[2] - 60) < 2, `${id}: the phone takes hold again where the page lies`);
         await p.click('#btn-tilt');
       }

@@ -407,7 +407,9 @@
   bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer);
   bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
   bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive) focusCell(ch.c, ch.r); });
-  bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) })); });
+  const wentBack = () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); };
+  bus.on('undo', () => { wentBack(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) })); });
+  bus.on('takenBack', () => { wentBack(); syncHer(); });   // a drag the system broke off: as if it had not been
   bus.on('toast', (t) => say(t));
   bus.on('win', ({ text, next }) => {
     say(t('win', { text: text.replace(/[。.]$/, ''), next }));

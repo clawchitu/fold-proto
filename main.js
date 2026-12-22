@@ -139,7 +139,7 @@
   function build() {
     hintRung = 0; if (hintAt !== index) closeHint();   // a level started over keeps its hint open
     const lv = LEVELS[index];
-    clearTimeout(fallT); fallT = null; letGo = tiltHold = false; cancelTween();
+    clearTimeout(fallT); fallT = null; letGo = false; tiltHold = tiltOn; cancelTween();
     g = E.create(lv); state = g.s;
     // paper per volume: vol. 1 xuan paper (levels 1–25), vol. 2 letter paper with a printed grid (design-v2c1.md §2)
     document.body.dataset.paper = lv.chapter || index >= 25 ? 'letter' : 'xuan';
@@ -481,7 +481,7 @@
     setTimeout(() => el.classList.remove(cls), 900);
   }
 
-  let sliding = false, dragging = false;   // a hand is on the slider, on the crease
+  let sliding = false, dragging = false, held = null;   // a hand is on the slider, on the crease; what was saved when it came down
   let lastStamp = [], tweenTarget = 0;
   const opening = () => angle !== g.angle;   // a new level's book, still swinging open
   function tweenTo(target, ms = 650, draw = (a) => setAngle(a, false)) {
@@ -617,15 +617,19 @@
   // ---------- undo, stepped folding (no precision or timing needed) ----------
   function undo() {
     if (!g.undo.length) return false;
-    stopWalk(); cancelTween(); clearTimeout(fallT); fallT = null; letGo = false;
-    for (const f of [charEl, herEl]) if (f) f.classList.remove('fall');
+    stopWalk();
     for (let mid = true; mid && g.undo.length;) { mid = g.undo[g.undo.length - 1].mid; E.undo(g); }
+    putBack(); bus.emit('undo');
+    return true;
+  }
+  // The engine has gone back: the page shows it, at once.
+  function putBack() {
+    cancelTween(); clearTimeout(fallT); fallT = null; letGo = false;
+    for (const f of [charEl, herEl]) if (f) f.classList.remove('fall');
     angle = g.angle; shade = E.shade(g); tiltHold = tiltOn;
     document.body.dataset.face = state.face;
     ui.sheetWin.hidden = true; charEl.classList.remove('joy'); if (herEl) herEl.classList.remove('joy');
     if (tri()) refreshView(); else { paintTiles(); buildTabs(); placeChar(true); placeHer(true); applyAngle(); }
-    bus.emit('undo');
-    return true;
   }
   function foldTo(a) { const mid = hold(); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); save(mid); tweenTo(a, 380); }
   // A hand takes the hinge, wherever it is: whatever was still being shown is over. Returns whether it was moving.
@@ -784,17 +788,26 @@
 
   // the hand lets go of the hinge: the magnets, then it rests. After a fall that laid the letter flat there is nothing left to let go of.
   function letDown() { if (letGo) { if (!fallT) applyAngle(); return; } snap(); if (!tween) bus.emit('settle'); }   // a magnet pulling it settles when it gets there
-  ui.slider.addEventListener('input', () => { const a = +ui.slider.value; if (!sliding) { save(hold()); sliding = true; } setAngle(a); });
+  ui.slider.addEventListener('input', () => { const a = +ui.slider.value; if (!sliding) { save(hold()); held = g.undo[g.undo.length - 1]; sliding = true; } setAngle(a); });
   // `change` ends a drag, but the browser leaves it out when the slider is back at the value it began with (a fall lays the letter flat: 0 again).
   // So lifting the pointer ends it too, and pressing it down always begins a new one.
   const slideEnd = () => { if (sliding) { sliding = false; letDown(); } };
   ui.slider.addEventListener('change', slideEnd);
   ui.slider.addEventListener('pointerup', slideEnd);
   ui.slider.addEventListener('pointerdown', () => { sliding = false; });
-  // A call, a swipe from the edge, another app: the finger is gone without a word. Left “held”, every later action would count as part of this
-  // drag, and one undo would take them all.
+  // A call, a swipe from the edge, another app: the finger is gone without a word. That is no letting go (the magnets could shut the book on you):
+  // everything is put back as it was when the finger came down, and nothing is left to undo. The app does the same.
   let creaseEnd = null;
-  const lost = () => { slideEnd(); if (creaseEnd) creaseEnd(); };
+  function lost() {
+    if (!sliding && !dragging) return;
+    if (creaseEnd) creaseEnd(); sliding = false;
+    if (g.won) return bus.emit('settle');   // the letter was reached on the way: it stays so
+    if (!g.undo.includes(held)) return;
+    stopWalk();
+    for (let u; u !== held;) { u = g.undo[g.undo.length - 1]; E.undo(g); }
+    putBack(); bus.emit('takenBack');
+    if (held.mid) bus.emit('settle');   // the finger had stopped a turning page: it lies there now, and rests
+  }
   ui.slider.addEventListener('pointercancel', lost);
   window.addEventListener('blur', lost);
   document.addEventListener('visibilitychange', () => { if (document.hidden) lost(); });
@@ -803,28 +816,29 @@
   ui.grab.addEventListener('pointerdown', (e) => {
     const mid = hold();
     ui.grab.setPointerCapture(e.pointerId);
-    save(mid); dragging = true;
+    save(mid); held = g.undo[g.undo.length - 1]; dragging = true;
     const x0 = e.clientX, a0 = angle, pageW = ui.left.offsetWidth;
     const move = (ev) => setAngle(a0 + ((x0 - ev.clientX) / pageW) * 180);
-    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; creaseEnd = null; letDown(); };
-    creaseEnd = up;
+    const off = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', lost); dragging = false; creaseEnd = null; };
+    const up = () => { off(); letDown(); };
+    creaseEnd = off;
     ui.grab.addEventListener('pointermove', move);
     ui.grab.addEventListener('pointerup', up);
-    ui.grab.addEventListener('pointercancel', up);
+    ui.grab.addEventListener('pointercancel', lost);
   });
 
   // letter shortcuts (F / Shift+F / H / R / U …) live in a11y.js
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideSheets(); });
 
   // phones: tilt left/right as a stand-in for the hinge sensor
-  let tiltOn = false, tiltA = 0, tiltHold = false;   // tiltHold: an undo has laid the page elsewhere; the phone takes hold of it again when it comes past there
+  let tiltOn = false, tiltA = 0, tiltHold = false;   // tiltHold: an undo, or a level begun, has laid the page elsewhere; the phone takes hold of it again when it comes past there
   function onTilt(e) {
     if (e.gamma == null) return;
     const target = Math.min(1, Math.abs(e.gamma) / 70) * 180;
     const was = tiltA;
     tiltA += (target - tiltA) * 0.25;
     if (letGo) { if (fallT) return; letGo = tiltHold = false; tiltA = 0; }   // the letter laid flat by a fall: the tilt takes hold again from there
-    if (tiltHold) { if (Math.abs(tiltA - angle) > 8 && (was - angle) * (tiltA - angle) > 0) return; tiltHold = false; }
+    if (tiltHold) { if (Math.abs(tiltA - g.angle) > 8 && (was - g.angle) * (tiltA - g.angle) > 0) return; tiltHold = false; }
     setAngle(tiltA);
   }
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) {
