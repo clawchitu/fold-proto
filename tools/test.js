@@ -777,8 +777,18 @@ console.log('rule tests passed');
     assert.deepStrictEqual(R.gate(lv, R.report(lv, 0)), [], lv.id);
   }
   // … and every edge of both passes, on the levels and on a board where a shadow, or the shutting book, brings him to the door in mid-turn
-  const drafts = [{ id: 'by-shade', map: ['S.-G-x..', '........'] }, { id: 'by-press', map: ['S..h....', '-x-.r-.G'] }].map((d) => ({ relay: true, lamp: ['R', 'L'], ...d }));
+  const drafts = [{ id: 'to-the-door', map: ['--G-.x..', '---S----'] }, { id: 'to-the-door-L', lamp: ['L', 'R'], map: ['..x.-G--', '----S---'] }, { id: 'by-shade', map: ['S.-G-x..', '........'] }, { id: 'by-press', map: ['S..h....', '-x-.r-.G'] }].map((d) => ({ relay: true, lamp: ['R', 'L'], ...d }));
   for (const angles of [C.ANGLES, C.STEPPED]) { const out = P.run([...LV.filter((l) => l.relay), ...drafts], { angles }); assert.deepStrictEqual(out.bad.slice(0, 3), []); }
+  // … the goat facing glue, with somebody on either page: the press is keyed on both figures
+  assert.deepStrictEqual(P.run([{ id: 'goat-glue', reply: true, lamp: 'L', map: ['-..y-.xx', 'yg-S.-y.', 'gg..yG.h'] }], { angles: C.ANGLES }).bad.slice(0, 3), []);
+  // the morning begins again from the sheet he left, however often; no rest in a pass that has just begun; the gate counts actions
+  {
+    const s = L.create({ map: ['S......G'], relay: true }); s.char = { c: 7, r: 0 }; L.dawn(s, 0);
+    for (let i = 0; i < 2; i++) { s.grid[0][3] = 'x'; L.restart(s); assert.strictEqual(s.grid[0].join(''), 'S......G'); }
+    const e = E.create({ map: ['S-.~..xG'], relay: true, lamp: ['L', 'R'] }); e.s.char = { c: 7, r: 0 }; e.angle = 130; E.turn(e, 130); e.s.char = { c: 6, r: 0 }; e.s.grid[0][6] = '.'; E.follow(e, [{ c: 7, r: 0 }]);
+    assert.strictEqual(e.s.phase, 1); E.rest(e); assert.strictEqual(e.s.grid[0][3], '~', 'the dawn is not a rest');
+    const lv = LV.find((l) => l.id === 'door21'), r = R.report(lv, 0); assert.ok(R.gate(lv, { ...r, relayNeedsTaps: false }).some((x) => x.startsWith('relayNeedsTaps')));
+  }
   // the engine: undo goes back through the dawn; a death in the morning is the morning again, and ends the turn
   {
     const e = E.create({ map: ['S.....Gx'], relay: true, lamp: ['L', 'R'] });

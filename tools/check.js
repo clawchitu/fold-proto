@@ -57,7 +57,8 @@ function sweep(B, s, a, opts = {}) {
     for (const { x } of slides) {
       if (past(y.dead, x) || (h && past(h.dead, x))) break;
       const you = at(y, cur, x), she = h ? at(h, her, x) : her;
-      if (L.isWin(worldOf(B, { c: you.c, r: cur.r, g, face: s.face, ...(she ? { hc: she.c, hr: her.r } : {}) }), L.modeOf(x))) { cur = { c: you.c, r: cur.r }; if (she) her = { c: she.c, r: her.r }; met = true; if (B.base.relay) metAt = x; return false; }
+      if (L.isWin(worldOf(B, { c: you.c, r: cur.r, g, face: s.face, ...(she ? { hc: she.c, hr: her.r } : {}) }), L.modeOf(x))) { cur = { c: you.c, r: cur.r }; if (she) her = { c: she.c, r: her.r }; met = true; if (B.night) metAt = x;   // vol. 6: the night ends there, the page stops (a win lets it turn on)
+        return false; }
     }
     if (y.dead != null || (h && h.dead != null)) return false;
     cur = { c: y.c, r: y.r }; src = y.src; if (h) { her = { c: h.c, r: h.r }; hsrc = h.src; }

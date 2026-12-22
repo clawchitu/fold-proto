@@ -434,6 +434,13 @@
       if (angle >= F.STAND && a < F.STAND && a > F.STAND - (relay() ? 10 : 1.5)) a = F.STAND;
       if (a < F.STAND && angle >= F.STAND) laidBack = true; else if (a >= F.STAND) laidBack = false;
     }
+    // vol. 6: a frame that jumps over a 5° mark stops at it first, as the engine's turn does: what happens on the way happens at the same angle
+    if (relay() && !won) for (let up = a > angle; ;) {
+      const mark = (up ? Math.floor(angle / 5 + 1e-9) + 1 : Math.ceil(angle / 5 - 1e-9) - 1) * 5;
+      if (up ? mark >= a : mark <= a) break;
+      setAngle(mark, false);
+      if (dying || dawnSteps || won) { if (!won) return; break; }
+    }
     const now = performance.now(), dt = Math.max(1, now - lastT);
     sound.rustle(Math.abs(a - lastA) / dt * 16);
     lastA = a; lastT = now;
@@ -449,9 +456,11 @@
     const prevA = angle;
     angle = a;
     const next = F.modeOf(a);
+    if (a !== prevA) heading = Math.sign(a - prevA);
+    if (won) { shade = F.shadows(state, a); mode = next; applyAngle(); return; }   // nothing moves any more, the page only turns
     if (state && F.passes(prevA, a)) rollStones();   // vol. 3: the lifted page passed upright — loose stones roll before the shadows are read
     if (!demo && state) updateShade();
-    if (dying) { applyAngle(); return; }   // crushed or fallen: nothing more happens on this sheet
+    if (dying || dawnSteps) { applyAngle(); return; }   // crushed or fallen, or he is out of the door: nothing more happens on this sheet
     if (next !== mode) changeMode(mode, next);
     if (next === 'fold' && !demo) document.body.classList.remove('coach-fold');
     applyAngle();
@@ -555,7 +564,7 @@
     const step = (now) => {
       const t = Math.max(0, Math.min(1, (now - t0) / ms));   // the first frame's time may lie before t0: a turn that starts at 90° must not dip under it, or the stones roll
       setAngle(from + (target - from) * ease(t), false);
-      if (dying) return;
+      if (dying || dawnSteps) return;   // the turn ends with the pass (tools/engine.js turn)
       if (t < 1) tween = requestAnimationFrame(step); else { tween = null; bus.emit('settle'); autoCrease(); }
     };
     tween = requestAnimationFrame(step);
@@ -568,7 +577,7 @@
   function autoCrease() { if (state && tri() && state.face === 2 && angle >= F.FOLD_MIN && !won && !demo) switchCrease(); }
 
   // gentle magnets at the three postures
-  let laidBack = false;
+  let laidBack = false, heading = 1;
   function snap() {
     if (angle > 165) tweenTo(180, 260);
     else if (angle > 70 && angle < 110 && !(laidBack && angle < 90)) tweenTo(90, 260);   // laid back past upright by this drag: the magnet does not pull it through again
@@ -654,7 +663,7 @@
     if (F.dawns(state, mode)) { breakDay(); return true; }   // vol. 6: he is at the door — the night ends on this step, with the book where it is
     if (!F.isWin(state, mode)) return false;
     won = true;
-    done.add(index); localStorage.setItem('fold.done', JSON.stringify([...done]));
+    if (LEVELS[index].id !== 'draft') done.add(index); localStorage.setItem('fold.done', JSON.stringify([...done]));
     setTimeout(() => {
       if (!won) return;   // a pass started again in the meantime
       sound.win();
@@ -697,7 +706,7 @@
   function undo() {
     if (dying || dawnHeld()) return true;
     if (dawnSteps) finishDawn();
-    laidBack = false;
+    laidBack = false; if (relay()) ui.toast.classList.remove('show');
     const s = undoStack.pop();
     if (!s) return false;
     cancelTween(); stopWalk();
@@ -767,7 +776,8 @@
   function breakDay() {
     // a book still moving stops where it is as he steps out (tools/relay.js ends the night on that step too); shut is shut all the way
     stopWalk(); cancelTween(); dragDead = dragging; tiltHold = true;
-    if (mode === 'fold' && angle < 180) { settling(); angle = 180; applyAngle(); }
+    // … on the 5° step the rules look at next, so that the sheet she gets is one the solver knows
+    if (mode === 'fold' ? angle < 180 : angle % 5) { settling(); angle = mode === 'fold' ? 180 : (heading > 0 ? Math.ceil(angle / 5) : Math.floor(angle / 5)) * 5; applyAngle(); }
     const quick = reduced.matches, long = !quick && !localStorage.getItem('fold.dawn'), b = document.body.classList;
     b.toggle('long-dawn', long);
     const door = ui.book.querySelector('.cell[data-kind="goal"]');
@@ -778,7 +788,7 @@
         F.dawn(state, angle); sound.air(); ui.toast.classList.remove('show'); door.classList.remove('lit');
         nightTrail = trail; trail = []; hintRung = 0; rideSrc = null;
         b.add('dawning'); clearTimeout(breakDay.t); breakDay.t = setTimeout(() => b.remove('dawning', 'long-dawn'), long ? 3000 : 1900);
-        shade = F.shadows(state, angle); daylight(quick); applyAngle();
+        shade = F.shadows(state, angle); daylight(quick); settling(); applyAngle();
       }],
       [long ? 2600 : 1150, () => { header(); placeChar(true); void charEl.offsetWidth; charEl.classList.remove('gone'); sound.morning(); bus.emit('dawn', { text: t('relay.dawn') }); }],
     ];
@@ -952,14 +962,15 @@
   document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { sound.ensure(); if (dying || dawnHeld()) return; if (relay() && +b.dataset.a === angle && !tween) return; pushUndo(); tweenTo(+b.dataset.a); }));
   $('#btn-flip').onclick = flipBook;
 
-  let sliding = false;
-  ui.slider.addEventListener('input', () => { sound.ensure(); if (!sliding) { sliding = dragging = true; dragDead = dying || dawnHeld(); if (!dragDead) pushUndo(); } setAngle(+ui.slider.value); });
+  let sliding = false, slideFrom = 0;
+  ui.slider.addEventListener('input', () => { sound.ensure(); if (!sliding) { sliding = dragging = true; slideFrom = angle; dragDead = dying || dawnHeld(); if (!dragDead) pushUndo(); } setAngle(+ui.slider.value); });
   // The drag is over. `change` alone is not enough: a browser sends none when the thumb is let go where it started. Once per drag.
   const endSlide = () => {
     if (!sliding) return;
     sliding = dragging = false;
     if (dragDead) { dragDead = false; ui.slider.value = Math.round(angle); return; }
-    snap(); bus.emit('settle');
+    if (angle !== slideFrom) snap();   // touched and let go without moving: the magnet leaves it alone
+    bus.emit('settle');
   };
   for (const e of ['change', 'pointerup', 'pointercancel', 'touchend', 'blur']) ui.slider.addEventListener(e, endSlide);
 
@@ -970,7 +981,7 @@
     dragging = true; dragDead = dying || dawnHeld(); if (!dragDead) pushUndo();
     const x0 = e.clientX, a0 = angle, pageW = ui.left.offsetWidth;
     const move = (ev) => setAngle(a0 + ((x0 - ev.clientX) / pageW) * 180);
-    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; if (dragDead) { dragDead = false; return; } snap(); bus.emit('settle'); };
+    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; if (dragDead) { dragDead = false; return; } if (angle !== a0) snap(); bus.emit('settle'); };
     ui.grab.addEventListener('pointermove', move);
     ui.grab.addEventListener('pointerup', up); ui.grab.addEventListener('pointercancel', up);
   });
