@@ -16,4 +16,5 @@ jobs:
           node-version: 22
       - run: node tools/test.js --all-edges
       - run: node tools/trace.js --self
+      - run: node tools/hints.js
       - run: node tools/check.js
