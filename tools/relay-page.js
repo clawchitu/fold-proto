@@ -67,6 +67,11 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     for (const a of [150, { c: 6, r: 0 }, 180]) { if (a.c) { E.walk(e, a); await p.evaluate(({ c, r }) => FoldGame.tap(c, r), a); } else { E.turn(e, a); await p.evaluate((x) => FoldGame.foldTo(x), a); } await settle(engine(e)); await p.waitForTimeout(700); }
     assert.strictEqual(await page(), engine(e), 'between the marks nothing is judged');
   }
+  // Leaning low, the squares that hide the figure or a shadow are glass once the camera has come round — and none when the page is up again
+  await p.goto(`${root0}?level=road22`); await p.waitForTimeout(400); await p.evaluate(() => FoldGame.foldTo(150)); await p.waitForTimeout(1200);
+  const glass = () => p.evaluate(() => { const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > a.width * 0.2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height * 0.2, you = document.querySelector('.char').getBoundingClientRect(); const right = FoldGame.cells().flatMap((row) => row.slice(4)); return [right.filter((el) => el.classList.contains('glass')).length, right.filter((el) => hit(you, el.getBoundingClientRect()) && !el.classList.contains('glass')).length]; });
+  { const [n, hidden] = await glass(); assert.ok(n > 0 && hidden === 0, `glass ${n}, still hiding ${hidden}`); }
+  await p.evaluate(() => FoldGame.foldTo(60)); await p.waitForTimeout(700); assert.strictEqual((await glass())[0], 0);
   console.log('between the marks: page = engine');
   // A hand on the crease, trembling round 90°: the page passes upright once, whichever way it came; stones and goats move one square for it.
   const base = root0, loose = LEVELS.find((l) => l.chapter === 9).id;

@@ -311,6 +311,7 @@
   // How much of the night's own view there is at hinge angle a (0–1). vol. 6: at night the shadows fall on the page that
   // is lifted, and by day the way to the door is on it: while it leans the book turns further and you look onto that page (it would stand edge-on to
   // you at 60°). Below 38° (page angle) you see it through the paper. Night and morning alike, so that at dawn nothing moves but the light.
+  const narrow = matchMedia('(max-width: 700px)');   // a phone has room above the book: there it does not step back from the title
   function night(a) {
     const near = relay() && a <= 142.5;
     if (relay() && near !== night.near) {   // the camera changes sides by itself: from facing the lifted page to looking through it
@@ -331,7 +332,7 @@
     const pw = ui.left.offsetWidth, shift = (pw / 2) * (1 - Math.cos(rad)) / 2 + (tri() && state.face !== 3 ? -pw / 2 : 0);   // ch. 12: three pages wide, centred
     const by = 24 * Math.sin(rad), more = night(a), T = by + (Math.min(62, Math.max(24, a - 72)) - by) * more;   // vol. 6: turned further, and kept in the middle
     const mid = (Math.cos((T * Math.PI) / 180) - Math.max(0, Math.cos(((a - T) * Math.PI) / 180))) * pw / 2;
-    ui.book.style.transform = `rotateX(16deg) translateX(${shift + (mid - shift) * more}px) translateZ(${(-0.45 * pw * more * Math.max(0, Math.sin((T * Math.PI) / 180))).toFixed(1)}px) rotateY(${T}deg)`;
+    ui.book.style.transform = `rotateX(16deg) translateX(${shift + (mid - shift) * more}px) translateZ(${(narrow.matches ? 0 : -0.45 * pw * more * Math.max(0, Math.sin((T * Math.PI) / 180))).toFixed(1)}px) rotateY(${T}deg)`;
     // tracing paper: the closing page's paper turns see-through, its tiles stay solid
     const veil = relay() && a > 142.5 ? 0.4 : a < 110 ? 1 : 1 - 0.62 * Math.min(1, (a - 110) / 70);
     lifted.style.backgroundColor = relay() ? '' : `rgba(247, 244, 238, ${veil.toFixed(3)})`; still.style.backgroundColor = '';
@@ -346,6 +347,7 @@
       t.style.opacity = (0.35 + 0.65 * pop).toFixed(3);
     });
     paintShadows();
+    if (covered.on && (a <= 142.5 || mode === 'fold')) { cells.forEach((row) => row.forEach((el) => el.classList.remove('glass'))); covered.on = false; }
     ui.book.dataset.mode = mode;
     ui.slider.value = Math.round(a);
     const said = Math.round(relay() ? 180 - a : a);   // vol. 6: the page's angle, the one the texts speak of
@@ -359,10 +361,12 @@
   // vol. 6: below 38° the lifted page lies over the left one. The squares of it that hide the figure, or a shadow on the left page, turn to glass.
   function covered() {
     if (!relay()) return;
+    clearTimeout(covered.t); covered.on = true;
     const low = mode !== 'fold' && angle > 142.5, hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > a.width * 0.2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height * 0.2;
     const see = low ? [...(F.isRight(state.char.c) ? [] : [charEl]), ...ui.left.querySelectorAll('.shadow')].map((el) => el.getBoundingClientRect()) : [];
     cells.forEach((row) => row.forEach((el, c) => c >= N && el.classList.toggle('glass', see.length > 0 && see.some((b) => hit(b, el.getBoundingClientRect())))));
   }
+  ui.book.addEventListener('transitionend', (e) => { if (e.target === ui.book) covered(); });   // the camera has come round
   bus.on('arrive', covered); bus.on('dawn', covered); bus.on('undo', () => setTimeout(covered, 480)); bus.on('passAgain', () => setTimeout(covered, 480));
   function paintShadows() {
     const squash = Math.max(0.3, -Math.cos((angle * Math.PI) / 180));
@@ -517,6 +521,7 @@
     else if (y.length) out.push(t('climbed', { col: col(y[y.length - 1]) }));
     if (of('climbHeld').length) out.push(t('climbHeld'));
     if (of('met').length) out.push(t('relay.met'));
+    if (window.I18N.lang === 'en') out.forEach((x, i) => { if (i) out[i] = x[0].toUpperCase() + x.slice(1); });
     return out.map((x) => (out.length > 1 && !/[。.]$/.test(x) ? x + ('zh ja'.includes(window.I18N.lang) ? '。' : '.') : x)).join('zh ja'.includes(window.I18N.lang) ? '' : ' ');
   }
   function shove(events) {   // held: the goat tries the step and the stone stirs
@@ -856,7 +861,7 @@
   }
   // A tap or a drag while the day breaks gets on with it — but the first dawn holds for its first second and a half.
   const dawnHeld = () => !!dawnSteps && performance.now() < dawnSteps.hold;
-  function finishDawn() { const left = dawnSteps; if (!left) return; clearTimeout(left.timer); dawnSteps = null; left.forEach(([, f]) => f()); document.querySelectorAll('.shadow.grows').forEach((el) => el.classList.remove('grows')); document.querySelectorAll('.shadow.fades').forEach((el) => el.remove()); }
+  function finishDawn() { const left = dawnSteps; if (!left) return; clearTimeout(left.timer); dawnSteps = null; left.forEach(([, f]) => f()); document.querySelectorAll('.shadow.grows').forEach((el) => el.classList.remove('grows')); document.querySelectorAll('.shadow.fades').forEach((el) => el.remove()); covered(); }
   function dropDawn() { if (dawnSteps) clearTimeout(dawnSteps.timer); dawnSteps = null; document.body.classList.remove('dawning', 'long-dawn'); if (charEl) charEl.classList.remove('gone', 'joy'); }
   // the book moves to where the sheet was left, without passing anything on the way (undo, a pass started again)
   function settling() { const b = ui.book.classList; b.add('settling'); clearTimeout(settling.t); settling.t = setTimeout(() => b.remove('settling'), 480); }
@@ -1057,6 +1062,7 @@
     if (relay() && tiltHold && Math.abs(tiltA - angle) > 8) return;   // picked up again where the book lies
     tiltHold = false;
     setAngle(tiltA);
+    clearTimeout(covered.t); covered.t = setTimeout(() => { rested(); covered(); }, 350);   // a tilting phone sends no word when it rests
   }
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) {
     ui.tilt.hidden = false;

@@ -309,10 +309,10 @@
     return cands[0] || { why: 'gap', c: col(target.c), r: target.r };
   }
 
-  // vol. 6: which of the blockers to name. The one that, out of the way, would open the shortest road to the target; when no single one would,
-  // the first there is of a goat, a gap, the crease, a stone — the nearest of its kind.
+  // vol. 6: which of the blockers to name. Of those that, out of the way, would open the road: a goat before a gap before a stone
+  // (water is what a shadow can cover), the shortest road first. When no single one would: a goat, the crease, a gap, a stone — the nearest of its kind.
   function nearestCure(s, target, mode, sh, cands) {
-    const rank = { goat: 0, gap: 1, crease: 2, door: 3, card: 4, stone: 4 }, col = (c) => (mode === 'fold' ? proj(c) : c);
+    const rank = { goat: 0, gap: 1, crease: 2, door: 3, card: 4, stone: 4 }, shut = { ...rank, crease: 1, gap: 2 }, col = (c) => (mode === 'fold' ? proj(c) : c);
     const far = (b) => Math.abs(b.c - col(target.c)) + Math.abs(b.r - target.r);
     const cured = (b) => {
       if (b.why === 'crease' || b.why === 'edge') return Infinity;
@@ -320,9 +320,8 @@
       for (const c of mode === 'fold' ? [b.c, mirror(b.c)] : [b.c]) if (mode !== 'fold' || isBlock(at(w, c, b.r)) || c === b.c) put(w, c, b.r, '.');
       const p = findPath(w, target, mode, sh); return p ? p.length : Infinity;
     };
-    const all = cands.map((b) => ({ b, len: cured(b), k: rank[b.why] ?? 5, d: far(b) }));
-    all.sort((x, y) => (x.len === y.len ? x.k - y.k || x.d - y.d : x.len - y.len));
-    return all.length ? all[0].b : null;
+    const all = cands.map((b) => ({ b, len: cured(b), d: far(b) })), open = all.filter((x) => x.len < Infinity), k = open.length ? rank : shut;
+    return (open.length ? open : all).sort((x, y) => (k[x.b.why] ?? 5) - (k[y.b.why] ?? 5) || (x.len < y.len ? -1 : x.len > y.len ? 1 : 0) || x.d - y.d)[0]?.b ?? null;
   }
 
   // Standing on nothing but a shadow? Then the shadow carries the character when the angle changes.

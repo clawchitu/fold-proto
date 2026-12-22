@@ -442,7 +442,7 @@
     }
     const mc = G.mapCol ? G.mapCol(ch.c, ch.r) : ch.c;   // ch. 12: the page by map column (face 2 / 3 shift and layer it)
     const page = tri() ? (mc < N ? 'leftPage' : mc < 2 * N ? 'rightPage' : 'thirdPage') : F.isRight(ch.c) ? (G.state.face ? 'thirdPage' : 'rightPage') : 'leftPage';
-    say((tri() && G.state.face === 2 ? cap(t('tri.flapView', { a: Math.round(G.angle) })) + t('semi') : '') + t('where', { pos: pos(ch.c, ch.r), page: t(page), ways: ways.join(t('list')) || t('nowhere'), a: Math.round(G.angle), goal }));
+    say((tri() && G.state.face === 2 ? cap(t('tri.flapView', { a: Math.round(G.angle) })) + t('semi') : '') + t('where', { pos: pos(ch.c, ch.r), page: t(page), ways: ways.join(t('list')) || t('nowhere'), a: deg(Math.round(G.angle)), goal }));
     if (gridActive) focusCell(ch.c, ch.r);
   }
 
