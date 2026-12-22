@@ -216,8 +216,7 @@ function grids(level) {
 }
 // The ridden shadow as part of a state: its source, only where it matters and only when a fresh look at the table would find another one (two
 // stones may shade one square; a pause must not change whose shadow carries you). undefined otherwise, so most states say nothing.
-const N1 = false;   // fixed in the next commit
-const rideOf = (w, fig, src, sh) => (!N1 || src == null || L.isFloor(L.at(w, fig.c, fig.r)) || L.at(w, fig.c, fig.r) === 'A' || sh.get(fig.c + ',' + fig.r) === src ? undefined : src);
+const rideOf = (w, fig, src, sh) => (src == null || L.isFloor(L.at(w, fig.c, fig.r)) || L.at(w, fig.c, fig.r) === 'A' || sh.get(fig.c + ',' + fig.r) === src ? undefined : src);
 const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '') + (s.src != null || s.hsrc != null ? ',on ' + s.src + ',' + s.hsrc : '');   // vol. 5 ch. 17: her square is part of the state (reply levels only)
 // a press on the way from p to s: the book closing, a turn of the book, or (trifold) the flap folding onto the right page
 const pressed = (p, s) => (p.face === s.face ? L.modeOf(s.a) === 'fold' && L.modeOf(p.a) !== 'fold' : s.face === 1 || p.face === 1 || (s.face === 3 && p.face !== 3));
