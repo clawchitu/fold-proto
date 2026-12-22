@@ -149,7 +149,7 @@ function randomPlay(lv, index, length, best) {
     return x < 0.98 ? ['u'] : ['r'];
   });
 }
-// A player who taps, on the levels with her: a long way (half of the actions, when there is one) or at a square there is no way to. Every second
+// A player who taps, on the levels with her: a long way (half of the tries; there is not always one) or at a square there is no way to. Every second
 // one starts part of the way along the shortest solution. 50% a tap at least two steps long, 8% a tap that is refused, 27% turn and rest, 5% step,
 // 4% turn without resting, 3% crease, 2% undo, 1% restart. Where there is no such tap it is a turn, more often shut than anything else: there the ways are long.
 function walkPlay(lv, index, length, best) {

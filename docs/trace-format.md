@@ -169,7 +169,7 @@ Every action except `u` first saves map, face, both figures, the shadow each of 
 | `neg:<name>` | the obvious road that must not work, from `tools/trace-cases.js` |
 | `undo:you`, `undo:her` | a turn, `u`, the same turn, from where the shadow remembered is not the one a fresh look finds (`tools/trace-cases.js`) |
 | `case:<name>` | events the others show hardly or not at all, from `tools/trace-cases.js` |
-| `walk0`… | 3 × 30 actions on each level with `reply`, half of them taps at least two steps long. Odd-numbered ones first follow `best` part of the way. mulberry32, seeded with FNV-1a(level id + `#walk`) + number |
+| `walk0`… | 3 × up to 30 actions on each level with `reply`; about a third of them are taps that walk two steps or more. Odd-numbered ones first follow `best` part of the way. mulberry32, seeded with FNV-1a(level id + `#walk`) + number |
 
 The kinds above `case:` stand level by level. `case:` and `walk` stand after them at the end of `vol5.jsonl`, again level by level.
 
