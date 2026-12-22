@@ -621,7 +621,7 @@
   // both must hold after a drag; a bridge stands from fold 60 to 120, so it does not need the magnet.
   function snap() {
     if (angle > 165) tweenTo(180, 260);
-    else if (Math.abs(angle - 90) <= (relay() ? 10 : 7) && !(laidBack && angle < 90)) tweenTo(90, 260);   // laid back past upright by this drag: the magnet does not pull it through again
+    else if (Math.abs(angle - 90) <= (relay() ? 10 : 7) && !(relay() && laidBack && angle < 90)) tweenTo(90, 260);   // laid back past upright by this drag: the magnet does not pull it through again
     else if (angle < 22) tweenTo(0, 260);
   }
 

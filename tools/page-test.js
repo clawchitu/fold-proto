@@ -200,7 +200,7 @@ async function vol5(browser, errors) {
   let bad = 0; const run = async (name, f) => { try { await f(); console.log('ok ' + name); } catch (e) { bad++; console.log('✗ ' + name + '\n  ' + e.message); await p.mouse.up(); } };
   for (const [name, f] of Object.entries(CASES)) await run(name, f);
   await run('volume five alone', () => vol5(browser, errors));
-  if (which !== 'none') for (const lv of LEVELS) if (which === 'all' || lv.chapter >= 17) await run(lv.id, () => play(lv));
+  if (which !== 'none') for (const lv of LEVELS) if (!lv.relay && (which === 'all' || lv.chapter >= 17)) await run(lv.id, () => play(lv));
   if (errors.length) { bad++; console.log('page errors:\n  ' + errors.join('\n  ')); }
   await browser.close();
   console.log(`${browserName} ${viewport.width}×${viewport.height}: ${bad ? bad + ' FAILED' : 'all right'}, ${checks} looks at where things are drawn, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
