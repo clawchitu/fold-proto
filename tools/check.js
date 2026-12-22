@@ -194,7 +194,7 @@ function grids(level) {
     let cur = fig, src = src0 ?? null;
     for (let x = x0; step > 0 ? x <= x1 : x >= x1; x += step) {
       if (L.isFloor(L.at(w, cur.c, cur.r)) || (shut && x >= L.FOLD_MIN && !L.crushCause(w, cur, x))) src = null;
-      else if (src == null) src = shadowsAt(g, face, x - step).get(cur.c + ',' + cur.r) ?? null;
+      else if (src == null) src = shadowsAt(g, face, x - step).get(cur.c + ',' + cur.r) ?? shadowsAt(g, face, x).get(cur.c + ',' + cur.r) ?? null;
       if (shut && x >= L.FOLD_MIN && !L.crushCause(w, cur, x)) continue;
       const to = L.ride(w, cur, src, x);
       if (!to) { out.dead = x; break; }
