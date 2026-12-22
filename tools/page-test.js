@@ -199,7 +199,7 @@ const CASES = {
     await p.click('[data-lang="en"]');
   },
   async 'your own death says what starts again'() {   // with her in it the whole level; before volume five only you
-    for (const [id, key, acts] of [['press', 'crushed', [180]], ['shadow', 'fell', [[0, 1], 140, [0, 1], 60]], ['kept17', 'crushed.over', [180]], ['kept17', 'fell.over', [140, [1, 0], 180]],
+    for (const [id, key, acts] of [['press', 'crushed', [180]], ['shadow', 'fell', [[0, 1], 140, [0, 1], 60]], ['kept17', 'crushed.over', [180]], ['block20', 'fell.over', [150, [1, 0], 60]],
       ['once19', 'crushed.over', [[0, -1], [1, 0], 180]], ['look18', 'melted.over', [[0, -1], [1, 0], 180, [0, 1], 100]]]) for (const l of ['zh', 'en', 'ja', 'ko']) {
       await level(at(id)); await p.click(`[data-lang="${l}"]`);
       for (const x of acts) { if (Array.isArray(x)) await go(...x); else await slide(x); await idle(); }
