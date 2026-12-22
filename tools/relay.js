@@ -174,7 +174,7 @@ function print(lv, r, route) {
   if (!r.sol) { console.log('   UNSOLVABLE' + (r.door ? ' (he reaches the door, she never can)' : ' (he never reaches the door)')); return; }
   const { n, d } = r.sol, w = [words(r.A.night, r.sol.night), words(r.A.day, r.sol.day)];
   console.log(`   shortest: night ${n.hinge} hinge + ${n.steps} steps, morning ${d.hinge} hinge + ${d.steps} steps = ${n.hinge + n.steps + d.hinge + d.steps} (${w[0].length} + ${w[1].length} = ${w[0].length + w[1].length} actions)  · his own shortest way to the door: ${r.door.len}`);
-  console.log(`   hand-overs ${r.hands} (solvable ${r.handGood})  sheets ${r.sheets} (solvable ${r.sheetsGood})  his cheapest ways ${r.cheap} (solvable ${r.cheapGood})  relayNeeds=${r.relayNeeds}  15°=${r.stepped15}  buttons only=${r.presets}${r.blocked ? `  BLOCKED DAWNS ${r.blocked}` : ''}`);
+  console.log(`   hand-overs ${r.hands} (solvable ${r.handGood})  sheets ${r.sheets} (solvable ${r.sheetsGood})  ends of his cheapest ways ${r.cheap} (solvable ${r.cheapGood})  relayNeeds=${r.relayNeeds}  15°=${r.stepped15}  buttons only=${r.presets}${r.blocked ? `  BLOCKED DAWNS ${r.blocked}` : ''}`);
   if (r.players) for (const [name, p] of Object.entries(r.players)) console.log(`   ${name.padEnd(9)} reaches the door ${pct(p.door)} · then her morning is impossible ${pct(p.lost)} · solves the level in one go ${pct(p.won)}`);
   if (route) { console.log('   night:   ' + w[0].join(' · ')); console.log('   morning: ' + w[1].join(' · ')); }
 }

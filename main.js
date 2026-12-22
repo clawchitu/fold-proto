@@ -39,7 +39,7 @@
   const mapCol = (c, r) => (!tri() ? c : c < 0 ? c + N : F.colOf(state, c, r));
   // vol. 6 「过年」 (docs/design-vol6.md): one sheet walked twice. trail = the red line of the pass being walked, strokes in page cells
   // ({ page, pts }); nightTrail = his, kept faint through the morning. dawnSteps: what is left of the day breaking (finishDawn runs it out).
-  let trail = [], nightTrail = [], dawnSteps = null, dying = false, dragDead = false, dragging = false;
+  let trail = [], nightTrail = [], dawnSteps = null, dying = false, dragDead = false, dragging = false, tiltHold = false;
   const relay = () => !!state && !!state.relay;
   let shade = new Map(), shadowEls = new Map(), rideSrc = null, herSrc = null;   // vol. 5: herSrc — the shadow she rides
 
@@ -394,7 +394,7 @@
     if (relay()) {   // vol. 6: the pass you are in starts again — the evening's sheet, or the morning's as he left it
       if (dying) return;
       dying = true; cancelTween(); dragDead = dragging;
-      setTimeout(() => { if (!dying) return; el.classList.remove('fall'); restartPass(); bus.emit('fall'); }, 420);
+      setTimeout(() => { if (!dying) return; el.classList.remove('fall'); restartPass(); bus.emit('fall'); bus.emit('passAgain', { text }); }, 420);
       return;
     }
     setTimeout(() => {
@@ -616,15 +616,16 @@
 
   function checkWin() {
     if (demo || won || dying) return false;
-    if (F.dawns(state, mode)) { if (!tween && !dragging) breakDay(); return true; }   // vol. 6: he is at the door. The day breaks once the book has come to rest (settle asks again): where it stops is what he leaves
+    if (F.dawns(state, mode)) { breakDay(); return true; }   // vol. 6: he is at the door — the night ends on this step, with the book where it is
     if (!F.isWin(state, mode)) return false;
     won = true;
     done.add(index); localStorage.setItem('fold.done', JSON.stringify([...done]));
     setTimeout(() => {
+      if (!won) return;   // a pass started again in the meantime
       sound.win();
       charEl.classList.add('joy'); if (herEl) herEl.classList.add('joy');
       winTexts();
-      setTimeout(() => (ui.sheetWin.hidden = false), 300);
+      setTimeout(() => { if (won) ui.sheetWin.hidden = false; }, 300);
       bus.emit('win', { text: ui.winText.textContent, next: ui.next.textContent });
     }, 180);
     return true;
@@ -726,7 +727,9 @@
   // white while the left is still lamplit, she appears once the light has reached the house) and its first 1.5 s cannot be tapped
   // away; after that a dawn takes about 1.6 s.
   function breakDay() {
-    stopWalk();
+    // a book still moving stops where it is as he steps out (tools/relay.js ends the night on that step too); shut is shut all the way
+    stopWalk(); cancelTween(); dragDead = dragging; tiltHold = true;
+    if (mode === 'fold' && angle < 180) { settling(); angle = 180; applyAngle(); }
     const quick = reduced.matches, long = !quick && !localStorage.getItem('fold.dawn'), b = document.body.classList;
     b.toggle('long-dawn', long);
     const door = ui.book.querySelector('.cell[data-kind="goal"]');
@@ -736,7 +739,7 @@
       [300, () => {
         F.dawn(state, angle); sound.air(); ui.toast.classList.remove('show'); door.classList.remove('lit');
         nightTrail = trail; trail = []; hintRung = 0; rideSrc = null;
-        b.add('dawning'); clearTimeout(breakDay.t); breakDay.t = setTimeout(() => b.remove('dawning'), long ? 3000 : 1900);
+        b.add('dawning'); clearTimeout(breakDay.t); breakDay.t = setTimeout(() => b.remove('dawning', 'long-dawn'), long ? 3000 : 1900);
         shade = F.shadows(state, angle); daylight(quick); applyAngle();
       }],
       [long ? 2600 : 1150, () => { header(); placeChar(true); void charEl.offsetWidth; charEl.classList.remove('gone'); sound.morning(); bus.emit('dawn', { text: t('relay.dawn') }); }],
@@ -753,7 +756,7 @@
   function settling() { const b = ui.book.classList; b.add('settling'); clearTimeout(settling.t); settling.t = setTimeout(() => b.remove('settling'), 480); }
   // The pass you are in, from its beginning: the evening's sheet, or the morning's as he left it. Undo still steps back before it.
   function restartPass() {
-    dying = false; cancelTween(); stopWalk(); settling();
+    dying = false; won = false; tiltHold = true; cancelTween(); stopWalk(); settling();
     angle = F.restart(state); mode = F.modeOf(angle); shade = F.shadows(state, angle); rideSrc = null; trail = []; hintRung = 0;
     charEl.classList.remove('joy', 'fall');
     paintTiles(); buildTabs(); placeChar(true); daylight(); header(); applyAngle();
@@ -761,14 +764,13 @@
   function reset() {
     if (dawnHeld()) return;
     if (dawnSteps) finishDawn();
-    if (relay() && state.phase === 1 && !won) { ui.sheetReset.hidden = false; return; }   // two ways back: this morning, or the whole letter
+    if (relay() && state.phase === 1 && !won) { stopWalk(); ui.sheetReset.hidden = false; return; }   // two ways back: this morning, or the whole letter
     go(index);
   }
   ui.sheetReset = $('#sheet-reset'); ui.undo = $('#btn-undo');
-  $('#reset-morning').onclick = () => { hideSheets(); if (dying) return; pushUndo(); restartPass(); bus.emit('fall'); };
+  $('#reset-morning').onclick = () => { hideSheets(); if (dying) return; pushUndo(); restartPass(); bus.emit('fall'); bus.emit('passAgain', { text: t('relay.resetMorningSub') }); };
   $('#reset-whole').onclick = () => { hideSheets(); go(index); };
   ui.undo.onclick = () => { sound.ensure(); if (!undo()) toast(t('nothingToUndo')); };
-  bus.on('settle', () => { if (relay() && F.dawns(state, mode) && !dawnSteps) checkWin(); });
 
   // ---------- ch. 12: the second crease ----------
   // 「第三页」: take hold of the other crease. Only one moves at a time — the third page only while the book lies flat, the
@@ -914,7 +916,14 @@
 
   let sliding = false;
   ui.slider.addEventListener('input', () => { sound.ensure(); if (!sliding) { sliding = dragging = true; dragDead = dying || dawnHeld(); if (!dragDead) pushUndo(); } setAngle(+ui.slider.value); });
-  ui.slider.addEventListener('change', () => { sliding = dragging = false; if (dragDead) { dragDead = false; ui.slider.value = Math.round(angle); return; } snap(); bus.emit('settle'); });
+  // The drag is over. `change` alone is not enough: a browser sends none when the thumb is let go where it started. Once per drag.
+  const endSlide = () => {
+    if (!sliding) return;
+    sliding = dragging = false;
+    if (dragDead) { dragDead = false; ui.slider.value = Math.round(angle); return; }
+    snap(); bus.emit('settle');
+  };
+  for (const e of ['change', 'pointerup', 'pointercancel', 'touchend', 'blur']) ui.slider.addEventListener(e, endSlide);
 
   // drag the crease: pull left to close
   ui.grab.addEventListener('pointerdown', (e) => {
@@ -937,6 +946,9 @@
     if (e.gamma == null) return;
     const target = Math.min(1, Math.abs(e.gamma) / 70) * 180;
     tiltA += (target - tiltA) * 0.25;
+    if (dying || dawnSteps) return;   // vol. 6: the phone is no finger — it does not hurry the dawn or shut a sheet that has just started again
+    if (relay() && tiltHold && Math.abs(tiltA - angle) > 8) return;   // picked up again where the book lies
+    tiltHold = false;
     setAngle(tiltA);
   }
   if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) {

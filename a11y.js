@@ -405,10 +405,17 @@
   let herPage = null; const syncHer = () => { herPage = G.state && G.state.her ? F.isRight(G.state.her.c) : null; };
   bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer);
   bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
-  bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive) focusCell(ch.c, ch.r); });
+  bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive && !document.querySelector('.sheet:not([hidden])')) focusCell(ch.c, ch.r); });
   bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) })); });
   // vol. 6: the day broke — she stands at home on the sheet he left
-  bus.on('dawn', ({ text }) => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(text + t('relay.where', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) })); if (gridActive) focusCell(ch.c, ch.r); });
+  // … or a pass began again (a death, 「只重来早上」): the reason, then who stands where
+  const freshPass = ({ text }) => {
+    clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place();
+    const ch = G.state.char, end = /[。.]$/.test(text) ? '' : I.lang === 'zh' ? '。' : '.';
+    say(text + end + (I.lang === 'zh' ? '' : ' ') + t(G.state.phase ? 'relay.where' : 'relay.whereHe', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) }));
+    if (gridActive && !document.querySelector('.sheet:not([hidden])')) focusCell(ch.c, ch.r);
+  };
+  bus.on('dawn', freshPass); bus.on('passAgain', freshPass);
   bus.on('toast', (t) => say(t));
   bus.on('win', ({ text, next }) => {
     say(t('win', { text: text.replace(/[。.]$/, ''), next }));
