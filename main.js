@@ -303,13 +303,12 @@
   }
   const herHome = () => { let g = null; state.grid.forEach((row, r) => row.forEach((tile, c) => { if (tile === 'G') g = { c, r }; })); return g; };
 
-  // How far the book is turned towards you at hinge angle a. vol. 6: by the lamp in the house the shadows fall on the page that is lifted, so
+  // How much of the night's own view there is at hinge angle a (0–1). vol. 6: by the lamp in the house the shadows fall on the page that is lifted, so
   // while it leans the book turns further and you look onto that page (it would stand edge-on to you at 60°); past 48° you see them through the paper.
-  function turn(a) {
-    const t = 24 * Math.sin((a * Math.PI) / 180);
-    if (!relay() || state.lamp !== 'L' || a <= 90) return t;
+  function night(a) {
+    if (!relay() || state.lamp !== 'L' || a <= 90) return 0;
     const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    return t + (Math.max(24, a - 72) - t) * ease((a - 90) / 14) * (1 - ease((a - 132) / 12));
+    return ease((a - 90) / 14) * (1 - ease((a - 132) / 12));
   }
   function applyAngle() {
     const a = angle, rad = (a * Math.PI) / 180;
@@ -319,7 +318,9 @@
     still.style.transform = '';
     // the camera orbits a little mid-fold so the standing page faces you, and recentres when closed
     const pw = ui.left.offsetWidth, shift = (pw / 2) * (1 - Math.cos(rad)) / 2 + (tri() && state.face !== 3 ? -pw / 2 : 0);   // ch. 12: three pages wide, centred
-    ui.book.style.transform = `rotateX(16deg) translateX(${shift}px) rotateY(${turn(a)}deg)`;
+    const by = 24 * Math.sin(rad), more = night(a), T = by + (Math.max(24, a - 72) - by) * more;   // vol. 6: turned further, and kept in the middle
+    const mid = (Math.cos((T * Math.PI) / 180) - Math.max(0, Math.cos(((a - T) * Math.PI) / 180))) * pw / 2;
+    ui.book.style.transform = `rotateX(16deg) translateX(${shift + (mid - shift) * more}px) rotateY(${T}deg)`;
     // tracing paper: the closing page's paper turns see-through, its tiles stay solid
     const veil = a < 110 ? 1 : 1 - 0.62 * Math.min(1, (a - 110) / 70);
     lifted.style.backgroundColor = relay() ? '' : `rgba(247, 244, 238, ${veil.toFixed(3)})`; still.style.backgroundColor = '';
@@ -426,7 +427,13 @@
     a = Math.max(0, Math.min(180, a));
     if (dying || (fromUser && (dragDead || dawnHeld()))) { ui.slider.value = Math.round(angle); return; }   // vol. 6: the pass is starting again; this drag is over
     if (fromUser && dawnSteps) finishDawn();
-    if (fromUser) cancelTween();
+    if (fromUser) {
+      cancelTween();
+      // A hand cannot stand still at 90°: every tremble across it would roll the stones (and climb the goats) once more. So a page that is
+      // upright stays so until the hand has gone clearly back: 1.5°, and in vol. 6, where a book left standing is the answer, 10° — it catches there.
+      if (angle >= F.STAND && a < F.STAND && a > F.STAND - (relay() ? 10 : 1.5)) a = F.STAND;
+      if (a < F.STAND && angle >= F.STAND) laidBack = true; else if (a >= F.STAND) laidBack = false;
+    }
     const now = performance.now(), dt = Math.max(1, now - lastT);
     sound.rustle(Math.abs(a - lastA) / dt * 16);
     lastA = a; lastT = now;
@@ -561,9 +568,10 @@
   function autoCrease() { if (state && tri() && state.face === 2 && angle >= F.FOLD_MIN && !won && !demo) switchCrease(); }
 
   // gentle magnets at the three postures
+  let laidBack = false;
   function snap() {
     if (angle > 165) tweenTo(180, 260);
-    else if (angle > 70 && angle < 110) tweenTo(90, 260);
+    else if (angle > 70 && angle < 110 && !(laidBack && angle < 90)) tweenTo(90, 260);   // laid back past upright by this drag: the magnet does not pull it through again
     else if (angle < 22) tweenTo(0, 260);
   }
 
@@ -680,6 +688,7 @@
   // ---------- undo, stepped folding (no precision or timing needed) ----------
   let undoStack = [];
   function pushUndo() {
+    laidBack = false;
     if (dawnSteps && !dawnHeld()) finishDawn();
     if (relay()) ui.toast.classList.remove('show');   // vol. 6: words about the last action do not outlive it
     undoStack.push({ relay: state.relay && { phase: state.phase, lamp: state.lamp, morning: state.morning, trail: copyTrail(trail), nightTrail }, grid: state.grid.map((row) => row.slice()), char: { ...state.char }, her: state.her && { ...state.her }, angle, face: state.face });   // ch. 12: face 2's angle is the third page's · vol. 5: her square
@@ -688,6 +697,7 @@
   function undo() {
     if (dying || dawnHeld()) return true;
     if (dawnSteps) finishDawn();
+    laidBack = false;
     const s = undoStack.pop();
     if (!s) return false;
     cancelTween(); stopWalk();

@@ -40,6 +40,27 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
     for (let i = seen.length - 2; i >= 0; i--) { await p.evaluate(() => FoldGame.undo()); assert.strictEqual(await settle(seen[i]), seen[i], lv.id + ': undo'); }
     console.log(`${lv.id}: ${acts.length} actions and back, page = engine`);
   }
+  // A hand on the crease, trembling round 90°: the page passes upright once, whichever way it came; stones and goats move one square for it.
+  const base = `http://127.0.0.1:${server.address().port}/index.html`, loose = LEVELS.find((l) => l.chapter === 9).id;
+  for (const [url, relay] of [[`${base}?board=S......G,....-..r,....y...`, true], [`${base}?level=${loose}`, false]]) {
+    const open = async (from) => { await p.goto(url); await p.waitForTimeout(400); if (from) { await p.evaluate((a) => FoldGame.foldTo(a), from); await p.waitForTimeout(700); } await p.evaluate(() => { window.passes = 0; FoldGame.bus.on('roll', () => window.passes++); }); };
+    // fold angles, by the drag handle; the hand trembles t degrees to either side of the last one, then lets go
+    const drag = async (to, t) => {
+      const [x, y, w, a0] = await p.evaluate(() => { const b = document.querySelector('#grab').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, document.querySelector('.page.left').offsetWidth, FoldGame.angle]; });
+      const go = (a) => p.mouse.move(x - ((a - a0) / 180) * w, y);
+      await p.mouse.move(x, y); await p.mouse.down();
+      for (let i = 1; i <= 8; i++) await go(a0 + ((to - a0) * i) / 8);
+      for (let i = 0; i < 12; i++) await go(to + (i % 2 ? t : -t));
+      await go(to); await p.mouse.up(); await p.waitForTimeout(600);
+      return p.evaluate(() => [window.passes, Math.round(FoldGame.angle), FoldGame.state.grid.map((r) => r.join('')).join('/')]);
+    };
+    await open(0); let got = await drag(90, 0.7); assert.deepStrictEqual(got.slice(0, 2), [1, 90], 'from flat, trembling at 90°');
+    if (relay) assert.strictEqual(got[2], 'S......G/....-.r./.....y..', 'one square each');
+    await open(180); got = await drag(relay ? 84 : 89.2, relay ? 3 : 0.2); assert.deepStrictEqual(got.slice(0, 2), [0, 90], 'from shut, let go near 90°: it stands, nothing has passed');
+    got = await drag(74, 1); assert.deepStrictEqual(got.slice(0, 2), [relay ? 1 : 0, 74], 'laid back past it: once (that level’s stone has nowhere left to roll), and the magnet does not pull it through again');
+    if (relay) { await open(180); await p.evaluate(() => FoldGame.foldTo(90)); await p.waitForTimeout(600); await p.evaluate(() => FoldGame.foldTo(180)); await p.waitForTimeout(600); assert.strictEqual(await p.evaluate(() => window.passes), 0, 'shut, 90°, shut: never past upright'); }
+  }
+  console.log('a trembling hand: one pass');
   assert.deepStrictEqual(errors, []);
   await browser.close(); server.close();
 })().catch((e) => { console.error(e.message); process.exit(1); });

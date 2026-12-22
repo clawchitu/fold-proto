@@ -411,8 +411,8 @@
   // … or a pass began again (a death, 「只重来早上」): the reason, then who stands where
   const freshPass = ({ text }) => {
     clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place();
-    const ch = G.state.char, end = /[。.]$/.test(text) ? '' : I.lang === 'zh' ? '。' : '.';
-    say(text + end + (I.lang === 'zh' ? '' : ' ') + t(G.state.phase ? 'relay.where' : 'relay.whereHe', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) }));
+    const ch = G.state.char, end = /[。.]$/.test(text) ? '' : 'zh ja'.includes(I.lang) ? '。' : '.';
+    say(text + end + ('zh ja'.includes(I.lang) ? '' : ' ') + t(G.state.phase ? 'relay.where' : 'relay.whereHe', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) }));
     if (gridActive && !document.querySelector('.sheet:not([hidden])')) focusCell(ch.c, ch.r);
   };
   bus.on('dawn', freshPass); bus.on('passAgain', freshPass);

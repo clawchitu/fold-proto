@@ -1188,7 +1188,7 @@ const LEVELS = [
     ],
   },
   {
-    id: 'hold21', tier: 'hard', chapter: 21, optional: true, relay: true, lamp: ['L', 'R'], relayNeeds: true, gift: true,   // 21 · 暗信 · crane21 with a loose stone at (8,2): he sends the crane home standing in front of the stone, and leaves by the half-open book, so that it never passes upright again
+    id: 'hold21', tier: 'mid', chapter: 21, optional: true, relay: true, lamp: ['L', 'R'], relayNeeds: true, gift: true,   // 21 · 暗信 · crane21 with a loose stone at (8,2): he sends the crane home standing in front of the stone, and leaves by the half-open book, so that it never passes upright again
     map: [
       '----...-',
       '---x...r',
