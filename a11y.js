@@ -230,10 +230,10 @@
     if (placeQ) return; placeQ = true;
     requestAnimationFrame(() => {
       placeQ = false;
-      const cells = G.cells();
+      const cells = G.cells(), o = gridEl.getBoundingClientRect();   // the stage has a perspective: what is `fixed` in it is measured from the stage, not from the window
       gcells.forEach((row, r) => row.forEach((el, c) => {
         const b = cells[r][c].getBoundingClientRect(), s = el.style;
-        s.left = b.left + 'px'; s.top = b.top + 'px'; s.width = b.width + 'px'; s.height = b.height + 'px';
+        s.left = b.left - o.left + 'px'; s.top = b.top - o.top + 'px'; s.width = b.width + 'px'; s.height = b.height + 'px';
       }));
     });
   }
@@ -407,7 +407,9 @@
   bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer);
   bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
   bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive) focusCell(ch.c, ch.r); });
-  bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) })); });
+  const wentBack = () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); };
+  bus.on('undo', () => { wentBack(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) })); });
+  bus.on('takenBack', () => { wentBack(); syncHer(); });   // a drag the system broke off: as if it had not been
   bus.on('toast', (t) => say(t));
   bus.on('win', ({ text, next }) => {
     say(t('win', { text: text.replace(/[。.]$/, ''), next }));
