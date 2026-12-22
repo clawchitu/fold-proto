@@ -71,7 +71,8 @@
     const prev = L.shadows(s, a0), sh = L.shadows(s, a);
     // TODO(A2, D2): the shut book holds whoever stands on it, also when it wobbles (native: `e.mode === 'fold' && a >= L.FOLD_MIN`).
     // Today only the turn that shut it holds; the next one judges the squares again at every sub-step, as both solvers do.
-    const held = e.shutNow && e.mode === 'fold' && a >= L.FOLD_MIN;
+    // opts.hold: the native rule already (tools/parity.js, to measure D2 before it is fixed).
+    const held = (e.shutNow || opts.hold) && e.mode === 'fold' && a >= L.FOLD_MIN;
     // one figure in this sub-step: { to, src } or { cause }. The shadow ridden is remembered from the sub-step (or the step) it began.
     const judge = (fig, src) => {
       const cause = L.crushCause(s, fig, a);
