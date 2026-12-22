@@ -48,6 +48,12 @@
 //   face 3  the book, flap folded onto the right page: left | a two-layer leaf. Each square of it reads the third page's
 //           square over it (column 15 − c) unless that is a gap — then the right page shows through; a stone in either
 //           layer is a stone. Left column q meets third-page column q + 8: two mirrors bring a column home.
+//
+// Relay (vol. 6 「过年」, docs/design-vol6.md): level.relay = true — one sheet, walked twice. s.phase 0 is New Year's Eve: he walks from
+// S to G. Reaching G does not end the level (dawns()): dawn() makes it phase 1, New Year's morning — she sets out from S on the very
+// sheet he left (every square, the hinge where it stopped, the face) and the level is won when SHE is at G. The one thing that
+// changes is the light: level.lamp may be a pair ['L', 'R'] (night, morning). A death starts the pass you are in again — night: the
+// sheet as drawn; morning: the sheet as he left it (restart / s.morning) — never a half-played board with the figure put back.
 (function (root) {
   const N = 4;
   const FOLD_MIN = 155;              // folded: stacked tiles connect
@@ -130,16 +136,33 @@
     // pages: 2 (left | right) or 3 (left | right | third, the back of the right leaf). The start is on the first spread.
     // vol. 5 ch. 17 「应」 (docs/design-vol5.md §1.1): level.reply — she walks. 'G' marks only where she starts; s.her is where she is.
     let her = null;
+    const lamps = [].concat(level.lamp || 'R'), relay = level.relay ? { relay: true, phase: 0, lamps: [lamps[0], lamps[1] || lamps[0]], morning: null } : {};   // vol. 6
     if (level.reply) grid.forEach((row, r) => row.forEach((t, c) => { if (t === 'G') her = { c, r }; }));
-    return { grid, h: grid.length, w: level.trifold ? 3 * N : 2 * N, pages: grid[0].length / N, face: 0, char: { ...start }, start, init: level.map, lamp: level.lamp || 'R', thaw: !!level.thaw, reply: !!level.reply, her };
+    return { grid, h: grid.length, w: level.trifold ? 3 * N : 2 * N, pages: grid[0].length / N, face: 0, char: { ...start }, start, init: level.map, lamp: lamps[0], thaw: !!level.thaw, reply: !!level.reply, her, ...relay };
   }
 
   // Back to how the level began: the grids as drawn, the right page facing the left page again, the figure on the start.
   // A crush by the turn (flip) does this — the face it turned to stays put otherwise, and on a board whose start lies
   // under a third-page stone (6-3) the next opening would crush her again, and again.
-  function restart(s) {
+  // vol. 6: in the morning it goes back to the sheet he left (s.morning), not to the evening; `whole` takes a relay back to the evening.
+  // Returns the hinge angle that sheet had (0, or the angle handed to dawn()).
+  function restart(s, whole = false) {
+    if (s.relay && s.phase === 1 && !whole) { s.grid = s.morning.grid.map((row) => row.slice()); s.face = s.morning.face; s.char = { ...s.start }; return s.morning.angle; }
+    if (s.relay) { s.phase = 0; s.lamp = s.lamps[0]; s.morning = null; }
     s.grid = s.init.map((row) => row.split('')); s.face = 0; s.char = { ...s.start };
     if (s.reply) s.grid.forEach((row, r) => row.forEach((t, c) => { if (t === 'G') s.her = { c, r }; }));
+    return 0;
+  }
+
+  // vol. 6: he is at the door (phase 0) — the night is over, the level is not.
+  const dawns = (s, mode) => !!s.relay && s.phase === 0 && atGoal(s, mode);
+  // The hand-over at hinge angle a. The sheet stays as it is — grid, face, hinge; he is out of the door (he is on no square), she stands
+  // on S, the lamp changes sides. `blocked`: the book was left shut on a stone over S, so she could not be there — an illegal level
+  // (check.js refuses any level where the night can end that way).
+  function dawn(s, a) {
+    s.phase = 1; s.lamp = s.lamps[1]; s.char = { ...s.start };
+    s.morning = { grid: s.grid.map((row) => row.slice()), face: s.face, angle: a };
+    return { type: 'dawn', blocked: modeOf(a) === 'fold' && !foldOpen(s, proj(s.start.c), s.start.r) };
   }
 
   // The grid column behind a visible column: the facing page's columns N..2N-1 read from the third page when turned;
@@ -595,12 +618,17 @@
       if (mode === 'fold') return proj(s.her.c) === proj(c);
       return s.her.c === c || (at(s, c, r) === 'w' && s.her.c === mirror(c));   // ch. 19: you on the wax, she on the square it is stuck to (the other way round is a pass)
     }
+    if (s.relay && s.phase === 0) return false;   // vol. 6: his arrival is the dawn (dawns()), not the end
+    return atGoal(s, mode);
+  }
+  function atGoal(s, mode) {
+    const { c, r } = s.char;
     if (at(s, c, r) === 'G') return true;
     return mode === 'fold' && at(s, mirror(c), r) === 'G';
   }
 
   const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
-    isOpaque, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
-    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal, together };
+    isOpaque, foldOpen, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
+    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal, together, dawns, dawn };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;
 })(this);

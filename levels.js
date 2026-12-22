@@ -1144,6 +1144,33 @@ const LEVELS = [
       '------------',
     ],
   },
+  // ---- vol. 6 「过年」 · Chapter 21 「留」 (docs/design-vol6.md): one sheet, walked twice. relay: true — he walks S → G on New Year's Eve, the
+  // day breaks, and she walks S → G on the sheet exactly as he left it (squares, hinge). lamp is [night, morning]: the light changes
+  // sides. Solved and sampled by tools/relay.js, not by check.js's one-pass metrics. First three boards of the volume (a trial).
+  {
+    id: 'bridge21', tier: 'teach', chapter: 21, relay: true, lamp: ['L', 'R'],   // 21-1 · teaching · stand the page: the stone rolls into the river and the tabs rise. He walks out; the day breaks; the stone is still in the river and the book still stands — she walks straight across on what he did
+    map: [
+      'S....-..',
+      'x..pp-rG',
+      '.....-..',
+    ],
+  },
+  {
+    id: 'habit21', tier: 'mid', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true,   // 21-2 · the turn · the stone has two squares left to roll and he needs only one of them. Close, walk down, lay it flat, out of the door — the habit of twenty chapters — uses both: it stops against the crease on the one stack she has to walk through. Open only half way, step along the bottom row, close again over the left stone's back, and leave by the shut book: the last roll is hers
+    map: [
+      '---S--..',
+      '-x....rG',
+      '..x-..-.',
+    ],
+  },
+  {
+    id: 'crane21', tier: 'hard', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true, gift: true,   // 21-3 · hard · 鹤要回来 · the crane carries him over; at home every square but the crane's lies under a stone, so she cannot shut the book from her door. He has to close it once more, off the crane, so that it flies home empty — and stand in front of the stone while he does, or it rolls onto the crane's way out
+    map: [
+      '----...-',
+      '---x...r',
+      'x.Sh.xxG',
+    ],
+  },
 ];
 
 if (typeof module !== 'undefined') module.exports = LEVELS;

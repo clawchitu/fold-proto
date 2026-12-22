@@ -569,3 +569,39 @@ console.log('ferry tests passed');
   assert.strictEqual(C.move(B17, { c: 6, r: 2, a: 125, face: 0, g: 0, hc: 3, hr: 1 }, 180), null, 'solver: same from 125');
 }
 console.log('seal tests passed');
+
+// vol. 6 「过年」 (docs/design-vol6.md): one sheet, walked twice — the hand-over, the lamp, what a death goes back to, the solver over both passes
+{
+  const R = require('./relay.js'), LV = require('../levels.js');
+  const s = L.create({ map: ['S..xr--G'], relay: true, lamp: ['L', 'R'] });
+  assert.deepStrictEqual([s.phase, s.lamp], [0, 'L'], 'the evening, by the lamp in the house');
+  L.roll(s, null); s.char = { c: 7, r: 0 };
+  assert.strictEqual(L.isWin(s, 'open'), false, 'his arrival is not the end'); assert.strictEqual(L.dawns(s, 'open'), true, 'it is the dawn');
+  const left = s.grid.map((r) => r.join('')).join('/');
+  assert.deepStrictEqual(L.dawn(s, 120), { type: 'dawn', blocked: false });
+  assert.deepStrictEqual([s.phase, s.lamp, s.char], [1, 'R', { c: 0, r: 0 }], 'she stands at home; the light has changed sides');
+  assert.strictEqual(s.grid.map((r) => r.join('')).join('/'), left, 'every square as he left it');
+  assert.strictEqual(L.dawns(s, 'open'), false, 'the day breaks once');
+  s.grid[0][1] = 'x'; s.char = { c: 5, r: 0 };
+  assert.strictEqual(L.restart(s), 120, 'a death in the morning: the book where he left it'); assert.strictEqual(s.grid.map((r) => r.join('')).join('/'), left, 'and the sheet he left'); assert.strictEqual(s.phase, 1);
+  s.char = { c: 7, r: 0 }; assert.strictEqual(L.isWin(s, 'open'), true, 'she is at the door: the end');
+  assert.strictEqual(L.restart(s, true), 0); assert.deepStrictEqual([s.phase, s.lamp, s.grid[0].join('')], [0, 'L', 'S..xr--G'], 'the whole letter: back to the evening');
+  // a relay with one lamp keeps it; an ordinary level knows nothing of any of this
+  assert.deepStrictEqual(L.create({ map: ['S......G'], relay: true }).lamps, ['R', 'R']); assert.strictEqual('phase' in L.create({ map: ['S......G'] }), false);
+  // shut on a stone over the start: she could not be there
+  const u = L.create({ map: ['S.....Gx'], relay: true }); u.char = { c: 6, r: 0 }; assert.strictEqual(L.dawn(u, 180).blocked, true);
+  // solver = engine: every relay level's route, replayed on the real rules, ends with her at the door
+  for (const lv of LV.filter((l) => l.relay)) {
+    const A = R.analyse(lv), sol = R.solution(A), w = L.create(lv); let a = 0, prev = A.night.node.get(A.startK);
+    const play = (P, route) => route.forEach(({ e, k }) => {
+      const n = P.node.get(k);
+      if (e.step) { const sh = L.shadows(w, a); assert.ok(L.neighbours(w, w.char, L.modeOf(a), sh).some((p) => p.c === n.c && p.r === n.r), lv.id + ': a legal step'); w.char = { c: n.c, r: n.r }; }
+      else { const d = e.hinge > a ? 5 : -5; while (a !== e.hinge) { if (L.passes(a, a + d)) L.roll(w); a += d; assert.ok(!L.crushed(w, w.char, a) && L.isFloor(L.at(w, w.char.c, w.char.r)), lv.id + ': alive'); if (a === L.FOLD_MIN && d > 0) w.char = L.carried(L.stamp(w), w.char); } }
+      assert.deepStrictEqual([w.char, w.grid.flat().join('')], [{ c: n.c, r: n.r }, P === A.night ? A.B0.grids[n.g].flat().join('') : A.B1.grids[n.g].flat().join('')], lv.id + ': the same sheet');
+      prev = n;
+    });
+    play(A.night, sol.night); assert.ok(L.dawns(w, L.modeOf(a))); assert.strictEqual(L.dawn(w, a).blocked, false); play(A.day, sol.day); assert.ok(L.isWin(w, L.modeOf(a)), lv.id + ': she is at the door');
+    assert.deepStrictEqual(R.gate(lv, R.report(lv, 0)), [], lv.id);
+  }
+}
+console.log('relay tests passed');

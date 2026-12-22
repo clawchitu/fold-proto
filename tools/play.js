@@ -19,7 +19,7 @@ require('../i18n.js');
 const I = window.I18N; I.setLang && I.setLang('en');
 
 const [, , id, ...actions] = process.argv;
-const draft = (spec) => { const parts = spec.split(':'), map = parts.pop().split(','), lv = { id: 'draft', map }; for (const f of parts) { if (f === 'tri') lv.trifold = true; else if (f === 'thaw') lv.thaw = true; else if (f === 'reply') lv.reply = true; else if (f === 'L' || f === 'LR') lv.lamp = f; } return lv; };   // a draft board: 'row,row' with flag prefixes — 'tri:' (ch. 12 trifold), 'thaw:' (ch. 16 spring), 'L:' / 'LR:' (ch. 8 lamp), e.g. 'thaw:LR:row,row'
+const draft = (spec) => { const parts = spec.split(':'), map = parts.pop().split(','), lv = { id: 'draft', map }; for (const f of parts) { if (f === 'tri') lv.trifold = true; else if (f === 'thaw') lv.thaw = true; else if (f === 'reply') lv.reply = true; else if (f === 'relay') { lv.relay = true; lv.lamp = ['L', 'R']; } else if (f === 'L' || f === 'LR') lv.lamp = f; } return lv; };   // a draft board: 'row,row' with flag prefixes — 'tri:' (ch. 12 trifold), 'thaw:' (ch. 16 spring), 'L:' / 'LR:' (ch. 8 lamp), e.g. 'thaw:LR:row,row'
 const lv = id && id.includes(',') ? draft(id) : LEVELS.find((l) => l.id === id);
 if (!lv) { console.log('no level ' + id); process.exit(1); }
 let text; try { text = I.level(lv.id); } catch (e) { text = { name: lv.id, line: '', hint: '(this level has no hint text yet)', hint1: null }; }   // a candidate not yet in i18n.js
@@ -73,6 +73,7 @@ function renderTri() {
 function render() {
   if (TRI) return renderTri();
   const sh = shade(), rows = [];
+  if (s.relay) rows.push(s.phase ? '*** NEW YEAR\'S MORNING: SHE walks (@) — the sheet is as he left it ***' : '*** NEW YEAR\'S EVE: HE walks (@). When he reaches the door the level is not over: she sets out from the same start on the sheet exactly as he leaves it (every square, and the book where it stops) ***');
   rows.push(`angle ${angle}° (${mode() === 'fold' ? 'closed' : mode() === 'pop' ? 'standing' : fold() >= L.SHADE_MIN ? 'leaning' : 'open'})  face: ${s.face ? 'THIRD page is turned towards the left page' : 'right page'}  you: col ${s.char.c + 1}, row ${s.char.r + 1} (${L.isRight(s.char.c) ? (s.face ? 'third page' : 'right page') : 'left page'})` + herLine());
   rows.push('     ' + [1, 2, 3, 4].map((c) => ' ' + c).join('') + ' |' + [5, 6, 7, 8].map((c) => ' ' + c).join(''));
   for (let r = 0; r < s.h; r++) {
@@ -107,8 +108,14 @@ function render() {
   return rows.join('\n');
 }
 function reach() { const set = new Set(); const q = [s.char]; const key = (p) => p.c + ',' + p.r; set.add(key(s.char)); while (q.length) { const x = q.shift(); for (const n of L.neighbours({ ...s, char: x }, x, mode(), shade())) if (!set.has(key(n))) { set.add(key(n)); q.push(n); } } return set; }
-function push() { undo.push({ grid: s.grid.map((r) => r.slice()), char: { ...s.char }, her: s.her && { ...s.her }, angle, flapA, face: s.face }); }
+// vol. 6: he is at the door → the day breaks, she starts from S on this sheet. true when the level is over (she is at the door).
+function arrive() {
+  if (L.dawns(s, mode())) { L.dawn(s, fold()); say(`he is at the door. THE DAY BREAKS: she stands at home (col ${s.start.c + 1}, row ${s.start.r + 1}) on the sheet exactly as he left it, the book at ${angle}°; the lamp is on the ${s.lamp === 'L' ? 'LEFT' : 'RIGHT'} bank now. She has to reach the door too.`); return false; }
+  return L.isWin(s, mode());
+}
+function push() { undo.push({ relay: s.relay && { phase: s.phase, lamp: s.lamp, morning: s.morning }, grid: s.grid.map((r) => r.slice()), char: { ...s.char }, her: s.her && { ...s.her }, angle, flapA, face: s.face }); }
 function die(why) {
+  if (s.relay) { angle = 180 - L.restart(s); say(why + (s.phase ? ' Back to the start of the MORNING: the sheet as he left it.' : ' Back to the start of the NIGHT: the sheet as drawn.')); return; }
   if (TRI) { say(why + ' Back to the start: the letter laid out flat again as the level began.'); L.restart(s); angle = 180; flapA = 180; return; } say(why + ` Back to the start (col ${s.start.c + 1}, row ${s.start.r + 1}${s.her ? `; she is back at G, col ${herHome().c + 1}, row ${herHome().r + 1}` : ''}; the book stays as it is${s.face ? ', third page still turned towards the left page' : ''}).`); s.char = { ...s.start }; if (s.her) s.her = herHome(); }
 function setAngle(target, isFlap) {
   target = Math.max(0, Math.min(180, Math.round(target / 5) * 5));
@@ -165,7 +172,7 @@ function setAngle(target, isFlap) {
     s.char = out; if (herOut) s.her = herOut; s.face = flapA === 0 ? 3 : 0;
     say(flapA === 0 ? 'the third page lies folded on the right page now: the right leaf has two layers (holes in the third page show the right page)' : 'the third page lies flat again beside the right page');
   }
-  if (L.isWin(s, mode())) won = true;
+  if (arrive()) won = true;
 }
 for (const act of actions) {
   if (won) break;
@@ -202,10 +209,11 @@ for (const act of actions) {
         const e = s.her ? L.echo(s, s.char, p, mode(), shade()) : null;   // vol. 5: she answers each step you complete
         s.char = p; steps++;
         if (e) { if (e.waited) hers.push(`she WAITS at col ${s.her.c + 1}, row ${s.her.r + 1} (${closed ? 'the stack ahead of her is blocked or off the book' : 'her square ahead is not ground: a stone, a gap, a door, the crease or the page edge'})`); else { s.her = { c: e.c, r: e.r }; hers.push(`she stepped to col ${e.c + 1}, row ${e.r + 1}`); } }
-        if (L.isWin(s, mode())) { won = true; break; }
+        if (s.relay && L.dawns(s, mode())) { say('arrived at the door'); arrive(); break; }
+        if (arrive()) { won = true; break; }
       }
-      if (hers.length) say(hers.join('; ')); say(closed ? `arrived at stack ${L.proj(s.char.c) + 1}, row ${s.char.r + 1}, on the ${L.isRight(s.char.c) ? (s.face ? 'THIRD (upper)' : 'RIGHT (upper)') : 'LEFT (under)'} page` : `arrived at col ${(TRI ? mapCol(s.char.c, s.char.r) : s.char.c) + 1}, row ${s.char.r + 1}`); }
-  } else if (verb === 'undo') { const u = undo.pop(); if (!u) say('nothing to undo'); else { s.grid = u.grid; s.char = u.char; s.her = u.her; angle = u.angle; flapA = u.flapA; s.face = u.face; say('undone'); } }
+      if (hers.length) say(hers.join('; ')); if (s.char.c === s.start.c && s.char.r === s.start.r && s.relay && s.phase && log[log.length - 1].startsWith('he is at the door')) continue; say(closed ? `arrived at stack ${L.proj(s.char.c) + 1}, row ${s.char.r + 1}, on the ${L.isRight(s.char.c) ? (s.face ? 'THIRD (upper)' : 'RIGHT (upper)') : 'LEFT (under)'} page` : `arrived at col ${(TRI ? mapCol(s.char.c, s.char.r) : s.char.c) + 1}, row ${s.char.r + 1}`); }
+  } else if (verb === 'undo') { const u = undo.pop(); if (!u) say('nothing to undo'); else { if (u.relay) Object.assign(s, u.relay); s.grid = u.grid; s.char = u.char; s.her = u.her; angle = u.angle; flapA = u.flapA; s.face = u.face; say('undone'); } }
   else if (verb === 'solvable') {   // design check (not a game action): can the level still be won from here? (docs/design-ch12.md: the obvious route must die)
     const C = require('./check.js'), lvNow = { ...lv, map: s.grid.map((row) => row.join('')) }, B = C.grids(lvNow);
     const r = C.solve(lvNow, C.ANGLES, { c: s.char.c, r: s.char.r, a: fold(), face: s.face, g: 0 }, { B });

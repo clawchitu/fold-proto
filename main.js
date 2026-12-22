@@ -37,6 +37,10 @@
   $('#bb-flip').after(ui.bbCrease);
   // the map column (0–11) behind a visible column — what the trifold's texts and hints count in
   const mapCol = (c, r) => (!tri() ? c : c < 0 ? c + N : F.colOf(state, c, r));
+  // vol. 6 「过年」 (docs/design-vol6.md): one sheet walked twice. trail = the red line of the pass being walked, strokes in page cells
+  // ({ page, pts }); nightTrail = his, kept faint through the morning. dawnSteps: what is left of the day breaking (finishDawn runs it out).
+  let trail = [], nightTrail = [], dawnSteps = null, dying = false, dragDead = false, dragging = false;
+  const relay = () => !!state && !!state.relay;
   let shade = new Map(), shadowEls = new Map(), rideSrc = null, herSrc = null;   // vol. 5: herSrc — the shadow she rides
 
   // ---------- sound: tiny WebAudio synth ----------
@@ -82,6 +86,7 @@
       step() { if (opts.audio) return; tone(520 + Math.random() * 60, 0.05, 0.05, 0, 'triangle'); },
       nope() { if (opts.audio) return; tone(180, 0.08, 0.08, 0, 'triangle'); },
       stamp() { tone(82, 0.22, 0.45); burst(500, 1, 0.18, 0.4, 'lowpass'); tone(990, 0.3, 0.06, 0.05); },
+      dawn() { [392, 523.3, 587.3, 784].forEach((f, i) => tone(f, 1.6, 0.045, 0.25 + i * 0.22)); burst(6200, 0.6, 1.1, 0.03); },   // vol. 6: the night ends — four slow notes and a breath of air
       win() { [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone(f, 0.7, 0.09, i * 0.09)); },
       slide() { burst(700, 1.2, 0.08, 0.18, 'lowpass'); },
       fall() { tone(300, 0.25, 0.12, 0, 'triangle'); tone(150, 0.3, 0.1, 0.12, 'triangle'); },
@@ -121,11 +126,18 @@
     w: '<svg viewBox="0 0 40 40"><path d="M2 20H38" stroke="#b8342a" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed: the same drop with the bridge bar that continues onto its mate (.sealed-mate)
   };
 
+  // vol. 6: the two ends of the walk — home (a roof and two walls, lit from inside at night) and the door (one small square of red paper, nothing written on it)
+  const RELAY_SVG = {
+    S: '<svg viewBox="0 0 40 40"><path class="pane" d="M6.5 15.5L20 4l13.5 11.5V36h-27z"/><path d="M3 18.5L20 4l17 14.5M6.5 15.8V36h27V15.8" fill="none" stroke="#6b5a48" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    G: '<svg viewBox="0 0 40 40"><path d="M10 34V7h20v27" fill="none" stroke="#6b5a48" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 34h28" stroke="#6b5a48" stroke-width="1.8" stroke-linecap="round"/><rect class="redpaper" x="15.5" y="12" width="9" height="9" fill="#b5443a"/></svg>',
+  };
+
   function build() {
     hintRung = 0;
     const lv = LEVELS[index];
+    dropDawn(); dying = false; if (dragging) dragDead = true;
     state = F.create(lv);
-    won = false;
+    won = false; trail = []; nightTrail = [];
     // paper per volume: vol. 1 xuan paper (levels 1–25), vol. 2 letter paper with a printed grid (design-v2c1.md §2)
     document.body.dataset.paper = index >= 25 ? 'letter' : 'xuan';
     document.body.dataset.face = 0;
@@ -138,7 +150,7 @@
     document.body.classList.toggle('trifold', tri());
     ui.crease.setAttribute('aria-pressed', 'false'); ui.bbCrease.setAttribute('aria-pressed', 'false'); ui.crease.classList.remove('on');
     stopWalk();
-    for (const page of [ui.left, ui.right, ui.third]) page.querySelectorAll('.cell, .char, .tab, .shadow').forEach((e) => e.remove());
+    for (const page of [ui.left, ui.right, ui.third]) page.querySelectorAll('.cell, .char, .tab, .shadow, .trail').forEach((e) => e.remove());
     shadowEls = new Map(); shade = new Map(); rideSrc = null; herSrc = null;
     // one element per visible column: the right page shows whichever face of the leaf is turned towards the left page.
     // Trifold: one element per MAP column (left | right | third page); viewCells() says which one each visible column is.
@@ -160,6 +172,7 @@
     if (herEl && herEl.parentNode) herEl.remove();
     herEl = state.her ? document.createElement('div') : null;
     if (herEl) { herEl.className = 'char her'; herEl.innerHTML = '<i></i>'; }
+    daylight(true);
     header();
     layout();
     paintTiles();
@@ -202,10 +215,10 @@
   }
   const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
   function paintEl(el, t) {
-    const kind = KIND[t];
+    const kind = relay() && t === 'S' ? 'home' : KIND[t];
     if (el.dataset.kind === kind) return;
     el.dataset.kind = kind;
-    el.innerHTML = kind === 'empty' ? '' : `<div class="tile">${SVG[t === 'S' ? '' : t === 'I' ? 'i' : t === 'A' ? 'o' : t === 'r' ? 'x' : t] || ''}</div>`;
+    el.innerHTML = kind === 'empty' ? '' : `<div class="tile">${relay() && RELAY_SVG[t] || SVG[t === 'S' ? '' : t === 'I' ? 'i' : t === 'A' ? 'o' : t === 'r' ? 'x' : t] || ''}</div>`;
   }
   function paintTiles() {
     if (tri()) {
@@ -216,11 +229,9 @@
     }
     cells.forEach((row, r) => row.forEach((el, c) => {
       const t = F.at(state, c, r);
-      const kind = KIND[t];
-      if (el.dataset.kind === kind) return;
-      el.dataset.kind = kind;
-      el.innerHTML = kind === 'empty' ? '' : `<div class="tile">${SVG[t === 'S' ? '' : t === 'I' ? 'i' : t === 'A' ? 'o' : t === 'r' ? 'x' : t] || ''}</div>`;
+      paintEl(el, t);
     }));
+    if (relay()) cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sunk', state.init[r][c] === '-' && F.at(state, c, r) === '.')));   // vol. 6: the stone that filled this gap still shows, a ring in the paper
     cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sealed-mate', c < 2 * N && F.at(state, c, r) !== 'w' && F.sealedAt(state, c, r))));   // vol. 5 ch. 19: the square the wax is stuck to carries the other half of the bridge
   }
   function buildTabs() {
@@ -299,7 +310,8 @@
     ui.book.style.transform = `rotateX(16deg) translateX(${shift}px) rotateY(${24 * Math.sin(rad)}deg)`;
     // tracing paper: the closing page's paper turns see-through, its tiles stay solid
     const veil = a < 110 ? 1 : 1 - 0.62 * Math.min(1, (a - 110) / 70);
-    lifted.style.backgroundColor = `rgba(247, 244, 238, ${veil.toFixed(3)})`; still.style.backgroundColor = '';
+    lifted.style.backgroundColor = relay() ? '' : `rgba(247, 244, 238, ${veil.toFixed(3)})`; still.style.backgroundColor = '';
+    lifted.style.setProperty('--veil', veil.toFixed(3));   // vol. 6: night and morning paint the paper in style.css
     ui.left.querySelector('.shade').style.opacity = flap ? '0' : (Math.sin(rad) * 0.55).toFixed(3);
     lifted.querySelector('.light').style.opacity = (Math.sin(rad) * 0.12).toFixed(3);
     still.querySelector('.light').style.opacity = '0';
@@ -327,9 +339,9 @@
       const [q, r] = key.split(',').map(Number);
       if (!el) {
         el = document.createElement('div'); el.className = 'shadow';
-        el.style.setProperty('--y', r); (tri() && state.face === 2 ? ui.right : ui.left).appendChild(el); shadowEls.set(key, el);   // face 2: the right page is the flat page
+        el.style.setProperty('--y', r); ((tri() && state.face === 2) || q >= N ? ui.right : ui.left).appendChild(el); shadowEls.set(key, el);   // q ≥ N: the left-bank lamp throws them onto the lifted page   // face 2: the right page is the flat page
       }
-      el.style.setProperty('--x', q); el.style.setProperty('--squash', squash.toFixed(3));
+      el.style.setProperty('--x', q % N); el.style.setProperty('--squash', squash.toFixed(3));
       el.dataset.src = src;
     }
   }
@@ -350,7 +362,7 @@
       if (rideSrc == null) rideSrc = before.get(key) ?? shade.get(key) ?? null;
       const to = F.ride(state, state.char, rideSrc, angle);
       if (!to) return fall();
-      if (to.c !== c) { state.char = to; placeChar(false); sound.slide(); bus.emit('slide'); }
+      if (to.c !== c) { ink(state.char, to); state.char = to; placeChar(false); sound.slide(); bus.emit('slide'); }
     } else rideSrc = null;
     if (state.her) {   // vol. 5: she rides a shadow too, and falls with it (check.js sweep judges her at every 5° like you)
       const hk = state.her.c + ',' + state.her.r;
@@ -379,6 +391,12 @@
     const text = t(her ? (cause === 'melt' ? 'herMelted' : cause === 'glue' ? 'herGlue' : cause ? 'herCrushed' : 'herFell') : cause === 'melt' ? 'melted' : cause === 'off' ? 'fellOff' : cause === 'glue' ? 'crushedGlue' : cause ? 'crushed' : 'fell');
     toast(text);
     bus.emit('crush', { cause: cause || 'fell', her, text });
+    if (relay()) {   // vol. 6: the pass you are in starts again — the evening's sheet, or the morning's as he left it
+      if (dying) return;
+      dying = true; cancelTween(); dragDead = dragging;
+      setTimeout(() => { if (!dying) return; el.classList.remove('fall'); restartPass(); bus.emit('fall'); }, 420);
+      return;
+    }
     setTimeout(() => {
       el.classList.remove('fall');
       // a trifold starts again laid out flat (the start square may be under the folded third page, or in another view)
@@ -393,6 +411,8 @@
   let lastA = 0, lastT = 0;
   function setAngle(a, fromUser = true) {
     a = Math.max(0, Math.min(180, a));
+    if (dying || (fromUser && dragDead)) { ui.slider.value = Math.round(angle); return; }   // vol. 6: the pass is starting again; this drag is over
+    if (fromUser && dawnSteps) finishDawn();
     if (fromUser) cancelTween();
     const now = performance.now(), dt = Math.max(1, now - lastT);
     sound.rustle(Math.abs(a - lastA) / dt * 16);
@@ -411,6 +431,7 @@
     const next = F.modeOf(a);
     if (state && F.passes(prevA, a)) rollStones();   // vol. 3: the lifted page passed upright — loose stones roll before the shadows are read
     if (!demo && state) updateShade();
+    if (dying) { applyAngle(); return; }   // crushed or fallen: nothing more happens on this sheet
     if (next !== mode) changeMode(mode, next);
     if (next === 'fold' && !demo) document.body.classList.remove('coach-fold');
     applyAngle();
@@ -451,7 +472,7 @@
       sound.crease();
       if (state.pages > 2 && !tri() && !localStorage.getItem('fold.layerRule')) { localStorage.setItem('fold.layerRule', '1'); toast(t('layerRule')); }
       const events = F.stamp(state);
-      const was = state.char; state.char = F.carried(events, state.char);   // vol. 3 ch. 10: the crane under your feet flew to its mirror cell, with you (the same stack while closed)
+      const was = state.char; state.char = F.carried(events, state.char); if (state.char !== was) ink(was, state.char, true);   // vol. 3 ch. 10: the crane under your feet flew to its mirror cell, with you (the same stack while closed)
       if (state.her) { const hw = state.her; state.her = F.carried(events, state.her); if (state.her !== hw) placeHer(true); }   // vol. 5: a crane under her carries her the same way
       // ch. 12: the third page pressed down onto the right page. The solver (check.js flapOf) reads a folded flap as the folded
       // leaf at once (face 3): you stand on its top layer, and there is no walking between the right and the third page. Stay in
@@ -499,6 +520,7 @@
     const step = (now) => {
       const t = Math.min(1, (now - t0) / ms);
       setAngle(from + (target - from) * ease(t), false);
+      if (dying) return;
       if (t < 1) tween = requestAnimationFrame(step); else { tween = null; bus.emit('settle'); autoCrease(); }
     };
     tween = requestAnimationFrame(step);
@@ -521,7 +543,8 @@
   function onTap(c, r) {
     sound.ensure();
     document.body.classList.remove('coach-tap');
-    if (won) return;
+    if (won || dying) return;
+    if (dawnSteps) return finishDawn();   // a tap while the day breaks: get on with it
     stopWalk();
     if (tri() && state.face === 2 && mode === 'fold') { sound.nope(); const text = t('tri.walkFolded'); toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'folded', text }); return; }
     if (tri() && state.face === 2 && state.char.c < 0) { sound.nope(); const text = t('tri.aside'); toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'aside', text }); return; }
@@ -545,7 +568,8 @@
   // left/right is measured on the projected column.
   function stepDir(dc, dr) {
     sound.ensure();
-    if (won || demo) return;
+    if (won || demo || dying) return;
+    if (dawnSteps) return finishDawn();
     stopWalk();
     if (tri() && state.face === 2 && (mode === 'fold' || state.char.c < 0)) { sound.nope(); const text = t(mode === 'fold' ? 'tri.walkFolded' : 'tri.aside'); toast(text); bus.emit('blocked', { why: 'step', reason: 'flap', text }); return; }
     const ch = state.char, col = (p) => (mode === 'fold' ? F.proj(p.c) : p.c);
@@ -571,7 +595,7 @@
       const ok = F.neighbours(state, state.char, mode, shade).some((p) => p.c === n.c && p.r === n.r);
       if (!ok) { walkTimer = null; bus.emit('arrive', {}); return; }
       const echo = state.her ? F.echo(state, state.char, n, mode, shade) : null;   // vol. 5 ch. 17: she answers each step you complete (the mirror step on her page; the same stack step when closed)
-      state.char = n;
+      ink(state.char, n); state.char = n;
       if (echo) {
         if (echo.waited) { toast(t('herWaits')); bus.emit('herWait', state.her); }
         else { state.her = { c: echo.c, r: echo.r }; herSrc = F.isFloor(F.at(state, echo.c, echo.r)) ? null : shade.get(echo.c + ',' + echo.r) ?? null; placeHer(false); bus.emit('herStep', state.her); }
@@ -588,7 +612,9 @@
   function stopWalk() { clearTimeout(walkTimer); walkTimer = null; }
 
   function checkWin() {
-    if (demo || won || !F.isWin(state, mode)) return false;
+    if (demo || won || dying) return false;
+    if (F.dawns(state, mode)) { if (!tween && !dragging) breakDay(); return true; }   // vol. 6: he is at the door. The day breaks once the book has come to rest (settle asks again): where it stops is what he leaves
+    if (!F.isWin(state, mode)) return false;
     won = true;
     done.add(index); localStorage.setItem('fold.done', JSON.stringify([...done]));
     setTimeout(() => {
@@ -603,7 +629,7 @@
 
   function winTexts() {
     const last = index === LEVELS.length - 1;
-    ui.winText.textContent = last ? t('allDone') : t('levelDone', { name: lvText(index).name });
+    ui.winText.textContent = last ? t(relay() ? 'relay.allDone' : 'allDone') : t('levelDone', { name: lvText(index).name });
     ui.next.textContent = t(last ? 'first' : 'next');
   }
   function header() {
@@ -611,21 +637,29 @@
     ui.name.textContent = lv.optional
       ? t('darkHead', { n: LEVELS.slice(0, index + 1).filter((l) => l.optional).length, name: lvText(index).name })
       : t('levelHead', { n: main.indexOf(lv) + 1, total: mainCount, name: lvText(index).name });
-    ui.line.textContent = lvText(index).line;
+    const tx = lvText(index);
+    ui.line.textContent = relay() ? t(state.phase ? 'relay.day' : 'relay.night') + ' · ' + ((state.phase && tx.day && tx.day.line) || tx.line) : tx.line;
   }
 
-  function go(i) { if (demo) endDemo(false); index = (i + LEVELS.length) % LEVELS.length; build(); if (angle) tweenTo(0, 500); }
+  function go(i) { if (demo) endDemo(false); index = (i + LEVELS.length) % LEVELS.length; dragDead = dragging;
+    // the fresh letter opens flat at once (the book only glides there): sweeping it open would pass upright and roll the new board's loose stones
+    if (angle) { cancelTween(); settling(); angle = 0; mode = 'open'; }
+    build(); }
 
   // ---------- undo, stepped folding (no precision or timing needed) ----------
   let undoStack = [];
   function pushUndo() {
-    undoStack.push({ grid: state.grid.map((row) => row.slice()), char: { ...state.char }, her: state.her && { ...state.her }, angle, face: state.face });   // ch. 12: face 2's angle is the third page's · vol. 5: her square
-    if (undoStack.length > 200) undoStack.shift();
+    if (dawnSteps) finishDawn();
+    undoStack.push({ relay: state.relay && { phase: state.phase, lamp: state.lamp, morning: state.morning, trail: copyTrail(trail), nightTrail }, grid: state.grid.map((row) => row.slice()), char: { ...state.char }, her: state.her && { ...state.her }, angle, face: state.face });   // ch. 12: face 2's angle is the third page's · vol. 5: her square
+    if (undoStack.length > 1000) undoStack.shift();
   }
   function undo() {
+    if (dying) return true;
+    if (dawnSteps) finishDawn();
     const s = undoStack.pop();
     if (!s) return false;
     cancelTween(); stopWalk();
+    if (s.relay) { settling(); Object.assign(state, { phase: s.relay.phase, lamp: s.relay.lamp, morning: s.relay.morning }); trail = s.relay.trail; nightTrail = s.relay.nightTrail; daylight(); header(); }   // vol. 6: back through the dawn, into the night
     state.grid = s.grid; state.char = s.char; state.her = s.her; angle = s.angle; state.face = s.face;
     document.body.dataset.face = state.face;
     mode = F.modeOf(angle); shade = F.shadows(state, angle); rideSrc = null; herSrc = null; won = false;
@@ -634,7 +668,7 @@
     bus.emit('undo');
     return true;
   }
-  function foldTo(a) { sound.ensure(); if (demo) endDemo(true); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); pushUndo(); tweenTo(a, 380); }
+  function foldTo(a) { sound.ensure(); if (dying) return; if (dawnSteps) finishDawn(); if (demo) endDemo(true); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); pushUndo(); tweenTo(a, 380); }
   function foldBy(dir) {
     const now = tween ? tweenTarget : angle;
     const a = dir > 0 ? Math.floor(now / STEP + 1e-6) * STEP + STEP : Math.ceil(now / STEP - 1e-6) * STEP - STEP;
@@ -642,9 +676,86 @@
   }
   let hintRung = 0;   // the 「?」 ladder: the level's hint1 first (if it has one), then its hint
   function hint() {
-    const tx = lvText(index);
+    const lt = lvText(index), tx = relay() && state.phase && lt.day ? lt.day : lt;
     if (index === 0 && !opts.audio) playDemo(); else toast(tx.hint1 && hintRung++ === 0 ? tx.hint1 : tx.hint);
   }
+
+  // ---------- vol. 6 「过年」: one sheet, walked twice (docs/design-vol6.md) ----------
+  const copyTrail = (tr) => tr.map((k) => ({ page: k.page, pts: k.pts.map((p) => p.slice()) }));
+  // The red line. A step on one page draws on; changing page starts a stroke on the other one: across the tabs from the crease, in the
+  // shut book half way between the two stacks, on the crane's back (flown) where it lands.
+  function ink(from, to, flown = false) {
+    if (!relay()) return;
+    const pg = (c) => (c < N ? 0 : 1), x = (c) => (c % N) + 0.5, a = pg(from.c), b = pg(to.c), y0 = from.r + 0.5, y1 = to.r + 0.5;
+    let k = trail[trail.length - 1];
+    if (!k) { k = { page: a, pts: [[x(from.c), y0]] }; trail.push(k); }
+    if (a === b) k.pts.push([x(to.c), y1]);
+    else if (flown) trail.push({ page: b, pts: [[x(to.c), y1]] });
+    else if (mode === 'fold') {   // half the step on each page
+      const hx = (x(F.mirror(from.c)) + x(to.c)) / 2, hy = (y0 + y1) / 2;
+      k.pts.push([N - hx, hy]); trail.push({ page: b, pts: [[hx, hy], [x(to.c), y1]] });
+    }
+    else { const m = 0.35; k.pts.push([a ? -m : N + m, y0]); trail.push({ page: b, pts: [[b ? -m : N + m, y1], [x(to.c), y1]] }); }
+    drawTrail();
+  }
+  function drawTrail() {
+    if (!relay()) return;
+    [ui.left, ui.right].forEach((page, p) => {
+      let el = page.querySelector('.trail');
+      if (!el) { el = document.createElement('div'); el.className = 'trail'; page.appendChild(el); }
+      const strokes = (tr, cls) => `<g class="${cls}">` + tr.map((k, i) => (k.page !== p ? '' : (i ? '' : `<circle cx="${k.pts[0][0]}" cy="${k.pts[0][1]}" r=".1"/>`) + `<path d="M${k.pts.map((q) => q.join(' ')).join('L')}"/>`)).join('') + '</g>';
+      el.innerHTML = `<svg viewBox="0 0 ${N} ${state.h}">${strokes(nightTrail, 'was')}${strokes(trail, 'now')}</svg>`;
+    });
+  }
+  // What time it is, on the page and around it: style.css paints night and morning from body[data-relay]. instant: no sunrise (a level opens, the language changes).
+  function daylight(instant = false) {
+    const b = document.body, night = relay() && !state.phase;
+    if (instant) b.classList.add('no-dawn');
+    if (relay()) b.dataset.relay = night ? 'night' : 'day'; else delete b.dataset.relay;
+    charEl.classList.toggle('her', relay() && state.phase === 1);
+    document.querySelector('meta[name=theme-color]').content = !relay() ? '#ebe7df' : night ? '#2b231c' : '#e6ecf1';
+    ui.undo.hidden = !relay();
+    drawTrail();
+    if (instant) { void b.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('no-dawn'))); }
+  }
+  // He is out of the door. The light comes in from the door's side and crosses the sheet towards the house (about 1.6 s); half way she is there.
+  function breakDay() {
+    stopWalk();
+    charEl.classList.add('joy');
+    const quick = reduced.matches;
+    dawnSteps = [
+      [320, () => { charEl.classList.add('gone'); }],
+      [260, () => {
+        F.dawn(state, angle); sound.dawn(); ui.toast.classList.remove('show');
+        nightTrail = trail; trail = []; hintRung = 0; rideSrc = null;
+        shade = F.shadows(state, angle); daylight(quick); drawTrail(); header(); applyAngle();
+      }],
+      [950, () => { charEl.classList.remove('joy'); placeChar(true); void charEl.offsetWidth; charEl.classList.remove('gone'); bus.emit('dawn', { text: t('relay.dawn') }); }],
+    ];
+    const next = () => { if (!dawnSteps) return; const [ms] = dawnSteps[0]; dawnSteps.timer = setTimeout(() => { const s = dawnSteps.shift(); s[1](); if (dawnSteps.length) next(); else dawnSteps = null; }, quick ? 1 : ms); };
+    next();
+  }
+  function finishDawn() { const left = dawnSteps; if (!left) return; clearTimeout(left.timer); dawnSteps = null; left.forEach(([, f]) => f()); }
+  function dropDawn() { if (dawnSteps) clearTimeout(dawnSteps.timer); dawnSteps = null; if (charEl) charEl.classList.remove('gone', 'joy'); }
+  // the book moves to where the sheet was left, without passing anything on the way (undo, a pass started again)
+  function settling() { const b = ui.book.classList; b.add('settling'); clearTimeout(settling.t); settling.t = setTimeout(() => b.remove('settling'), 480); }
+  // The pass you are in, from its beginning: the evening's sheet, or the morning's as he left it. Undo still steps back before it.
+  function restartPass() {
+    dying = false; cancelTween(); stopWalk(); settling();
+    angle = F.restart(state); mode = F.modeOf(angle); shade = F.shadows(state, angle); rideSrc = null; trail = []; hintRung = 0;
+    charEl.classList.remove('joy', 'fall');
+    paintTiles(); buildTabs(); placeChar(true); daylight(); header(); applyAngle();
+  }
+  function reset() {
+    if (dawnSteps) finishDawn();
+    if (relay() && state.phase === 1 && !won) { ui.sheetReset.hidden = false; return; }   // two ways back: this morning, or the whole letter
+    go(index);
+  }
+  ui.sheetReset = $('#sheet-reset'); ui.undo = $('#btn-undo');
+  $('#reset-morning').onclick = () => { hideSheets(); if (dying) return; pushUndo(); restartPass(); bus.emit('fall'); };
+  $('#reset-whole').onclick = () => { hideSheets(); go(index); };
+  ui.undo.onclick = () => { sound.ensure(); if (!undo()) toast(t('nothingToUndo')); };
+  bus.on('settle', () => { if (relay() && F.dawns(state, mode) && !dawnSteps) checkWin(); });
 
   // ---------- ch. 12: the second crease ----------
   // 「第三页」: take hold of the other crease. Only one moves at a time — the third page only while the book lies flat, the
@@ -759,7 +870,8 @@
     { at: LEVELS.findIndex((l) => l.chapter === 9), vol: 3, ch: 9 }, { at: LEVELS.findIndex((l) => l.chapter === 10), ch: 10 }, { at: LEVELS.findIndex((l) => l.chapter === 11), ch: 11 },
     { at: LEVELS.findIndex((l) => l.chapter === 12), ch: 12 },
     { at: LEVELS.findIndex((l) => l.chapter === 13), vol: 4, ch: 13 }, { at: LEVELS.findIndex((l) => l.chapter === 14), ch: 14 }, { at: LEVELS.findIndex((l) => l.chapter === 15), ch: 15 }, { at: LEVELS.findIndex((l) => l.chapter === 16), ch: 16 },
-    { at: LEVELS.findIndex((l) => l.chapter === 17), vol: 5, ch: 17 }, { at: LEVELS.findIndex((l) => l.chapter === 18), ch: 18 }, { at: LEVELS.findIndex((l) => l.chapter === 19), ch: 19 }, { at: LEVELS.findIndex((l) => l.chapter === 20), ch: 20 }];   // vol. 5 ch. 17 「应」 · ch. 18 「渡」 · ch. 19 「封」 · ch. 20 「寄」
+    { at: LEVELS.findIndex((l) => l.chapter === 17), vol: 5, ch: 17 }, { at: LEVELS.findIndex((l) => l.chapter === 18), ch: 18 }, { at: LEVELS.findIndex((l) => l.chapter === 19), ch: 19 }, { at: LEVELS.findIndex((l) => l.chapter === 20), ch: 20 },
+    { at: LEVELS.findIndex((l) => l.chapter === 21), vol: 6, ch: 21 }];   // vol. 5 ch. 17 「应」 · ch. 18 「渡」 · ch. 19 「封」 · ch. 20 「寄」
   function openLevels() {
     ui.levelGrid.innerHTML = '';
     const head = (cls, text) => { const h = document.createElement('h3'); h.className = cls; h.textContent = text; ui.levelGrid.appendChild(h); };
@@ -780,27 +892,27 @@
 
   $('#btn-levels').onclick = openLevels;
   $('#btn-hint').onclick = hint;
-  $('#btn-reset').onclick = () => go(index);
+  $('#btn-reset').onclick = reset;
   ui.next.onclick = () => go(index + 1);
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = hideSheets));
   document.querySelectorAll('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s && s.id !== 'sheet-win') hideSheets(); }));
-  document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { sound.ensure(); pushUndo(); tweenTo(+b.dataset.a); }));
+  document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { sound.ensure(); if (dying) return; if (relay() && +b.dataset.a === angle && !tween) return; pushUndo(); tweenTo(+b.dataset.a); }));
   $('#btn-flip').onclick = flipBook;
 
   let sliding = false;
-  ui.slider.addEventListener('input', () => { sound.ensure(); if (!sliding) { sliding = true; pushUndo(); } setAngle(+ui.slider.value); });
-  ui.slider.addEventListener('change', () => { sliding = false; snap(); bus.emit('settle'); });
+  ui.slider.addEventListener('input', () => { sound.ensure(); if (!sliding) { sliding = dragging = true; dragDead = dying; pushUndo(); } setAngle(+ui.slider.value); });
+  ui.slider.addEventListener('change', () => { sliding = dragging = false; if (dragDead) { dragDead = false; ui.slider.value = Math.round(angle); return; } snap(); bus.emit('settle'); });
 
   // drag the crease: pull left to close
   ui.grab.addEventListener('pointerdown', (e) => {
     sound.ensure();
     ui.grab.setPointerCapture(e.pointerId);
-    pushUndo();
+    dragging = true; dragDead = dying; pushUndo();
     const x0 = e.clientX, a0 = angle, pageW = ui.left.offsetWidth;
     const move = (ev) => setAngle(a0 + ((x0 - ev.clientX) / pageW) * 180);
-    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); snap(); bus.emit('settle'); };
+    const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; if (dragDead) { dragDead = false; return; } snap(); bus.emit('settle'); };
     ui.grab.addEventListener('pointermove', move);
-    ui.grab.addEventListener('pointerup', up);
+    ui.grab.addEventListener('pointerup', up); ui.grab.addEventListener('pointercancel', up);
   });
 
   // letter shortcuts (F / Shift+F / H / R / U …) live in a11y.js
@@ -837,7 +949,7 @@
     get lastStamp() { return lastStamp; }, get tabs() { return tabs; },
     cells: () => cells, levels: LEVELS,
     tap: onTap, step: stepDir, foldBy, foldTo, flip: flipBook, crease: switchCrease, mapCol, undo, hint, go, layout, endDemo, toast,
-    reset: () => go(index), canUndo: () => undoStack.length > 0,
+    reset, canUndo: () => undoStack.length > 0,
   };
 
   // ---------- language: switch in place, keep the level, the angle and the moves ----------
@@ -852,7 +964,10 @@
   window.I18N.applyStatic();
 
   window.addEventListener('resize', layout);
+  // ?level=<id> opens on that letter (vol. 6 trial: ?level=bridge21), without the first level's demo
+  const asked = LEVELS.findIndex((l) => l.id === new URLSearchParams(location.search).get('level'));
+  if (asked > 0) index = asked;
   build();
   // the ghost-hand demo is a visual lesson: skip it for audio mode and reduced motion
-  if (!localStorage.getItem('fold.intro') && !opts.audio && !reduced.matches) setTimeout(() => { if (!opts.audio) playDemo(); }, 500);
+  if (asked <= 0 && !localStorage.getItem('fold.intro') && !opts.audio && !reduced.matches) setTimeout(() => { if (!opts.audio) playDemo(); }, 500);
 })();

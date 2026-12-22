@@ -172,7 +172,7 @@ function triLeans(w, title) {   // shadows on the flat page (right-bank lamp) at
   return rows;
 }
 function triSheet(lv) {
-  const B = C.grids(lv), t = text(lv.id), i = LEVELS.indexOf(lv), out = [];
+  const B = C.grids(lv), t = text(lv.id), i = LEVELS.findIndex((l) => l.id === lv.id), out = [];
   const W = (g, face) => worldOf(B, g, face);
   const loose = lv.map.join('').includes('r'), sig = (g) => B.grids[g].flat().join('');
   out.push(`LEVEL ${i >= 0 ? levelNumber(i) : '?'} · ${lv.id} · 「${t.zh.name || ''}」 / ${t.en.name || ''} · tier ${lv.tier || '?'}`);
@@ -227,7 +227,7 @@ function sheet(lv) {
   if (lv.trifold) return triSheet(lv);   // ch. 12
   const B = C.grids(lv);
   const t = text(lv.id);
-  const i = LEVELS.indexOf(lv);
+  const i = LEVELS.findIndex((l) => l.id === lv.id);
   const three = B.pages > 2;
   const out = [];
   out.push(`LEVEL ${levelNumber(i)} · ${lv.id} · 「${t.zh.name || ''}」 / ${t.en.name || ''} · tier ${lv.optional ? '暗信 (optional challenge)' : lv.tier}`);
@@ -383,7 +383,12 @@ ACTIONS (write the route in this grammar, one per line; coordinates are col,row 
 // vol. 5 ch. 17 「应」: the one new rule, appended to RULES for reply levels
 const REPLY_RULE = `- SHE WALKS (chapter 17 「应」, Book Five; the sheet marks her start with &): every step you complete, she takes the MIRROR step on her own page (towards the hinge when you go towards the hinge, left when you go right, up/down the same); in the closed book she takes the same stack step. Where her square ahead is not ground (page edge, hinge, stone, gap, locked door, flat gate) she WAITS and does not move. Bumping a wall yourself moves her nothing. The hinge judges her like you (shadows carry her, stones crush her, melting drops her: the level starts again). You WIN by reaching HER, wherever she is now: closed = the same stack, open = the same square. G is only where she started.
 `;
+// vol. 6 「过年」: what the reader is told about the second pass — the rule, not the sheet it will start from (附录 §2: that cannot be seen)
+const RELAY_RULE = `- ONE SHEET, WALKED TWICE (Book Six): first HE walks from @ to G (New Year's Eve). When he arrives the level is NOT over: the day breaks and SHE starts from the same @ and must also reach G — on the sheet EXACTLY as he left it: every stone where it rolled, every crane where it landed, and the BOOK AT THE ANGLE WHERE HE LEFT IT. Only the light changes sides: at night the lamp is on the LEFT bank, in the morning on the RIGHT. The views below are the first evening; the sheet she gets is not shown. If either is crushed or falls, that walk starts again from its own beginning (here: count it as failed). Write ONE route for both walks, in order; his ends when he steps on G (or its stack), and the next action is hers. At most 22 lines.
+`;
 function prompt(lv) {
+  if (lv.relay) return RULES + RELAY_RULE + '\nBOARD SHEET (every view you can reach in the first seconds, with undo)\n\n' + sheet({ ...lv, relay: false, lamp: lv.lamp[0] }) +
+    '\n\nANSWER FORMAT (nothing else):\n```route\n<one action per line, at most 22 lines>\n```\ntrick: <one sentence: what the level wants you to notice>\nconfidence: <0–10 that this route solves it>\n';
   return RULES + (lv.reply ? REPLY_RULE : '') + '\nBOARD SHEET (every view you can reach in the first seconds, with undo)\n\n' + sheet(lv) +
     '\n\nANSWER FORMAT (nothing else):\n```route\n<one action per line, at most 14 lines>\n```\ntrick: <one sentence: what the level wants you to notice>\nconfidence: <0–10 that this route solves it>\n';
 }

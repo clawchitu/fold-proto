@@ -6,7 +6,7 @@
   const opts = G.opts;
   const live = $('#live'), gridEl = $('#a11y-grid');
   const I = window.I18N, { t } = I;
-  const KIND = (tile) => t('kind.' + (tile === 'S' ? '.' : tile));
+  const KIND = (tile) => (G.state && G.state.relay && 'SG'.includes(tile) ? t(tile === 'S' ? 'kind.S' : 'relay.door') : t('kind.' + (tile === 'S' ? '.' : tile)));   // vol. 6: home and the door
   const NOUN = (tile) => t('noun.' + (tile === 'S' ? '.' : tile));
   // ch. 12: on a trifold, positions are MAP columns (1–12: left | right | third page), the columns the hints count in
   const pos = (c, r) => t('pos', { r: r + 1, c: (G.mapCol ? G.mapCol(c, r) : c) + 1 });
@@ -406,6 +406,8 @@
   bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
   bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive) focusCell(ch.c, ch.r); });
   bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) })); });
+  // vol. 6: the day broke — she stands at home on the sheet he left
+  bus.on('dawn', ({ text }) => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(text + t('relay.where', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) })); if (gridActive) focusCell(ch.c, ch.r); });
   bus.on('toast', (t) => say(t));
   bus.on('win', ({ text, next }) => {
     say(t('win', { text: text.replace(/[。.]$/, ''), next }));

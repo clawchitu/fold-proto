@@ -106,9 +106,11 @@ function flaps(B, s, angles = ANGLES, opts = {}) {
 // deduplicated by content among themselves, but never with grid 0: g > 0 means "the book has been closed", which the
 // metrics read as the first close having happened even when it stamped nothing (the old `st` bit). Two-page levels
 // only ever see g = 0 and g = 1.
-function grids(level) {
+// `share` (vol. 6, tools/relay.js): another grids() of the same map whose table this one extends, so a grid index means the same sheet
+// under both lamps — the night's last state IS the morning's first.
+function grids(level, share = null) {
   const base = L.create(level);
-  const table = [base.grid], sig = new Map(), memo = new Map();
+  const table = share ? share.grids : [base.grid], sig = share ? share.sig : new Map(), memo = new Map();
   const store = (k, grid) => {
     const key = grid.flat().join('');
     let idx = sig.get(key);
@@ -187,7 +189,7 @@ function grids(level) {
     if (!m) { m = L.shadows({ grid: table[g], h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw }, a); row[face].set(a, m); }
     return m;
   };
-  return { base, grids: table, press, roll, carry, melt, freeze, ice, pages: base.pages, shadowsAt, traj };
+  return { base, grids: table, sig, press, roll, carry, melt, freeze, ice, pages: base.pages, shadowsAt, traj };
 }
 const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '');   // vol. 5 ch. 17: her square is part of the state (reply levels only)
 // a press on the way from p to s: the book closing, a turn of the book, or (trifold) the flap folding onto the right page
@@ -605,7 +607,15 @@ const DEAD_FREE_CHAPTERS = 4;   // chapters whose levels may have no dead state 
 let ok = true;
 const fail = (msg) => { ok = false; console.log('   ' + msg); };
 const table = [], chapterPar = {};
+// vol. 6: relay levels are solved over both passes by tools/relay.js; the one-pass metrics below do not read them
+const RELAY = require('./relay.js');
 LEVELS.forEach((lv, i) => {
+  if (lv.relay) {
+    const r = RELAY.report(lv);
+    RELAY.print(lv, r, true);
+    for (const why of RELAY.gate(lv, r)) fail(why);
+    return;
+  }
   const r = report(lv);
   const full = solve(lv);
   console.log(`${i + 1} ${lv.id}${lv.optional ? ' (暗信)' : ''}: ${full ? 'changes=' + full.cost + ' steps=' + full.walk : 'UNSOLVABLE'}` +
