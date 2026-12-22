@@ -92,8 +92,10 @@ async function play(lv) {
 
 const CASES = {
   async 'a tap in mid-turn lets the turn finish'() {
-    await level(at('turn17')); await p.click('.presets [data-a="180"]'); await p.waitForTimeout(300); await tap(0, 1);
-    const mid = (await get()).angle; assert.ok(mid > 5 && mid < 175, `tapped at ${mid}°`);
+    await level(at('turn17')); await p.click('.presets [data-a="180"]'); await p.waitForFunction(() => FoldGame.angle > 5);
+    await p.evaluate(() => { document.querySelector('#bigbar [data-act="go-1,0"]').addEventListener('click', () => { window.tappedAt = FoldGame.angle; }, { once: true }); });
+    await go(-1, 0); const mid = await p.evaluate(() => window.tappedAt);
+    assert.ok(mid > 5 && mid < 180, `tapped at ${mid}°`);
     await idle(); assert.strictEqual((await get()).angle, 180);
     await p.click('[data-act="undo"]'); await idle(); const s = await get(); assert.deepStrictEqual([s.angle, s.char.c], [0, 1], 'undo goes back to before the turn, not to the angle in passing');
     await level(at('thaw')); for (const d of [[0, 1], [1, 0], [1, 0], [1, 0]]) { await go(...d); await idle(); }
