@@ -4,7 +4,7 @@
   const F = window.FoldLogic, E = window.FoldEngine;
   const { N } = F;
   const $ = (s) => document.querySelector(s);
-  const { t } = window.I18N, lvText = (i) => window.I18N.level(LEVELS[i].id);
+  const I18N = window.I18N, { t } = I18N, lvText = (i) => window.I18N.level(LEVELS[i].id);
 
   const ui = {
     book: $('#book'), left: $('#page-left'), right: $('#page-right'), grab: $('#grab'),
@@ -16,7 +16,7 @@
 
   const STEP = 15;                                   // keyboard / button fold step, degrees
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const opts = Object.assign({ audio: false, speak: false, hc: matchMedia('(prefers-contrast: more)').matches, big: false, motor: false },
+  const opts = Object.assign({ audio: false, speak: false, hc: matchMedia('(prefers-contrast: more)').matches, big: false, motor: true },
     JSON.parse(localStorage.getItem('fold.a11y') || '{}'));
   // tiny event bus: a11y.js listens to the game through it
   const bus = (() => { const m = {}; return { on: (e, f) => (m[e] ||= []).push(f), emit: (e, d) => (m[e] || []).forEach((f) => f(d)) }; })();
@@ -34,6 +34,7 @@
   const tri = () => !!state && F.trifold(state);
   ui.third = document.createElement('div'); ui.third.className = 'page third'; ui.third.id = 'page-third'; ui.third.hidden = true;
   ui.third.innerHTML = '<div class="light"></div>'; ui.right.appendChild(ui.third);
+  ui.book.addEventListener('click', (e) => { if (!e.target.closest('.cell') && e.target !== ui.grab && state && !g.won && !demo) { const u = underneath(e); if (covered(u)) sayCovered(u.c, u.r); } });   // on its margin, over a square of the flat page
   ui.crease = document.createElement('button'); ui.crease.id = 'btn-crease'; ui.crease.className = 'crease'; ui.crease.hidden = true;
   ui.crease.setAttribute('aria-keyshortcuts', 'P'); ui.crease.setAttribute('aria-pressed', 'false');
   $('#btn-flip').after(ui.crease);
@@ -105,6 +106,7 @@
     document.documentElement.style.setProperty('--pad-k', k);
     bus.emit('layout');
     document.documentElement.style.setProperty('--rows', h);
+    document.documentElement.style.setProperty('--controls', document.querySelector('.controls').offsetHeight + 'px');
   }
 
   // ---------- rendering ----------
@@ -151,7 +153,7 @@
       el.className = 'cell';
       el.style.setProperty('--x', m % N); el.style.setProperty('--y', r);
       el.dataset.c = m; el.dataset.r = r;
-      el.addEventListener('click', () => { const v = visOf(m); if (v != null) onTap(v, r); });
+      el.addEventListener('click', (e) => { const v = visOf(m); if (v != null) onTap(v, r, underneath(e)); });
       (m < N ? ui.left : m < 2 * N ? ui.right : ui.third).appendChild(el);
       return el;
     }));
@@ -243,7 +245,7 @@
     if (g.won || demo) return;
     settleNow();
     const why = F.flipBlock(state, g.angle);
-    if (why) { sound.nope(); const text = t('no.flip.' + why); toast(text); bus.emit('blocked', { why: 'flip', reason: why, text }); return; }
+    if (why) { sound.nope(); const text = t(I18N.refusal('flip:' + why).key); toast(text); bus.emit('blocked', { why: 'flip', reason: why, text }); return; }
     stopWalk();
     E.pushUndo(g);
     const turned = { ...state, grid: state.grid.map((row) => row.slice()), char: { ...state.char } };   // the page as it comes over: after a crush the engine has already started the level again
@@ -264,26 +266,30 @@
     if (ev.some((x) => x.type === 'win')) celebrate();
   }
 
+  // the page a visible column is drawn on, and its column there
+  function spotOf(c) {
+    const flap = tri() && state.face === 2;   // the flap's view: right | third, the left page aside
+    return { page: [ui.left, ui.right, ui.third][Math.floor(c / N) + (flap ? 1 : 0)], x: (c + N) % N };
+  }
   function placeChar(instant) {
-    const { c, r } = state.char;
-    let page = c < N ? ui.left : ui.right, x = c % N;
-    if (tri() && state.face === 2) { page = c < 0 ? ui.left : c < N ? ui.right : ui.third; x = (c + N) % N; }   // the flap's view: right | third, the left page aside
-    else if (tri() && c >= 2 * N) { page = ui.third; x = c - 2 * N; }
+    const { c, r } = state.char, { page, x } = spotOf(c);
     if (charEl.parentNode !== page) { page.appendChild(charEl); instant = true; }
     charEl.classList.toggle('instant', !!instant);
     charEl.style.setProperty('--x', x); charEl.style.setProperty('--y', r);
     if (!instant) { charEl.classList.remove('hop'); void charEl.offsetWidth; charEl.classList.add('hop'); }
   }
-  // vol. 5 ch. 17: where she stands (two-page books only — the trifold does not reply, design-vol5.md §1.1)
+  // vol. 5 ch. 17: where she stands
   function placeHer(instant) {
     if (!herEl || !state.her) return;
-    const { c, r } = state.her, page = c < N ? ui.left : ui.right, x = c % N;
+    const { c, r } = state.her, { page, x } = spotOf(c);
     if (herEl.parentNode !== page) { page.appendChild(herEl); instant = true; }
     herEl.classList.toggle('instant', !!instant);
     herEl.style.setProperty('--x', x); herEl.style.setProperty('--y', r);
     if (!instant) { herEl.classList.remove('hop'); void herEl.offsetWidth; herEl.classList.add('hop'); }
   }
 
+  // What the player reads is the page's angle, as the hints count it: 180° flat, 90° standing, 0° shut. The game and the slider count the fold.
+  const pageAngle = () => 180 - Math.round(angle);
   function applyAngle() {
     const mode = F.modeOf(angle);   // of the hinge as drawn
     const a = angle, rad = (a * Math.PI) / 180;
@@ -309,24 +315,24 @@
     paintShadows();
     ui.book.dataset.mode = mode;
     ui.slider.value = Math.round(a);
-    ui.angleNum.textContent = Math.round(a) + '°';
+    ui.angleNum.textContent = pageAngle() + '°';
     ui.modeWord.textContent = t('mode.' + (mode !== 'fold' && a >= F.SHADE_MIN ? 'lean' : mode));
-    ui.slider.setAttribute('aria-valuetext', `${ui.modeWord.textContent} ${Math.round(a)}°`);
+    ui.slider.setAttribute('aria-valuetext', `${ui.modeWord.textContent} ${pageAngle()}°`);
     bus.emit('angle');
   }
 
-  // Shadows of right-page stones, foreshortened by the lean of the page.
+  // Shadows, foreshortened by the lean of the page. Each lies on the page of its own column: under lamp L that is the lifted one (ferry18).
   function paintShadows() {
     const squash = Math.max(0.3, -Math.cos((angle * Math.PI) / 180));
     for (const [key, el] of shadowEls) if (!shade.has(key)) { el.remove(); shadowEls.delete(key); }
     for (const [key, src] of shade) {
       let el = shadowEls.get(key);
-      const [q, r] = key.split(',').map(Number);
+      const [q, r] = key.split(',').map(Number), { page, x } = spotOf(q);
       if (!el) {
         el = document.createElement('div'); el.className = 'shadow';
-        el.style.setProperty('--y', r); (tri() && state.face === 2 ? ui.right : ui.left).appendChild(el); shadowEls.set(key, el);   // face 2: the right page is the flat page
+        el.style.setProperty('--y', r); page.appendChild(el); shadowEls.set(key, el);
       }
-      el.style.setProperty('--x', q); el.style.setProperty('--squash', squash.toFixed(3));
+      el.style.setProperty('--x', x); el.style.setProperty('--squash', squash.toFixed(3));
       el.dataset.src = src;
     }
   }
@@ -378,12 +384,11 @@
 
   // Someone died (vol. 5: you or HER) and the level starts again. The engine has it at its start already; here it is said why, and shown for
   // a moment before the figures stand at home. A trifold starts again laid out flat, and the hand on the crease lets go of it.
-  const DEATHS = { off: 'fellOff', glue: 'crushedGlue', stone: 'crushed', fell: 'fell', melt: 'melted', herFell: 'herFell', herStone: 'herCrushed', herGlue: 'herGlue', herOff: 'herOff', herMelt: 'herMelted' };
   let fallT = null, letGo = false;
   function fall(cause, turned = false) {
     stopWalk();
     const her = cause.startsWith('her'), el = her ? herEl : charEl, flat = tri();
-    const text = t(turned && cause === 'stone' ? 'crushedFlip' : DEATHS[cause]);
+    const text = t(turned && cause === 'stone' ? 'crushedFlip' : I18N.DEATHS[cause]);
     if (flat) { cancelTween(); letGo = true; }
     sound.fall();
     el.classList.remove('fall'); void el.offsetWidth; el.classList.add('fall');
@@ -421,7 +426,7 @@
     if (no) {
       if (!setAngle.blocked) {
         setAngle.blocked = true; sound.nope();
-        const reason = no.slice(5), text = t(reason === 'her' ? 'no.flapHer' : reason === 'cover' ? 'tri.covered' : 'tri.blocked');
+        const reason = no.slice(5), text = t(I18N.refusal(no).key);
         toast(text); bus.emit('blocked', { why: 'flap', reason, text });
       }
     } else if (a < F.FOLD_MIN - 10) setAngle.blocked = false;
@@ -482,26 +487,44 @@
   // stays on the flap's crease: that view is still a book you can walk (right page | third page).
   function autoCrease() { if (state && tri() && state.face === 2 && angle >= F.FOLD_MIN && !g.won && !demo) switchCrease(); }
 
-  // gentle magnets at the three postures
+  // Gentle magnets at the three postures. The one at 90 is narrow: hints ask for 80° and 70° of page angle (fold 100, 110: pass19, look18), and
+  // both must hold after a drag; a bridge stands from fold 60 to 120, so it does not need the magnet.
   function snap() {
     if (angle > 165) tweenTo(180, 260);
-    else if (angle > 70 && angle < 110) tweenTo(90, 260);
+    else if (Math.abs(angle - 90) <= 7) tweenTo(90, 260);
     else if (angle < 22) tweenTo(0, 260);
   }
 
   // ---------- movement ----------
-  function onTap(c, r) {
+  // The lifted page stands over part of the flat one at a steep lean. The square of the flat page under a click that landed on the lifted one:
+  function underneath(e) {
+    const on = e.target.closest('.cell'), hit = document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest('.cell')).filter((x) => x && x !== on)[0];
+    if (!hit) return null;
+    for (let r = 0; r < state.h; r++) { const c = cells[r].indexOf(hit); if (c >= 0) return { c, r }; }
+    return null;
+  }
+  // …is it what the player meant? The click found no way on the lifted page, and there is one down there, or nothing up here to mean.
+  function covered(u, c, r) {
+    if (!u || mode() === 'fold') return false;
+    const paper = F.isFloor(F.at(state, u.c, u.r)) || shade.has(u.c + ',' + u.r), empty = c == null || F.at(state, c, r) === '-';
+    return paper && (empty || !!E.route(g, u).path);
+  }
+  function sayCovered(c, r) {
+    sound.nope();
+    const text = t($('#bigbar').hidden ? 'coveredKeys' : 'covered');
+    toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'covered', text });
+  }
+  function onTap(c, r, under = null) {
     sound.ensure();
     document.body.classList.remove('coach-tap');
     if (g.won || demo) return;
     stopWalk(); settleNow();
     const { path, no, at: b } = E.route(g, { c, r }), fold = mode() === 'fold';
     if (no) {
-      sound.nope();
-      if (no === 'folded' || no === 'aside') { const text = t(no === 'folded' ? 'tri.walkFolded' : 'tri.aside'); toast(text); bus.emit('blocked', { c, r, why: 'path', reason: no, text }); return; }
-      flash(cells[r][c], 'nope');
-      const why = fold && no === 'stone' ? 'stoneTop' : fold && no === 'card' ? 'stoneUnder' : no;
-      const text = t('cantReachWhy', { why: t('why.' + why), pos: t('pos', { r: b.r + 1, c: (fold ? b.c : mapCol(b.c, b.r)) + 1 }) });
+      if (covered(under, c, r)) return sayCovered(under.c, under.r);
+      sound.nope(); flash(cells[r][c], 'nope');
+      const { key, why } = I18N.refusal(no, 'tap', fold);
+      const text = t(key, why && { why: t(why), pos: t('pos', { r: b.r + 1, c: (fold ? b.c : mapCol(b.c, b.r)) + 1 }) });
       toast(text);
       bus.emit('blocked', { c, r, why: 'path', reason: no, text });
       return;
@@ -520,8 +543,7 @@
     const { n, no } = E.way(g, dc, dr);
     if (no) {
       sound.nope();
-      if (no === 'folded' || no === 'aside') { const text = t(no === 'folded' ? 'tri.walkFolded' : 'tri.aside'); toast(text); bus.emit('blocked', { why: 'step', reason: 'flap', text }); return; }
-      const ch = state.char, text = t('no.' + no);
+      const ch = state.char, text = t(I18N.refusal(no, 'step').key);
       toast(text);
       bus.emit('blocked', { c: (mode() === 'fold' ? F.proj(ch.c) : ch.c) + dc, r: ch.r + dr, why: 'step', reason: no, dc, dr, text });
       return;
@@ -610,7 +632,7 @@
     stopWalk(); settleNow();
     const why = E.creaseBlock(g);
     if (why) {
-      const key = { 'crease:bookFirst': 'tri.bookFirst', 'crease:flapFirst': 'tri.flapFirst', 'flap:cover': 'tri.covered', 'flap:her': 'no.flapHer' }[why] || 'tri.blocked', text = t(key);
+      const { key } = I18N.refusal(why), text = t(key);
       sound.nope(); toast(text); bus.emit('blocked', { why: 'crease', reason: key, text });
       return;
     }

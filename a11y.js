@@ -12,6 +12,7 @@
   const pos = (c, r) => t('pos', { r: r + 1, c: (G.mapCol ? G.mapCol(c, r) : c) + 1 });
   const W = () => F.vw(G.state);   // visible columns: 12 on a trifold lying open, else 8
   const tri = () => F.trifold(G.state);
+  const shown = (a) => 180 - a;   // the page's angle is what is said, as in the hints and the readout: 180° flat, 0° shut
   // ch. 12, face 3: which layer of the folded leaf a visible right-page square shows
   const layer = (c, r) => (tri() && G.state.face === 3 && c >= N ? t(F.colOf(G.state, c, r) < 2 * N ? 'tri.layerHole' : 'tri.layerThird') : '');
   const DIR = { '-1,0': 'left', '1,0': 'right', '0,-1': 'up', '0,1': 'down' };
@@ -123,8 +124,8 @@
   }
   function readBoard(rows) {
     const st = G.state, fold = G.mode === 'fold', a = Math.round(G.angle);
-    let head = fold ? t('book.closed') + t('sep') + t('foldedCols') : a === 0 ? t('book.opened') : t(a >= F.SHADE_MIN ? 'book.lean' : 'book.open', { a });
-    if (tri() && st.face === 2) head = t('tri.flapView', { a });   // ch. 12: the third page on its own crease
+    let head = fold ? t('book.closed') + t('sep') + t('foldedCols') : a === 0 ? t('book.opened') : t(a >= F.SHADE_MIN ? 'book.lean' : 'book.open', { a: shown(a) });
+    if (tri() && st.face === 2) head = t('tri.flapView', { a: shown(a) });   // ch. 12: the third page on its own crease
     else if (tri() && st.face === 3) head = t('tri.foldedView') + t('sep') + head;
     say(head + t('semi') + rows.map(rowWords).join(t('semi')));
   }
@@ -296,10 +297,10 @@
     if (p.mode) {
       if (tri() && G.state.face === 2) parts.push(t('tri.layerThird'));   // ch. 12: the hinge in view is the third page's
       if (mode === 'fold') parts.push(t('book.closed'));
-      else if (mode === 'pop') parts.push(t(G.tabs.length ? 'book.popBridge' : 'book.pop', { a }));
+      else if (mode === 'pop') parts.push(t(G.tabs.length ? 'book.popBridge' : 'book.pop', { a: shown(a) }));
       else if (a === 0) parts.push(t('book.opened'));
-      else parts.push(t(a >= F.SHADE_MIN ? 'book.lean' : 'book.open', { a }));
-    } else parts.push(t('angle', { a }));
+      else parts.push(t(a >= F.SHADE_MIN ? 'book.lean' : 'book.open', { a: shown(a) }));
+    } else parts.push(t('angle', { a: shown(a) }));
     if (p.fell) { parts.push(...new Set(p.stamp.map((e) => t(e.type === 'door' ? 'doorOpened' : e.type === 'ink' ? 'inkPrinted' : e.type === 'bleed' ? 'inkBled' : 'glued'))), p.fell); say(parts.join(t('sep'))); relabel(); return; }
     if (p.connected) parts.push(t('connected'));
     else if (p.lost) parts.push(t('lost'));
@@ -323,7 +324,7 @@
   const bus = G.bus;
   bus.on('build', () => {
     const lv = I.level(G.levels[G.index].id), st = G.state, g = goalCell();
-    $('#bb-flip').hidden = st.pages < 3;   // 「翻」 only in books with a third page (vol. 2 ch. 6)
+    $('#bb-flip').hidden = st.pages < 3 || tri();   // 「翻」 only in books with a third page (vol. 2 ch. 6)
     buildGrid(); rebase(); pend = newPend(); saidAngle = Math.round(G.angle);
     intro = t('intro', { n: G.index + 1, name: lv.name, line: lv.line, you: pos(st.char.c, st.char.r), goal: g ? pos(g.c, g.r) : t('elsewhere') }) + (tri() ? ' ' + t('tri.help') : '');
     if (!G.angle) { say(intro); intro = null; }      // otherwise said once the book has swung open
@@ -405,7 +406,7 @@
   bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer);
   bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
   bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive) focusCell(ch.c, ch.r); });
-  bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: Math.round(G.angle) })); });
+  bus.on('undo', () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); const ch = G.state.char; say(t('undone', { pos: pos(ch.c, ch.r), a: shown(Math.round(G.angle)) })); });
   bus.on('toast', (t) => say(t));
   bus.on('win', ({ text, next }) => {
     say(t('win', { text: text.replace(/[。.]$/, ''), next }));
@@ -431,7 +432,7 @@
     }
     const mc = G.mapCol ? G.mapCol(ch.c, ch.r) : ch.c;   // ch. 12: the page by map column (face 2 / 3 shift and layer it)
     const page = tri() ? (mc < N ? 'leftPage' : mc < 2 * N ? 'rightPage' : 'thirdPage') : F.isRight(ch.c) ? (G.state.face ? 'thirdPage' : 'rightPage') : 'leftPage';
-    say((tri() && G.state.face === 2 ? cap(t('tri.flapView', { a: Math.round(G.angle) })) + t('semi') : '') + t('where', { pos: pos(ch.c, ch.r), page: t(page), ways: ways.join(t('list')) || t('nowhere'), a: Math.round(G.angle), goal }));
+    say((tri() && G.state.face === 2 ? cap(t('tri.flapView', { a: shown(Math.round(G.angle)) })) + t('semi') : '') + t('where', { pos: pos(ch.c, ch.r), page: t(page), ways: ways.join(t('list')) || t('nowhere'), a: Math.round(G.angle), goal }));
     if (gridActive) focusCell(ch.c, ch.r);
   }
 
