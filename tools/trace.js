@@ -114,10 +114,13 @@ function solved(lv, name, angles) {
   return { ...t, acts: sol.acts };
 }
 
-function negative(k) {
-  const lv = LEVELS.find((l) => l.id === k.level), t = trace(lv, 'neg:' + k.name, list(k.do)), fail = (m) => { throw new Error(`${k.level}#neg:${k.name}: ${m}`); };
+function special(k) {
+  const lv = LEVELS.find((l) => l.id === k.level), name = (k.again ? 'undo:' : 'neg:') + k.name, seen = [], act = list(k.do);
+  const t = trace(lv, name, (e, i) => { seen.push(JSON.stringify([state(e), rows(e), e.src, e.herSrc])); return act(e, i); }), fail = (m) => { throw new Error(`${k.level}#${name}: ${m}`); };
   const want = k.do.map((x, i) => (i === k.do.length - 1 ? k.ends : (k.also || {})[i] || 'ok'));
   if (t.outs.join() !== want.join()) fail(`outcomes ${t.outs.join(' ')}, expected ${want.join(' ')}`);
+  const n = k.do.length;
+  if (k.again && (seen[n - 1] !== seen[n - 3] || seen[n] !== seen[n - 2])) fail(`undone and done again, the turn ends at ${seen[n]}, not at ${seen[n - 2]}`);
   const { s } = t.e;
   if (k.her && (s.her.c !== k.her[0] || s.her.r !== k.her[1])) fail(`she is at ${p(s.her)}, expected ${k.her}`);
   if (k.deadEnd != null) {
@@ -158,8 +161,8 @@ if (arg === '--self') {
   let bad = 0;
   const attempt = (f) => { try { f(); } catch (err) { bad++; console.log('✗ ' + err.message); } };
   for (const lv of LEVELS) { attempt(() => solved(lv, 'best', C.ANGLES)); attempt(() => solved(lv, 's15', C.STEPPED)); }
-  CASES.forEach((k) => attempt(() => negative(k)));
-  console.log(bad ? `${bad} FAILED` : `${LEVELS.length} levels: the shortest solution and the shortest in 15° steps win in the engine; ${CASES.length} cases that must fail do (${took()})`);
+  CASES.forEach((k) => attempt(() => special(k)));
+  console.log(bad ? `${bad} FAILED` : `${LEVELS.length} levels: the shortest solution and the shortest in 15° steps win in the engine; ${CASES.length} cases come out as declared (${took()})`);
   process.exit(bad ? 1 : 0);
 }
 fs.mkdirSync(arg, { recursive: true });
@@ -172,7 +175,7 @@ for (let v = 1; v <= 5; v++) {
     out.push(...best.lines, ...solved(lv, 's15', C.STEPPED).lines);
     const [n, len] = lv.reply ? RANDOM.reply : RANDOM.old;
     for (let i = 0; i < n; i++) out.push(...randomPlay(lv, i, len, best.acts).lines);
-    for (const k of CASES.filter((x) => x.level === lv.id)) out.push(...negative(k).lines);
+    for (const k of CASES.filter((x) => x.level === lv.id)) out.push(...special(k).lines);
   }
   const text = out.join('\n') + '\n', file = path.join(arg, `vol${v}.jsonl`);
   fs.writeFileSync(file, text); total += text.length;

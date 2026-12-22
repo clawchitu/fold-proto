@@ -127,7 +127,7 @@ A death does not stop the page. If a home square is under a stone too, `die:` co
 
 **The press**: wet ink bleeds, ice is crushed, keys / ink / glue square by square, cranes fly, water freezes, wax seals; then the crane under you carries you, then the one under her. In face 2, both are then read again on the folded leaf (`flapOut` folded, then `flapIn` from face 3), with no event. It happens once per shutting: moving a shut book does not press again.
 
-The shadow remembered lasts from sub-step to sub-step and from action to action. It is set when you ride, or when a step (yours, or her answer) lands on a square that is only shadow. A step onto floor, a pass through 90°, a death, `f`, `c`, `u`, `r`, and a sub-step in which the figure stands on floor or is held by the shut book forget it.
+The shadow remembered lasts from sub-step to sub-step and from action to action. It is set when you ride, or when a step (yours, or her answer) lands on a square that is only shadow. A step onto floor, a pass through 90°, a death, `f`, `c`, `r`, and a sub-step in which the figure stands on floor or is held by the shut book forget it. `u` brings back the one that was remembered then (§10).
 
 ## 7. Rest
 
@@ -151,9 +151,9 @@ Refused before anything else, in face 2: `no:folded` while the third page is fol
 
 ## 10. Undo, restart
 
-Every action except `u` first saves map, face, both figures, angle and the pressed flag. The save is dropped again if the action was refused before anything moved: `f`, `c`, `s` with `no:`, and `w` with `no:` and no `step:`. `a` and `m` always keep it, even when refused or already there; so does `r`.
+Every action except `u` first saves map, face, both figures, the shadow each of them rides (§6), angle and the pressed flag. The save is dropped again if the action was refused before anything moved: `f`, `c`, `s` with `no:`, and `w` with `no:` and no `step:`. `a` and `m` always keep it, even when refused or already there; so does `r`.
 
-`u` takes the last save back (also across deaths and restarts), or is `no:empty`. The ridden shadows are forgotten.
+`u` takes the last save back (also across deaths and restarts), or is `no:empty`. The ridden shadows come back as they were, none if none was remembered: a turn, undone and done again, ends as it did.
 
 `r`: the level as at its opening, history kept.
 
@@ -165,6 +165,7 @@ Every action except `u` first saves map, face, both figures, angle and the press
 | `s15` | the shortest with turns to multiples of 15° only — the buttons |
 | `rnd0`… | a random player: 3 × 60 actions on the levels without `reply`, 8 × 62 on those with it. Odd-numbered ones first follow `best` part of the way. mulberry32, seeded with FNV-1a(level id) + number |
 | `neg:<name>` | the obvious road that must not work, from `tools/trace-cases.js` |
+| `undo:you`, `undo:her` | a turn, `u`, the same turn, from where the shadow remembered is not the one a fresh look finds (`tools/trace-cases.js`) |
 
 Files by volume: chapters 1–4, 5–8, 9–12, 13–16, 17–20.
 
@@ -184,6 +185,7 @@ What A2 changed in them, against the ones written by A1:
 
 - The shut book holds whoever stands on it for as long as `a` ≥ 155, also in a later turn.
 - `best` rests at another angle in three shipped levels (same squares, turns and steps): `settle`, third lean 110° instead of 100°; `bend`, last lean 140° instead of 150°; `river`, first lean after the close 140° instead of 150°.
+- Undo brings back the ridden shadows; the `undo:` trajectories are new.
 - `s15` uses 165° again.
 - Over the letter in face 2 is not a win: `isWin` reads that view as an open book.
 - `pathBlock`: among blockers equally near the target, `together` comes first, then `door`, `card`, `stone`, `crease`, `gap`.
