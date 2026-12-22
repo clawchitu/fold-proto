@@ -464,6 +464,8 @@
   // again (it bleeds with the rest). Landing on GLUE it is stuck: it carries you over one last time and is plain paper there
   // (the glue is used up). Landing on anything else — a stone, a loose stone (one that rolled in during the same sweep
   // counts), a door, a gate, a key, dry ink, her square, the start, another crane — it cannot fly and stays where it is.
+  // vol. 6 (relay levels only): nor on the square where somebody stands — so she cannot call it home from where it used to sit; it
+  // stays, and says so ({ held: true }). On the older boards a crane does come down under the figure.
   // All cranes are judged on the board as it is after the glue. Returns the events: a 'crane' event with `to` carried
   // whoever stood on cells[0] (see carried()).
   function fly(s) {
@@ -471,7 +473,8 @@
     for (let r = 0; r < s.h; r++) for (let c = 0; c < 2 * N; c++) if (at(s, c, r) === 'h') cranes.push({ c, r });   // only the two pressed pages
     for (const { c, r } of cranes) {
       const m = mirror(c), t = at(s, m, r);
-      if (t === '-' || t === '.') { put(s, m, r, 'h'); put(s, c, r, '.'); events.push({ type: 'crane', cells: [{ c, r }, { c: m, r }], to: { c: m, r } }); }
+      if (s.relay && s.char && s.char.c === m && s.char.r === r) events.push({ type: 'crane', cells: [{ c, r }], held: true });
+      else if (t === '-' || t === '.') { put(s, m, r, 'h'); put(s, c, r, '.'); events.push({ type: 'crane', cells: [{ c, r }, { c: m, r }], to: { c: m, r } }); }
       else if (t === 'I') { put(s, c, r, 'I'); events.push({ type: 'crane', cells: [{ c, r }], inked: true }); }
       else if (t === 'g') { put(s, m, r, '.'); put(s, c, r, '.'); events.push({ type: 'crane', cells: [{ c, r }, { c: m, r }], to: { c: m, r }, glued: true }); }
     }

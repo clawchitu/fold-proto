@@ -60,7 +60,7 @@ function sweep(B, s, a, opts = {}) {
     }
   }
   if (step > 0 ? x0 <= a : x0 >= a) { if (!run(a)) return null; }
-  if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // vol. 3 ch. 10: the crane you stand on carries you across (ch. 18: opts.noHerFly = cranes carry only you — needsHerFly)
+  if (a >= L.FOLD_MIN) { const g0 = g; g = B.press(g0, s.face, cur); cur = B.carry(g0, s.face, cur); if (her && !opts.noHerFly) her = B.carry(g0, s.face, her); }   // vol. 3 ch. 10: the crane you stand on carries you across (ch. 18: opts.noHerFly = cranes carry only you — needsHerFly)
   // vol. 4 ch. 13 「冰」: the hinge came to REST. In the lamp window the lit page's unshadowed ice melts — under your feet, you fall;
   // laid flat, the water freezes back. (A close froze it in the press.)
   if (B.ice) { if (L.lit(a)) { g = B.melt(g, s.face, a, !!opts.noShelter); const wm = worldOf(B, { ...s, g, face: s.face }); if (L.at(wm, cur.c, cur.r) === 'u' || (her && L.at(wm, her.c, her.r) === 'u')) return null; } else if (a === 0) g = B.freeze(g); }   // vol. 5: the ice under HER melts = the level starts again
@@ -118,10 +118,12 @@ function grids(level, share = null) {
     memo.set(k, idx);
     return idx;
   };
-  const press = (g, face) => {
-    const k = g + ',' + face;
+  // vol. 6: on a relay board a crane does not land on the walker, so there the press is keyed on the figure's square when a crane faces it
+  const pressKey = (g, face, fig) => g + ',' + face + (base.relay && fig && L.at({ grid: table[g], h: base.h, w: base.w, face }, L.mirror(fig.c), fig.r) === 'h' ? ',' + fig.c + ',' + fig.r : '');
+  const press = (g, face, fig) => {
+    const k = pressKey(g, face, fig);
     if (memo.has(k)) return memo.get(k);
-    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw };
+    const s = { grid: table[g].map((row) => row.slice()), h: base.h, w: base.w, pages: base.pages, face, lamp: base.lamp, thaw: base.thaw, relay: !!base.relay, char: fig };
     const ev = L.stamp(s);
     flights.set(k, new Map(ev.filter((e) => e.type === 'crane' && e.to).map((e) => [e.cells[0].c + ',' + e.cells[0].r, e.to])));
     return store(k, s.grid);
@@ -129,7 +131,7 @@ function grids(level, share = null) {
   // vol. 3 ch. 10: the figure's cell after press(g, face) — carried by the crane it stood on, or unchanged. The grid a press
   // makes does not depend on where the figure stands, so the flights are memoised beside the grid.
   const flights = new Map();
-  const carry = (g, face, fig) => { press(g, face); const to = flights.get(g + ',' + face).get(fig.c + ',' + fig.r); return to ? { c: to.c, r: to.r } : fig; };
+  const carry = (g, face, fig) => { press(g, face, fig); const to = flights.get(pressKey(g, face, fig)).get(fig.c + ',' + fig.r); return to ? { c: to.c, r: to.r } : fig; };
   // vol. 4 ch. 13: the rest in the lamp window melts the lit page's unshadowed ice (logic.js melt); flat, the water freezes back.
   // A frozen board identical to the drawn one is grid 0 again (the melt is reversible, and the state space must not double).
   const ice = level.map.join('').includes('~'), key0 = base.grid.flat().join('');
@@ -218,7 +220,7 @@ function flipOf(B, s) {
   if (s.hc != null && L.crushed(turned, { c: s.hc, r: s.hr }, s.a)) return null;   // vol. 5: the turn crushes her too
   const to = B.carry(s.g, s.face ^ 1, { c: s.c, r: s.r });   // a crane under your feet flies to the page you turned to, with you
   const th = s.hc != null ? B.carry(s.g, s.face ^ 1, { c: s.hc, r: s.hr }) : null;
-  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1), ...(th ? { hc: th.c, hr: th.r } : {}) };
+  return { c: to.c, r: to.r, a: s.a, face: s.face ^ 1, g: B.press(s.g, s.face ^ 1, { c: s.c, r: s.r }), ...(th ? { hc: th.c, hr: th.r } : {}) };
 }
 // What one node on a path reads as: the posture, '·T' when the third page faces, or 'flip' for the turn itself.
 // Trifold: 'flap<b>' for the flap's crease at b (180 = folded onto the right page); '·F' marks the book moving with the flap folded.

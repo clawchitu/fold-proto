@@ -1164,10 +1164,10 @@ const LEVELS = [
     ],
   },
   {
-    id: 'crane21', tier: 'hard', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true, gift: true,   // 21-3 · hard · 鹤要回来 · the crane carries him over; at home every square but the crane's lies under a stone, so she cannot shut the book from her door. He has to close it once more, off the crane, so that it flies home empty — and stand in front of the stone while he does, or it rolls onto the crane's way out
+    id: 'crane21', tier: 'mid', chapter: 21, relay: true, lamp: ['L', 'R'], relayNeeds: true, gift: true,   // 21-3 · mid · the chapter's end (design: 「鹤要回来」) · the crane carries him over; at home every square but the crane's lies under a stone, and a crane does not come down where somebody stands (logic.js fly, relay boards), so in the morning she can neither shut the book from her door nor call the crane. Once he is off it he closes the book one more time: no use to him, it sends the crane home empty. Harder with a loose stone at (8,2): he must also hold it while he closes (docs/design-vol6.md)
     map: [
       '----...-',
-      '---x...r',
+      '---x....',
       'x.Sh.xxG',
     ],
   },

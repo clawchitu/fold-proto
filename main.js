@@ -86,7 +86,7 @@
       step() { if (opts.audio) return; tone(520 + Math.random() * 60, 0.05, 0.05, 0, 'triangle'); },
       nope() { if (opts.audio) return; tone(180, 0.08, 0.08, 0, 'triangle'); },
       stamp() { tone(82, 0.22, 0.45); burst(500, 1, 0.18, 0.4, 'lowpass'); tone(990, 0.3, 0.06, 0.05); },
-      dawn() { [392, 523.3, 587.3, 784].forEach((f, i) => tone(f, 1.6, 0.045, 0.25 + i * 0.22)); burst(6200, 0.6, 1.1, 0.03); },   // vol. 6: the night ends — four slow notes and a breath of air
+      leave() { tone(196, 1.2, 0.06); }, air() { burst(6200, 0.6, 1.1, 0.03); }, morning() { tone(523.3, 1.3, 0.045); tone(784, 1.6, 0.04, 0.4); },   // vol. 6: he goes out · the light comes in · she is there
       win() { [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone(f, 0.7, 0.09, i * 0.09)); },
       slide() { burst(700, 1.2, 0.08, 0.18, 'lowpass'); },
       fall() { tone(300, 0.25, 0.12, 0, 'triangle'); tone(150, 0.3, 0.1, 0.12, 'triangle'); },
@@ -411,7 +411,7 @@
   let lastA = 0, lastT = 0;
   function setAngle(a, fromUser = true) {
     a = Math.max(0, Math.min(180, a));
-    if (dying || (fromUser && dragDead)) { ui.slider.value = Math.round(angle); return; }   // vol. 6: the pass is starting again; this drag is over
+    if (dying || (fromUser && (dragDead || dawnHeld()))) { ui.slider.value = Math.round(angle); return; }   // vol. 6: the pass is starting again; this drag is over
     if (fromUser && dawnSteps) finishDawn();
     if (fromUser) cancelTween();
     const now = performance.now(), dt = Math.max(1, now - lastT);
@@ -483,6 +483,7 @@
         if (state.her) { const ho = F.flapOut(state, state.her, true); if (ho) { state.face = 3; state.her = F.flapIn(state, ho); state.face = 2; placeHer(true); } }   // vol. 5 ch. 20: she is re-read on the folded leaf the same way
       }
       if (state.char !== was) { placeChar(true); toast(t('carried', { col: t('col', { c: mapCol(state.char.c, state.char.r) + 1 }) })); }
+      if (events.some((e) => e.held)) toast(t('relay.craneHeld'));   // vol. 6: the crane does not come down on the square you stand on
       lastStamp = events;
       const sealEv = events.find((e) => e.type === 'seal');   // vol. 5 ch. 19: the first press sealed the wax — the one vermilion beat of the volume
       if (sealEv) { toast(t('sealed', { a: t('col', { c: mapCol(sealEv.cells[0].c, sealEv.cells[0].r) + 1 }), b: t('col', { c: mapCol(sealEv.cells[1].c, sealEv.cells[1].r) + 1 }) })); bus.emit('sealed', sealEv.cells); }
@@ -544,6 +545,7 @@
     sound.ensure();
     document.body.classList.remove('coach-tap');
     if (won || dying) return;
+    if (dawnHeld()) return;
     if (dawnSteps) return finishDawn();   // a tap while the day breaks: get on with it
     stopWalk();
     if (tri() && state.face === 2 && mode === 'fold') { sound.nope(); const text = t('tri.walkFolded'); toast(text); bus.emit('blocked', { c, r, why: 'path', reason: 'folded', text }); return; }
@@ -569,6 +571,7 @@
   function stepDir(dc, dr) {
     sound.ensure();
     if (won || demo || dying) return;
+    if (dawnHeld()) return;
     if (dawnSteps) return finishDawn();
     stopWalk();
     if (tri() && state.face === 2 && (mode === 'fold' || state.char.c < 0)) { sound.nope(); const text = t(mode === 'fold' ? 'tri.walkFolded' : 'tri.aside'); toast(text); bus.emit('blocked', { why: 'step', reason: 'flap', text }); return; }
@@ -649,12 +652,12 @@
   // ---------- undo, stepped folding (no precision or timing needed) ----------
   let undoStack = [];
   function pushUndo() {
-    if (dawnSteps) finishDawn();
+    if (dawnSteps && !dawnHeld()) finishDawn();
     undoStack.push({ relay: state.relay && { phase: state.phase, lamp: state.lamp, morning: state.morning, trail: copyTrail(trail), nightTrail }, grid: state.grid.map((row) => row.slice()), char: { ...state.char }, her: state.her && { ...state.her }, angle, face: state.face });   // ch. 12: face 2's angle is the third page's · vol. 5: her square
     if (undoStack.length > 1000) undoStack.shift();
   }
   function undo() {
-    if (dying) return true;
+    if (dying || dawnHeld()) return true;
     if (dawnSteps) finishDawn();
     const s = undoStack.pop();
     if (!s) return false;
@@ -668,7 +671,7 @@
     bus.emit('undo');
     return true;
   }
-  function foldTo(a) { sound.ensure(); if (dying) return; if (dawnSteps) finishDawn(); if (demo) endDemo(true); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); pushUndo(); tweenTo(a, 380); }
+  function foldTo(a) { sound.ensure(); if (dying || dawnHeld()) return; if (dawnSteps) finishDawn(); if (demo) endDemo(true); if (Math.round(a) === Math.round(angle)) return bus.emit('settle'); pushUndo(); tweenTo(a, 380); }
   function foldBy(dir) {
     const now = tween ? tweenTarget : angle;
     const a = dir > 0 ? Math.floor(now / STEP + 1e-6) * STEP + STEP : Math.ceil(now / STEP - 1e-6) * STEP - STEP;
@@ -718,25 +721,34 @@
     drawTrail();
     if (instant) { void b.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('no-dawn'))); }
   }
-  // He is out of the door. The light comes in from the door's side and crosses the sheet towards the house (about 1.6 s); half way she is there.
+  // He is at the door; then the light comes in from the door's side and crosses the sheet towards the house. The words change when she is
+  // there, not before the light. The first dawn a player ever sees is the long one (about 3.8 s: the door is lit, the right page turns
+  // white while the left is still lamplit, she appears once the light has reached the house) and its first 1.5 s cannot be tapped
+  // away; after that a dawn takes about 1.6 s.
   function breakDay() {
     stopWalk();
-    charEl.classList.add('joy');
-    const quick = reduced.matches;
+    const quick = reduced.matches, long = !quick && !localStorage.getItem('fold.dawn'), b = document.body.classList;
+    b.toggle('long-dawn', long);
+    const door = ui.book.querySelector('.cell[data-kind="goal"]');
+    if (long) { localStorage.setItem('fold.dawn', '1'); door.classList.add('lit'); }
     dawnSteps = [
-      [320, () => { charEl.classList.add('gone'); }],
-      [260, () => {
-        F.dawn(state, angle); sound.dawn(); ui.toast.classList.remove('show');
+      [long ? 600 : 200, () => { charEl.classList.add('gone'); sound.leave(); }],
+      [300, () => {
+        F.dawn(state, angle); sound.air(); ui.toast.classList.remove('show'); door.classList.remove('lit');
         nightTrail = trail; trail = []; hintRung = 0; rideSrc = null;
-        shade = F.shadows(state, angle); daylight(quick); drawTrail(); header(); applyAngle();
+        b.add('dawning'); clearTimeout(breakDay.t); breakDay.t = setTimeout(() => b.remove('dawning'), long ? 3000 : 1900);
+        shade = F.shadows(state, angle); daylight(quick); applyAngle();
       }],
-      [950, () => { charEl.classList.remove('joy'); placeChar(true); void charEl.offsetWidth; charEl.classList.remove('gone'); bus.emit('dawn', { text: t('relay.dawn') }); }],
+      [long ? 2600 : 1150, () => { header(); placeChar(true); void charEl.offsetWidth; charEl.classList.remove('gone'); sound.morning(); bus.emit('dawn', { text: t('relay.dawn') }); }],
     ];
+    dawnSteps.hold = long ? performance.now() + 1500 : 0;
     const next = () => { if (!dawnSteps) return; const [ms] = dawnSteps[0]; dawnSteps.timer = setTimeout(() => { const s = dawnSteps.shift(); s[1](); if (dawnSteps.length) next(); else dawnSteps = null; }, quick ? 1 : ms); };
     next();
   }
+  // A tap or a drag while the day breaks gets on with it — but the first dawn holds for its first second and a half.
+  const dawnHeld = () => !!dawnSteps && performance.now() < dawnSteps.hold;
   function finishDawn() { const left = dawnSteps; if (!left) return; clearTimeout(left.timer); dawnSteps = null; left.forEach(([, f]) => f()); }
-  function dropDawn() { if (dawnSteps) clearTimeout(dawnSteps.timer); dawnSteps = null; if (charEl) charEl.classList.remove('gone', 'joy'); }
+  function dropDawn() { if (dawnSteps) clearTimeout(dawnSteps.timer); dawnSteps = null; document.body.classList.remove('dawning', 'long-dawn'); if (charEl) charEl.classList.remove('gone', 'joy'); }
   // the book moves to where the sheet was left, without passing anything on the way (undo, a pass started again)
   function settling() { const b = ui.book.classList; b.add('settling'); clearTimeout(settling.t); settling.t = setTimeout(() => b.remove('settling'), 480); }
   // The pass you are in, from its beginning: the evening's sheet, or the morning's as he left it. Undo still steps back before it.
@@ -747,6 +759,7 @@
     paintTiles(); buildTabs(); placeChar(true); daylight(); header(); applyAngle();
   }
   function reset() {
+    if (dawnHeld()) return;
     if (dawnSteps) finishDawn();
     if (relay() && state.phase === 1 && !won) { ui.sheetReset.hidden = false; return; }   // two ways back: this morning, or the whole letter
     go(index);
@@ -896,18 +909,18 @@
   ui.next.onclick = () => go(index + 1);
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = hideSheets));
   document.querySelectorAll('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s && s.id !== 'sheet-win') hideSheets(); }));
-  document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { sound.ensure(); if (dying) return; if (relay() && +b.dataset.a === angle && !tween) return; pushUndo(); tweenTo(+b.dataset.a); }));
+  document.querySelectorAll('.presets [data-a]').forEach((b) => (b.onclick = () => { sound.ensure(); if (dying || dawnHeld()) return; if (relay() && +b.dataset.a === angle && !tween) return; pushUndo(); tweenTo(+b.dataset.a); }));
   $('#btn-flip').onclick = flipBook;
 
   let sliding = false;
-  ui.slider.addEventListener('input', () => { sound.ensure(); if (!sliding) { sliding = dragging = true; dragDead = dying; pushUndo(); } setAngle(+ui.slider.value); });
+  ui.slider.addEventListener('input', () => { sound.ensure(); if (!sliding) { sliding = dragging = true; dragDead = dying || dawnHeld(); if (!dragDead) pushUndo(); } setAngle(+ui.slider.value); });
   ui.slider.addEventListener('change', () => { sliding = dragging = false; if (dragDead) { dragDead = false; ui.slider.value = Math.round(angle); return; } snap(); bus.emit('settle'); });
 
   // drag the crease: pull left to close
   ui.grab.addEventListener('pointerdown', (e) => {
     sound.ensure();
     ui.grab.setPointerCapture(e.pointerId);
-    dragging = true; dragDead = dying; pushUndo();
+    dragging = true; dragDead = dying || dawnHeld(); if (!dragDead) pushUndo();
     const x0 = e.clientX, a0 = angle, pageW = ui.left.offsetWidth;
     const move = (ev) => setAngle(a0 + ((x0 - ev.clientX) / pageW) * 180);
     const up = () => { ui.grab.removeEventListener('pointermove', move); ui.grab.removeEventListener('pointerup', up); ui.grab.removeEventListener('pointercancel', up); dragging = false; if (dragDead) { dragDead = false; return; } snap(); bus.emit('settle'); };

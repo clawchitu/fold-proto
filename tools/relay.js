@@ -46,7 +46,7 @@ function distances(P, ends) {
 }
 
 function analyse(lv, angles = C.ANGLES) {
-  const lamps = lampsOf(lv), flat = { ...lv, relay: false };
+  const lamps = lampsOf(lv), flat = { ...lv, relay: true };   // relay: the crane rule of the volume (logic.js fly); each pass alone still ends at G
   const B0 = C.grids({ ...flat, lamp: lamps[0] }), B1 = C.grids({ ...flat, lamp: lamps[1] }, B0);
   const s0 = C.startOf(B0), night = pass(B0, [s0], angles), startK = keyOf(s0);
   const dawnOf = (k) => { const s = night.node.get(k); return { ...s, c: s0.c, r: s0.r }; };

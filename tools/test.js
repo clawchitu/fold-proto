@@ -590,6 +590,12 @@ console.log('seal tests passed');
   assert.deepStrictEqual(L.create({ map: ['S......G'], relay: true }).lamps, ['R', 'R']); assert.strictEqual('phase' in L.create({ map: ['S......G'] }), false);
   // shut on a stone over the start: she could not be there
   const u = L.create({ map: ['S.....Gx'], relay: true }); u.char = { c: 6, r: 0 }; assert.strictEqual(L.dawn(u, 180).blocked, true);
+  // the crane does not come down where the walker stands (relay boards only), in the engine and in the solver
+  for (const relay of [true, false]) {
+    const lv = { map: ['S.-..h.G'], relay }, w = L.create(lv), C = require('./check.js'), B = C.grids(lv); w.char = { c: 2, r: 0 }; w.grid[0][2] = B.base.grid[0][2] = '.';
+    const ev = L.stamp(w), n = C.move(B, { c: 2, r: 0, a: 90, face: 0, g: 0 }, 180);
+    assert.strictEqual(w.grid[0][relay ? 5 : 2], 'h'); assert.strictEqual(!!ev[0].held, relay); assert.strictEqual(B.grids[n.g][0].join(''), w.grid[0].join(''), 'solver = engine');
+  }
   // solver = engine: every relay level's route, replayed on the real rules, ends with her at the door
   for (const lv of LV.filter((l) => l.relay)) {
     const A = R.analyse(lv), sol = R.solution(A), w = L.create(lv); let a = 0, prev = A.night.node.get(A.startK);

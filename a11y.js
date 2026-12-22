@@ -281,6 +281,7 @@
     if (gained) { pend.connected = true; pend.lost = false; const s = sfx(); if (s) s.chord(); buzz([18, 40, 30]); }
     else if (lost && !pend.connected) pend.lost = true;
   }
+  const said = (events) => events.filter((e) => ['door', 'ink', 'bleed', 'glue'].includes(e.type));   // the presses this line has words for (a crane's flight used to be read as glue)
   const newPend = () => ({ mode: false, connected: false, lost: false, shade: false, stamp: [], fell: '' });
   pend = newPend();
 
@@ -341,14 +342,14 @@
   bus.on('mode', ({ next }) => {
     if (intro) return soon();
     pend.mode = true;
-    if (next === 'fold') pend.stamp = G.lastStamp.slice();
+    if (next === 'fold') pend.stamp = said(G.lastStamp);
     if (next === 'fold' && G.lastStamp.length) buzz([30, 30, 30]);
     checkReach(); soon();
   });
   // the closed book was turned over: say which page now faces, what the press did, and whether a road broke
   bus.on('flip', ({ face, events, crush }) => {
     buzz([20, 40, 20]);
-    pend.stamp = events.slice();
+    pend.stamp = said(events);
     if (crush) { pend.fell = t(crush === 'glue' ? 'crushedGlue' : 'crushedFlip'); }
     const parts = [t(face ? 'turned' : 'turnedBack')];
     checkReach();
