@@ -3,7 +3,7 @@
 const { R, L, C, rng, look, lazyNight, reach, deadHands } = require('./lib.js');
 const [, , kind = 'r22', secs = '240', seed = '1', rows = '3', from] = process.argv;
 const rnd = rng(+seed), pick = (a) => a[Math.floor(rnd() * a.length)], H = +rows;
-const A6 = [0, 90, 110, 130, 150, 180];
+const A6 = [0, 75, 90, 110, 130, 150, 180];   // 75: the tabs stand, nothing has passed upright
 const count = (g, t) => g.flat().filter((x) => x === t).length;
 const passes = (st) => st.filter((s, i) => i && L.passes(st[i - 1].a, s.a)).length;
 const closes = (st) => st.filter((s, i) => i && L.modeOf(s.a) === 'fold' && L.modeOf(st[i - 1].a) !== 'fold').length;

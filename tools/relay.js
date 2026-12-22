@@ -12,6 +12,9 @@ const C = require('./check.js');
 
 const lampsOf = (lv) => { const l = [].concat(lv.lamp || 'R'); return [l[0], l[1] || l[0]]; };
 const keyOf = C.keyOf;
+// The angles a relay is solved at: check.js's, and one where the tabs already stand but the page has not passed upright (75: the stones and the
+// goats have not moved) — check.js never rests there. Whether his cheapest nights hurt her is asked at every 5°.
+const ANGLES = [...C.ANGLES, 75].sort((a, b) => a - b), EVERY = [...Array(31).keys()].map((k) => k * 5).concat(180);
 
 // Everything one pass can reach from `starts`. A pass ends the moment the figure is at G, so states at G have no exits.
 function pass(B, starts, angles) {
@@ -45,7 +48,7 @@ function distances(P, ends) {
   return best;
 }
 
-function analyse(lv, angles = C.ANGLES) {
+function analyse(lv, angles = ANGLES) {
   const lamps = lampsOf(lv), flat = { ...lv, relay: true };   // relay: the crane rule of the volume (logic.js fly); each pass alone still ends at G
   const B0 = C.grids({ ...flat, lamp: lamps[0] }), B1 = C.grids({ ...flat, lamp: lamps[1] }, B0);
   B0.night = true;
@@ -161,7 +164,7 @@ function report(lv, runs = 2000) {
   const handGood = [...A.hand.keys()].filter((k) => A.dayD.has(k)).length;
   const sheets = new Set([...A.hand.values()].map((h) => h.state.g)), sheetsGood = new Set([...A.hand.entries()].filter(([k]) => A.dayD.has(k)).map(([, h]) => h.state.g));
   const door = A.doorD.get(A.startK) || null;
-  const { cheap, cheapGood } = cheapest(A), tap = fewestTaps(A);
+  const F = analyse(lv, EVERY), { cheap, cheapGood } = cheapest(F), tap = fewestTaps(F);
   const without = (i) => { const lamp = lampsOf(lv); lamp[i] = 'N'; return !analyse({ ...lv, lamp }).good.length; };   // unsolvable with that lamp out
   const s15 = analyse(lv, C.STEPPED), presets = analyse(lv, [0, 90, 135, 180]);
   return { A, sol, door, hands: A.hand.size, handGood, sheets: sheets.size, sheetsGood: sheetsGood.size, cheap, cheapGood, relayNeeds: cheap > 0 && cheapGood === 0, tap, relayNeedsTaps: tap.cheap > 0 && tap.cheapGood === 0, needsNight: without(0), needsMorning: without(1),
@@ -198,7 +201,7 @@ function print(lv, r, route) {
   if (route) { console.log('   night:   ' + w[0].join(' · ')); console.log('   morning: ' + w[1].join(' · ')); }
 }
 
-module.exports = { fewestTaps, gate, flights, analyse, cheapest, solution, sample, report, words, lampsOf, print, keyOf, pass, distances };
+module.exports = { ANGLES, EVERY, fewestTaps, gate, flights, analyse, cheapest, solution, sample, report, words, lampsOf, print, keyOf, pass, distances };
 if (require.main === module) {
   const LEVELS = require('../levels.js'), args = process.argv.slice(2);
   const take = (f, val) => { const i = args.indexOf(f); if (i < 0) return null; const v = val ? args[i + 1] : true; args.splice(i, val ? 2 : 1); return v; };

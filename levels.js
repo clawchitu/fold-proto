@@ -1232,7 +1232,7 @@ const LEVELS = [
     ],
   },
   {
-    id: 'stay23', tier: 'hard', chapter: 23, relay: true, lamp: ['L', 'R'], relayNeeds: true,   // 23-5 · the chapter's end · the stone needs two passes to fill the river, the goat may climb once: he stands above it while the page passes, and leaves the book standing for her
+    id: 'stay23', tier: 'hard', chapter: 23, relay: true, lamp: ['L', 'R'],   // 23-5 · being redrawn (docs/design-vol6.md: she can raise the tabs without passing upright) · the stone needs two passes to fill the river, the goat may climb once: he stands above it while the page passes, and leaves the book standing for her
     map: [
       '----G-.r',
       '-------.',

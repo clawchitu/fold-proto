@@ -2,7 +2,7 @@
 'use strict';
 const REPO = require('path').join(__dirname, '..', '..');
 const C = require(REPO + '/tools/check.js'), R = require(REPO + '/tools/relay.js'), L = require(REPO + '/logic.js');
-const FAST = [0, 90, 120, 180];
+const FAST = [0, 75, 90, 120, 180];
 function rng(seed) { let sd = seed; return () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // everything about one board: analysis, solution, the states along the night / morning routes, the lazy night ends
 function look(map, lamp = ['L', 'R'], angles = FAST) {
