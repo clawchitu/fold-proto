@@ -586,7 +586,13 @@ console.log('seal tests passed');
   assert.deepStrictEqual(types(E.turn(e, 180, { stopOnDeath: true })), ['die']); assert.deepStrictEqual([e.angle, e.s.char.c, e.pressed], [155, 0, false]);
   // one press per shutting, however the shut book is moved
   e = E.create({ map: ['S..I-...', '........'] }); assert.ok(types(E.turn(e, 160)).includes('press')); assert.ok(!types(E.turn(e, 180)).includes('press'));
-  // she dies: both go home; undo brings both back
+  // with her in it a death starts the level over: board as drawn, both at home, flat, and the turn ends. Whoever dies, and at a rest too; undo goes back to before it
+  const her = { map: ['--G.-x.-', '.s-.x.x-', '--x-..Sx', '.----..-'], reply: true }, rows = (x) => x.s.grid.map((row) => row.join(''));   // roof19
+  e = E.create(her); E.act(e, ['s', 0, 1]); const from = [{ ...e.s.char }, { ...e.s.her }];
+  assert.deepStrictEqual(types(E.act(e, ['a', 180])), ['die']); assert.deepStrictEqual([e.angle, e.mode, e.pressed, e.s.char, e.s.her, rows(e)], [0, 'open', false, { c: 6, r: 2 }, { c: 2, r: 0 }, her.map], 'no wax sticks, no book stays shut');
+  E.act(e, ['u']); assert.deepStrictEqual([e.angle, e.s.char, e.s.her], [0, ...from]);
+  e = E.create({ map: ['S.k---.-', '-~-D--.G', '--.....-'], reply: true }); e.s.char = { c: 1, r: 1 }; assert.deepStrictEqual(types(E.act(e, ['a', 120])), ['melt', 'die']); assert.deepStrictEqual([e.angle, e.s.char, rows(e)], [0, { c: 0, r: 0 }, e.s.init], 'melted at a rest');
+  // undo brings both back from a step
   e = E.create({ map: ['.S.....G', '........'], reply: true });
   E.act(e, ['s', 0, 1]); assert.deepStrictEqual([e.s.char, e.s.her], [{ c: 1, r: 1 }, { c: 7, r: 1 }]);
   E.act(e, ['u']); assert.deepStrictEqual([e.s.char, e.s.her], [{ c: 1, r: 0 }, { c: 7, r: 0 }]);
@@ -774,6 +780,12 @@ console.log('rule tests passed');
   P.run(LEVELS, { angles: C.ANGLES, every }, out); P.run(LEVELS, { angles: C.STEPPED, every }, out);
   assert.strictEqual(out.bad.length, 0, `solver and engine disagree on ${out.bad.length} edges, the first: ${JSON.stringify(out.bad[0], null, 1)}`);
   // design-hard-pass.md §8.3 (D7): solver and engine agree on her being crushed as the book closes, on the board it was reported for
+  // no road through a death is shorter than the solver's (volume five; `press` and `jump` of the shipped volumes still have one)
+  const LV5 = LEVELS.filter((l) => l.chapter >= 17), cost = (lv) => { const { acts } = require('./trace.js').solution(lv, C.ANGLES); return [acts.filter((x) => x[0] === 'a').length, acts.filter((x) => x[0] === 's' || x[0] === 'w').length]; };
+  for (const lv of all ? LV5 : LV5.filter((l) => l.id === 'roof19')) {
+    const got = P.throughDeaths(lv, C.ANGLES), [turns, steps] = cost(lv);
+    assert.deepStrictEqual([got.turns, got.steps], [turns, steps], `${lv.id}: won in ${got.turns} turns and ${got.steps} steps with ${got.deaths} deaths, the solver needs ${turns} and ${steps}: ${JSON.stringify(got.acts)}`);
+  }
   const d7 = P.run([{ id: 'd7', map: ['---Gx-S.', '--.--x..', '-.-x--.x'], reply: true }], { angles: C.ANGLES });
   assert.strictEqual(d7.bad.length, 0, 'D7: every edge of the board, no disagreement');
   console.log(`solver = engine on ${out.edges} edges (${all ? 'all' : `1 state in ${every}`})`);

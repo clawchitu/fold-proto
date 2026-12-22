@@ -218,6 +218,14 @@ function grids(level) {
 // stones may shade one square; a pause must not change whose shadow carries you). undefined otherwise, so most states say nothing.
 const rideOf = (w, fig, src, sh) => (src == null || L.isFloor(L.at(w, fig.c, fig.r)) || L.at(w, fig.c, fig.r) === 'A' || sh.get(fig.c + ',' + fig.r) === src ? undefined : src);
 const keyOf = (s) => [s.c, s.r, s.a, s.face, s.g].join() + (s.hc != null ? ',' + s.hc + ',' + s.hr : '') + (s.src != null || s.hsrc != null ? ',on ' + s.src + ',' + s.hsrc : '');   // vol. 5 ch. 17: her square is part of the state (reply levels only)
+// The book shut at the start, in the game: null when that is a death (the level starts over, nothing gained) or loses the level, else the way that is left.
+function closedFirst(lv) {
+  const E = require('./engine.js'), e = E.create(lv), died = E.act(e, ['a', 180]).ev.some((x) => x.type === 'die'), s = e.s, rows = s.grid.map((r) => r.join(''));
+  if (died && e.angle === 0 && s.face === 0 && rows.join() === lv.map.join() && s.char.c === s.start.c && s.char.r === s.start.r) return null;
+  const from = { c: s.char.c, r: s.char.r, a: e.angle, face: s.face, g: 0, ...(s.her ? { hc: s.her.c, hr: s.her.r } : {}) };
+  return solve(lv, ANGLES, from, { B: grids({ ...lv, map: rows }) });
+}
+
 // a press on the way from p to s: the book closing, a turn of the book, or (trifold) the flap folding onto the right page
 const pressed = (p, s) => (p.face === s.face ? L.modeOf(s.a) === 'fold' && L.modeOf(p.a) !== 'fold' : s.face === 1 || p.face === 1 || (s.face === 3 && p.face !== 3));
 const worldOf = (B, s) => ({ grid: B.grids[s.g], h: B.base.h, w: B.base.w, pages: B.pages, face: s.face, char: { c: s.c, r: s.r }, start: B.base.start, lamp: B.base.lamp, thaw: B.base.thaw, reply: !!B.base.reply, her: s.hc != null ? { c: s.hc, r: s.hr } : null });
@@ -690,6 +698,10 @@ LEVELS.forEach((lv, i) => {
   if (lv.backs != null && m.backs < lv.backs) fail(`BACKS: ${m.backs} closes from a stone's back, declared ≥ ${lv.backs}`);
   if (lv.rests != null && (m.rests || 0) < lv.rests) fail(`RESTS: ${m.rests || 0} rests in the lamp window in the solution, declared ≥ ${lv.rests}`);   // ch. 16: rests are the chapter's resource (each melts for good)
   if (lv.waits != null && (r.waits || 0) < lv.waits) fail(`WAITS: ${r.waits || 0} steps she could not answer in the solution, declared ≥ ${lv.waits}`);   // ch. 17: her waits are how the distance changes
+  // ch. 19: "something must be done before the first close" is the idea of these levels. Declared, and then closing first gains nothing in the game:
+  // it is a death and the level starts over, or no way is left from there. A level with her that has the property must say so.
+  if (lv.reply && !!lv.before !== d.before) fail(lv.before ? 'BEFORE: declared, but the level can be solved with the book pressed at the start' : 'BEFORE: something must be done before the first close here; declare `before: true`');
+  if (lv.before) { const won = closedFirst(lv); if (won) fail(`BEFORE: closed first, the level can still be won in ${won.cost} more turns`); }
   if (lv.fros != null && (m.fros || 0) < lv.fros) fail(`FROS: ${m.fros || 0} leans that come back without a press in the solution, declared ≥ ${lv.fros}`);   // ch. 11
   if (gate.lenMin && m.len < gate.lenMin) fail(`TOO SHORT: minimal solution is ${m.len} actions, ${tierName} needs ≥ ${gate.lenMin}`);
   if (gate.lenMax && m.len > gate.lenMax) fail(`TOO LONG for a teaching level: minimal solution is ${m.len} actions, max ${gate.lenMax}`);

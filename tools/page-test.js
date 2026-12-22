@@ -165,6 +165,21 @@ const CASES = {
     assert.deepStrictEqual(await rows(), after(...way)); assert.deepStrictEqual(after(...way), after(94, 86, 94), 'three passes');
     await p.click('[data-act="undo"]'); await idle(); assert.deepStrictEqual(await rows(), after(), 'one undo takes the whole drag back');
   },
+  async 'a death starts a level with her over, laid out flat'() {
+    const lv = at('roof19'), start = E.create(LEVELS[lv]).s, board = (s) => s.grid.map((r) => r.join('')), fresh = async (why) => { const s = await get(); assert.deepStrictEqual([s.angle, s.char, s.her, board(s), s.won], [0, start.char, start.her, board(start), false], why); await look(why); };
+    // the way round it that used to win in two turns: shut the book on her, and walk on with the wax stuck
+    await level(lv); await go(0, 1); await idle(); const was = await get(); await p.click('.presets [data-a="180"]'); await p.waitForFunction(() => document.querySelector('#toast').textContent === I18N.t('herCrushed'), null, { timeout: 10000 }); await idle(); await fresh('shut by a button');
+    assert.strictEqual(await p.textContent('#angle-num'), '180°');
+    await p.click('[data-act="undo"]'); await idle(); const back = await get(); assert.deepStrictEqual([back.angle, back.char, back.her], [0, was.char, was.her], 'undo: before the death');
+    await p.click('#btn-reset'); await idle();
+    for (const by of [slide, pull]) { if ((await by(180)) === false) continue; await idle(); await fresh('shut by hand'); }
+    await slide(60); await idle(); assert.ok(Math.abs((await get()).angle - 60) < 1.1, 'the next drag turns the page');
+    // …and at a rest: the ice under you
+    const ice = at('look18'), river = E.create(LEVELS[ice]).s; await level(ice);
+    for (const x of [['s', 0, -1], ['s', 1, 0], ['a', 180], ['s', 0, 1], ['a', 100]]) { if (x[0] === 'a') await slide(x[1]); else await go(x[1], x[2]); await idle(); }
+    const s = await get(); assert.deepStrictEqual([s.angle, s.char, board(s)], [0, river.char, board(river)], 'the ice is back as well'); await look('after the ice');
+    await slide(60); await idle(); assert.ok(Math.abs((await get()).angle - 60) < 1.1, 'and the hinge can be taken again');
+  },
   async 'the big buttons hold their words'() {
     for (const id of ['first20', 'far19', 'home', 'turn17']) { await level(at(id)); for (const l of ['zh', 'ja', 'ko', 'en']) {
       await p.click(`[data-lang="${l}"]`);
