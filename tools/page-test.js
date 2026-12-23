@@ -173,6 +173,15 @@ const CASES = {
       assert.deepStrictEqual(errs, []);
     } finally { p = was; await ctx.close(); }
   },
+  async 'a seal is drawn only where its two squares face each other'() {
+    const seen = () => p.evaluate(() => { const c = FoldGame.cells(), at = (n) => c[2][n].dataset.kind + (c[2][n].classList.contains('sealed-mate') ? '+mate' : ''); return [at(3), at(4), document.querySelector('#a11y-grid [data-c="3"][data-r="2"]').getAttribute('aria-label')]; });
+    const third = async (a) => { await p.click('#btn-crease'); await slide(a); await idle(); if ((await get()).face === 2) { await p.click('#btn-crease'); await idle(); } };
+    const words = (k) => p.evaluate((k) => I18N.t(k), k);
+    await level(at('first20')); await third(180); await slide(180); await idle(); await slide(0); await idle();
+    const on = await seen(); assert.deepStrictEqual(on.slice(0, 2), ['sealed', 'floor+mate']); assert.ok(on[2].includes(await words('kind.w')) && !on[2].includes(await words('kind.v')), on[2]);
+    await third(0); const off = await seen(); assert.deepStrictEqual(off.slice(0, 2), ['parted', 'empty'], 'unfolded: no bridge onto a gap'); assert.ok(off[2].includes(await words('kind.v')), off[2]);
+    await third(180); assert.deepStrictEqual(await seen(), on, 'folded back');
+  },
   async 'the squares a screen reader touches lie on the squares drawn'() {
     const off = () => p.evaluate(() => Math.max(...[...document.querySelectorAll('#a11y-grid [role=gridcell]')].map((e) => { const a = e.getBoundingClientRect(), b = FoldGame.cells()[e.dataset.r][e.dataset.c].getBoundingClientRect(); return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height)); })));
     for (const id of ['press', 'shadow', 'turn17', 'near20']) {

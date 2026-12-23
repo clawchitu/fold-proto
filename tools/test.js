@@ -760,6 +760,47 @@ console.log('engine tests passed');
     assert.deepStrictEqual(L.stepBlock(s, s.char, -1, 0, 'open', new Map()), { why: 'stone', c: 4, r: 0 });
     s.grid[0][4] = '.'; assert.strictEqual(L.stepBlock(s, s.char, -1, 0, 'open', new Map()).why, 'together', 'on paper it is the beat');
   });
+  // A sealed pair is two squares of the paper. The third page unfolded from between them, or folded in between, parts them: the seal does
+  // nothing then, touches no other page, and holds again when they face each other again.
+  const third = (e, a) => { for (const x of [['c'], ['a', a], ['c']]) assert.ok(!E.act(e, x).no, `the third page to ${a}`); }, shut = (e) => { E.act(e, ['a', 180]); E.act(e, ['a', 0]); };
+  const ways = (e) => E.steps(e).map((n) => n.c + ',' + n.r), pair = (e, r = 0) => [...Array(L.vw(e.s)).keys()].filter((c) => L.sealedAt(e.s, c, r));
+  named('the seal stays on the page it was made on: first20', () => {   // as it was reported: the wax took the third page's paper, and the right page's gap said it was sealed
+    const e = E.create(byId('first20')); third(e, 180); shut(e);
+    assert.deepStrictEqual([e.s.grid[2][3], pair(e, 2)], ['W', [3, 4]], 'sealed to the third page (map column 11)');
+    third(e, 0); assert.deepStrictEqual([e.s.face, e.s.grid[2][3], e.s.grid[2][4], pair(e, 2)], [0, 'W', '-', []], 'unfolded: a gap no wax ever touched');
+    third(e, 180); assert.deepStrictEqual(pair(e, 2), [3, 4], 'folded back, it is still sealed');
+  });
+  named('no way across onto a page the wax never touched', () => {
+    const e = E.create({ map: ['..Ss........', '-----------G'], trifold: true }); third(e, 180); shut(e); E.act(e, ['s', 1, 0]);
+    assert.ok(ways(e).includes('4,0'), 'over the wax onto the third page'); third(e, 0);
+    assert.deepStrictEqual([ways(e), E.act(e, ['s', 1, 0]).no], [['2,0'], 'crease'], 'the right page has paper there, and no way to it');
+    third(e, 180); assert.ok(ways(e).includes('4,0'), 'and folded back there is one again');
+  });
+  named('nor onto the third page folded in between', () => {
+    const e = E.create({ map: ['..Ss........', '-----------G'], trifold: true }); shut(e); E.act(e, ['s', 1, 0]);
+    assert.deepStrictEqual([e.s.grid[0][3], pair(e)], ['w', [3, 4]], 'sealed to the right page'); third(e, 180); shut(e);
+    assert.deepStrictEqual([e.s.grid[0][3], pair(e), ways(e)], ['w', [], ['2,0']], 'the third page lies over the mate, and another press does not seal it anew');
+    third(e, 0); assert.ok(ways(e).includes('4,0'), 'taken away again');
+    const hole = E.create({ map: ['..Ss.......-', '...........G'], trifold: true }); shut(hole); third(hole, 180); assert.deepStrictEqual(pair(hole), [3, 4], 'through a hole of the third page the two still face each other');
+  });
+  named('wax on the right and on the third page', () => {
+    const sealedTo = (map, how) => { const e = E.create({ map: [map, 'S.........G.'], trifold: true }); for (const x of how) E.act(e, x); return e; }, flap = [['c'], ['a', 180], ['c']];
+    for (const [map, how, c, letter, mate] of [
+      ['....s.......', [['a', 180]], 4, 'w', 3], ['....s.......', flap, 4, 'W', 11],            // the right page's: to the left page, to the third page
+      ['...........s', [...flap, ['a', 180]], 11, 'W', 4], ['....-......s', [...flap, ['a', 180]], 11, 'W', 4],   // the third page's: folding it in is a press already
+    ]) { const e = sealedTo(map, how); assert.deepStrictEqual([e.s.grid[0][c], L.waxMate(e.s, c, letter)], [letter, mate], map + how.length); }
+    const e = sealedTo('....s.......', flap); assert.deepStrictEqual(pair(e), [], 'shut on each other, those two are one layer to the left page'); E.act(e, ['c']); assert.deepStrictEqual(pair(e), [0, 7], 'in the third page’s own view they are the pair');
+    for (const [c, t, m] of [[3, 'w', 4], [3, 'W', 11], [11, 'w', 3], [11, 'W', 4], [0, 'W', 8], [7, 'W', 8]]) assert.strictEqual(L.waxMate({ w: 12 }, c, t), m);
+  });
+  named('parted, a sealed stone shades and presses again, and nobody meets there', () => {
+    const lv = { map: ['...s.......x', 'S..........G'], trifold: true }, dark = (e) => { let n = 0; for (const a of [120, 140]) { E.act(e, ['a', a]); n += E.shade(e).size; } E.act(e, ['a', 0]); return n; };
+    const e = E.create(lv); third(e, 180); assert.ok(dark(e) > 0); shut(e); assert.strictEqual(dark(e), 0, 'the wax shuts out the light');
+    third(e, 0); assert.ok(dark(e) > 0, 'its stone out in the open casts a shadow'); third(e, 180); assert.strictEqual(dark(e), 0);
+    e.s.char = { c: 3, r: 0 }; assert.ok(!types(E.act(e, ['a', 180])).includes('die'), 'the roof');
+    const o = E.create(lv); shut(o); assert.strictEqual(o.s.grid[0][3], 'w'); third(o, 180); o.s.char = { c: 3, r: 0 }; assert.ok(types(E.act(o, ['a', 180])).includes('die'), 'sealed to the right page, the third page’s stone comes down as on any paper');
+    const m = E.create({ map: ['..Ss.......G'], trifold: true, reply: true }); third(m, 180); shut(m); m.won = false; m.s.char = { c: 3, r: 0 }; m.s.her = { c: 4, r: 0 };
+    assert.strictEqual(L.isWin(m.s, 'open'), true, 'you on the wax, she on its mate'); assert.strictEqual(L.isWin({ ...m.s, face: 0 }, 'open'), false, 'she on the right page: another square');
+  });
   named('N6 the third page over the letter is no win', () => {   // hole (12-2): two turns and four steps must not do it
     const e = E.create(byId('hole'));
     for (const x of [['s', 0, 1], ['w', 6, 1], ['c'], ['a', 180], ['c']]) E.act(e, x);

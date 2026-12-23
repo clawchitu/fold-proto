@@ -224,7 +224,7 @@ function everyWay(level, text, script, opts = {}) {
 }
 const tried = { walks: 0, runs: 0 };
 // 「石头 (8,1)」: at some time in the plays of a hint the square must have held what the words call it.
-const THINGS = { 石头: 'xrm', 松石: 'r', 左石: 'x', 冰: '~', 胶: 'g', 镜: 'm', 镜子: 'm', 左镜: 'm', 缺口: '-', 水: 'u', 鹤: 'h', 门: 'DAo', 钥匙: 'k', 蜡: 'sw' };
+const THINGS = { 石头: 'xrm', 松石: 'r', 左石: 'x', 冰: '~', 胶: 'g', 镜: 'm', 镜子: 'm', 左镜: 'm', 缺口: '-', 水: 'u', 鹤: 'h', 门: 'DAo', 钥匙: 'k', 蜡: 'swW' };
 const IS = { ...THINGS, 纸: '.SG', 空格: '.' };
 const things = (text, kept) => [...text.matchAll(new RegExp(`(${Object.keys(THINGS).sort((a, b) => b.length - a.length).join('|')}) ((?:\\(\\d+,\\d+\\))+)`, 'g'))].flatMap(([, w, run]) => run.match(/\d+,\d+/g)
   .filter((k) => { const [c, r] = k.split(','); return !kept.some((g) => THINGS[w].includes(g[r - 1][c - 1])); }).map((k) => `calls (${k}) ${w}, and it never is`)).concat([...text.matchAll(/\((\d+),(\d+)\) ?(?:现在)?是(石头|缺口|纸|冰|水)(?! \()/g)]

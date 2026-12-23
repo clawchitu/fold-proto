@@ -7,7 +7,8 @@
   const live = $('#live'), gridEl = $('#a11y-grid');
   const I = window.I18N, { t } = I;
   const KIND = (tile) => t('kind.' + (tile === 'S' ? '.' : tile));
-  const NOUN = (tile) => t('noun.' + (tile === 'S' ? '.' : tile));
+  const NOUN = (tile) => t('noun.' + (tile === 'S' ? '.' : F.isSeal(tile) ? 'w' : tile));
+  const kindAt = (c, r) => { const tl = F.at(G.state, c, r); return KIND(!F.isSeal(tl) ? tl : F.sealed(G.state, c, r) ? 'w' : 'v'); };   // vol. 5 ch. 20: sealed wax may be away from the square it is stuck to
   // ch. 12: on a trifold, positions are MAP columns (1–12: left | right | third page), the columns the hints count in
   const pos = (c, r) => t('pos', { r: r + 1, c: (G.mapCol ? G.mapCol(c, r) : c) + 1 });
   const W = () => F.vw(G.state);   // visible columns: 12 on a trifold lying open, else 8
@@ -112,10 +113,10 @@
       let w;
       if (fold) {
         if (tl === '-' && bl === '-') continue;
-        w = tl === '-' ? KIND(bl) : bl === '-' ? KIND(tl) : t('onTop', { top: KIND(tl), under: KIND(bl) });
+        w = tl === '-' ? kindAt(under, r) : bl === '-' ? kindAt(top, r) : t('onTop', { top: kindAt(top, r), under: kindAt(under, r) });
       } else {
         if (tl === '-' && !shaded) continue;
-        w = tl === '-' ? t('kindShadow') : KIND(tl);
+        w = tl === '-' ? t('kindShadow') : kindAt(c, r);
         if (layer(c, r)) w += ' (' + layer(c, r) + ')';
       }
       const ch = st.char, here = ch.r === r && (fold ? F.proj(ch.c) === c : ch.c === c);
@@ -165,7 +166,7 @@
   function label(c, r) {
     const st = G.state, tl = F.at(st, c, r), m = F.mirror(c), M = F.at(st, m, r), mode = G.mode;
     const shaded = G.shade.has(c + ',' + r);
-    let kind = shaded && !F.isFloor(tl) ? t('kindShadow') : KIND(tl);
+    let kind = shaded && !F.isFloor(tl) ? t('kindShadow') : kindAt(c, r);
     if (tl === 'p' && mode === 'pop') kind = t('kindTabUp');
     const parts = [pos(c, r), kind];
     if (layer(c, r)) parts.push(layer(c, r));   // ch. 12: the folded leaf — third page on top, or the right page through a hole

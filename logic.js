@@ -67,14 +67,25 @@
     return 'open';
   }
 
-  const isFloor = (t) => '.SGkiopgIh~sw'.includes(t);   // vol. 4: ice is floor while it is ice; water (u) is a gap. vol. 5 ch. 19: wax (s) and sealed wax (w) are paper
+  const isFloor = (t) => '.SGkiopgIh~swW'.includes(t);   // vol. 4: ice is floor while it is ice; water (u) is a gap. vol. 5 ch. 19: wax (s) and sealed wax (w, W) are paper
   const isBlock = (t) => t === 'x' || t === 'r' || t === 'D' || t === 'm';
   const isOpaque = (t) => t === 'x' || t === 'r' || t === 'm';   // stones (fixed, loose, mirror) block the light; paper and ink let it through
   // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): 's' is a drop of wax — paper until the FIRST press, when it sticks to the square facing
-  // it for good: 's' becomes 'w' and the two squares are one (a sealed pair: the wax and its mate, read through the page that faces
-  // it). sealedAt: is this square one of a sealed pair? From then on that stack is left alone by every press (no crush, no print,
-  // no glue, no crane, no bleed, no roll) and the wax shuts out the light (a sealed stone casts no shadow).
-  const sealedAt = (s, c, r) => c >= 0 && c < 2 * N && (at(s, c, r) === 'w' || at(s, mirror(c), r) === 'w');
+  // it for good: 's' becomes 'w' or 'W' and the two squares are one (a sealed pair: the wax and its mate). They are two squares of the
+  // PAPER, whatever lies over them later: on a trifold a square can face two others, one on each other page, and the letter says which one it
+  // is stuck to (waxMate: the mate's map column, from the wax's own):
+  //            wax on the left page (0–3)   on the right page (4–7)   on the third page (8–11)
+  //   'w'      right page, 7 − c            left page, 7 − c          left page, c − 8
+  //   'W'      third page, c + 8            third page, 15 − c        right page, 15 − c
+  // (A book of three pages that turns over: the left page's 'W' is 11 − c, the third page's 'w' 11 − c.)
+  // While the two do not face each other (the third page unfolded from between, or folded in between) the seal does nothing; when they do
+  // again it holds again. sealed: is this visible square wax that is stuck to the square facing it NOW? sealedAt: is it one of such a pair,
+  // wax or mate? That stack is left alone by every press (no crush, no print, no glue, no crane, no bleed, no roll) and the wax shuts out
+  // the light (a sealed stone casts no shadow).
+  const waxMate = (s, c, t) => { const turns = !trifold(s); return t === 'w' ? (c < 2 * N ? mirror(c) : turns ? 3 * N - 1 - c : c - 2 * N) : c >= N ? 4 * N - 1 - c : turns ? 3 * N - 1 - c : c + 2 * N; };
+  const isSeal = (t) => t === 'w' || t === 'W';
+  const sealed = (s, c, r) => { if (c < 0 || c >= 2 * N) return false; const t = at(s, c, r); return isSeal(t) && waxMate(s, colOf(s, c, r), t) === colOf(s, mirror(c), r); };
+  const sealedAt = (s, c, r) => sealed(s, c, r) || sealed(s, mirror(c), r);
   const standing = (a) => a >= STAND;               // vol. 3: which side of upright the lifted page is on
 
   // Shadows: a stone d cells from the hinge on the leaning right page shades the left cell
@@ -381,12 +392,12 @@
     events.push(...seal(s));   // vol. 5 ch. 19: after everything else, the wax seals (design-vol5.md §7: the first press does all it would have done, THEN seals)
     return events;
   }
-  // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): every drop of wax on the two pressed pages sticks to the square facing it: 's' → 'w',
-  // and from now on the pair is one square that no press touches (stamp's pair loop never matches a 'w'; cranes do not land on it;
+  // vol. 5 ch. 19 「封」 (docs/design-ch19.md §1): every drop of wax on the two pressed pages sticks to the square facing it: 's' → 'w' or 'W',
+  // by the page that square is on (waxMate), and from now on the pair is one square that no press touches (stamp's pair loop never matches them; cranes do not land on it;
   // crushed / shadows / bleed / roll read sealedAt). Event: { type: 'seal', cells: [wax, mate] }. Nothing happens at later presses.
   function seal(s) {
     const events = [];
-    for (let r = 0; r < s.h; r++) for (let c = 0; c < 2 * N; c++) if (at(s, c, r) === 's') { put(s, c, r, 'w'); events.push({ type: 'seal', cells: [{ c, r }, { c: mirror(c), r }] }); }
+    for (let r = 0; r < s.h; r++) for (let c = 0; c < 2 * N; c++) if (at(s, c, r) === 's') { put(s, c, r, waxMate(s, colOf(s, c, r), 'w') === colOf(s, mirror(c), r) ? 'w' : 'W'); events.push({ type: 'seal', cells: [{ c, r }, { c: mirror(c), r }] }); }
     return events;
   }
 
@@ -592,7 +603,7 @@
     if (s.reply && s.her) {   // vol. 5: meet her — closed, the same stack; open, the same square (she is on your page)
       if (s.her.r !== r) return false;
       if (mode === 'fold') return proj(s.her.c) === proj(c);
-      return s.her.c === c || (at(s, c, r) === 'w' && s.her.c === mirror(c));   // ch. 19: you on the wax, she on the square it is stuck to (the other way round is a pass)
+      return s.her.c === c || (sealed(s, c, r) && s.her.c === mirror(c));   // ch. 19: you on the wax, she on the square it is stuck to (the other way round is a pass)
     }
     if (at(s, c, r) === 'G') return true;
     return mode === 'fold' && at(s, mirror(c), r) === 'G';
@@ -600,6 +611,6 @@
 
   const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
     isOpaque, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
-    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, sealedAt, seal, together };
+    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, isSeal, waxMate, sealed, sealedAt, seal, together };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;
 })(this);
