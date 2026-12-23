@@ -287,6 +287,18 @@ const CASES = {
     }
     await p.click('[data-lang="en"]');
   },
+  async 'where the crane took her'() {   // 18-3: the first close takes her off your page, the next one brings her back to it
+    for (const l of ['zh', 'en', 'ja', 'ko']) {
+      await level(at('odd18')); await p.click(`[data-lang="${l}"]`); await go(0, -1); await idle(); await go(1, 0); await idle();
+      for (const key of ['herFlewAway', 'herFlew']) {
+        await slide(180); await idle();
+        const text = await p.evaluate((k) => I18N.strings[I18N.lang][k], key); assert.ok(text);
+        assert.strictEqual((await get()).toast, text, `${key} ${l}`); await look(`${key} ${l}`);
+        await slide(0); await idle();
+      }
+    }
+    await p.click('[data-lang="en"]');
+  },
   async 'your own death says what starts again'() {   // with her in it the whole level; before volume five only you
     for (const [id, key, acts] of [['press', 'crushed', [180]], ['shadow', 'fell', [[0, 1], 140, [0, 1], 60]], ['kept17', 'crushed.over', [180]], ['block20', 'fell.over', [150, [1, 0], 60]],
       ['once19', 'crushed.over', [[0, -1], [1, 0], 180]], ['look18', 'melted.over', [[0, -1], [1, 0], 180, [0, 1], 100]]]) for (const l of ['zh', 'en', 'ja', 'ko']) {
