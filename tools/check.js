@@ -97,10 +97,12 @@ const isTri = (B) => B.base.w === 3 * L.N;
 function flapOf(B, s, b, opts = {}) {
   if (!isTri(B) || opts.noFlap) return undefined;
   const b0 = s.face === 2 ? s.a : s.a !== 0 ? null : s.face === 3 ? 180 : 0;
-  if (b0 == null || b === b0) return undefined;
+  if (b0 == null) return undefined;
   let from = s;
   // vol. 5 ch. 20 「寄」 (docs/design-ch20.md §1): she is re-read in the flap's view too, and the flap never folds down onto HER either (flapBlock on her square = refused)
-  if (s.face !== 2) { const w = worldOf(B, s); from = { ...s, ...L.flapIn(w, { c: s.c, r: s.r }), face: 2, a: b0 }; if (s.hc != null) { const h = L.flapIn(w, { c: s.hc, r: s.hr }); from.hc = h.c; from.hr = h.r; } }
+  if (s.face !== 2) { const w = worldOf(B, s); from = { ...s, ...L.flapIn(w, { c: s.c, r: s.r }), face: 2, a: b0 }; if (s.hc != null) { const h = L.flapIn(w, { c: s.hc, r: s.hr }); from.hc = h.c; from.hr = h.r; }
+    if (isWin(B, from)) return from; }   // taking the third page's crease is enough to meet: you on the wax there, she on the right page's square it is stuck to (engine.js crease). No turn: creaseOnly
+  if (b === b0) return undefined;
   const n = sweep(B, from, b, opts);   // over a right-page stone / under third-page paper: the fold is refused, not fatal
   if (!n) return n;
   if (isWin(B, n)) return n;   // you met on the way
@@ -111,6 +113,8 @@ function flapOf(B, s, b, opts = {}) {
   if (n.hc != null) { const ho = L.flapOut(wn, { c: n.hc, r: n.hr }, folded); if (!ho) return undefined; res.hc = ho.c; res.hr = ho.r; }
   return res;
 }
+// Was only the other crease taken, and nothing turned? It costs no turn and no step.
+const creaseOnly = (s, n) => s.face !== 2 && n.face === 2 && n.a === (s.face === 3 ? 180 : 0);
 // Every flap move from s that is not already a move() (move() turns the flap when s is in its view): [state | null].
 function flaps(B, s, angles = ANGLES, opts = {}) {
   if (!isTri(B) || s.face === 2 || s.a !== 0 || opts.noFlap) return [];
@@ -283,7 +287,7 @@ function solve(level, angles = ANGLES, from = null, opts = {}) {
       while (k) { path.unshift(node.get(k)); k = seen.get(k); raw++; }
       const cells = new Set(path.map((p) => p.c + ',' + p.r));
       const labels = path.map((p, i) => `${stepLabel(p, path[i - 1])}@${p.c},${p.r}`);
-      return { cost, walk: raw - 1 - cost, cells, path,
+      return { cost, walk: raw - 1 - cost - (path.length > 1 && creaseOnly(path[path.length - 2], s) ? 1 : 0), cells, path,
         steps: labels.filter((x, i, arr) => i === 0 || x.split('@')[0] !== arr[i - 1].split('@')[0] || i === arr.length - 1) };
     }
     const next = [];
@@ -293,7 +297,7 @@ function solve(level, angles = ANGLES, from = null, opts = {}) {
       if (n) next.push([n, 1]);
     }
     if (!opts.noFlip) { const f = flipOf(B, s); if (f) next.push([f, 1]); }
-    for (const f of flaps(B, s, angles, opts)) if (f) next.push([f, 1]);   // trifold: the second crease
+    for (const f of flaps(B, s, angles, opts)) if (f) next.push([f, creaseOnly(s, f) ? 0 : 1]);   // trifold: the second crease
     const sh = B.shadowsAt(s.g, s.face, s.a);
     for (const n of L.neighbours(world, world.char, mode, sh)) next.push([stepTo(world, s, n, mode, sh, opts.still), 0]);
     for (const [n, w] of next) {
@@ -364,7 +368,7 @@ function greedy(level) {
     for (const n of L.neighbours(w, w.char, mode, sh)) push(stepTo(w, s, n, mode, sh), hc);
     for (const a of ANGLES) { if (a === s.a) continue; const n = move(B, s, a); if (n) push(n, hc + 1); }
     const f = flipOf(B, s); if (f) push(f, hc + 1);
-    for (const n of flaps(B, s)) if (n) push(n, hc + 1);
+    for (const n of flaps(B, s)) if (n) push(n, hc + (creaseOnly(s, n) ? 0 : 1));
   }
   return visited.size;
 }
@@ -471,7 +475,7 @@ function analyse(level) {
     const found = new Set();
     const add = (lab, n) => { for (const t of rec(n, depth - 1)) found.add(t ? lab + ' → ' + t : lab); };
     const cl = closure(B, s, clMemo);
-    if (cl.some((x) => L.isWin(world(x), L.modeOf(x.a)))) found.add('');
+    if (cl.some((x) => L.isWin(world(x), L.modeOf(x.a)) || flaps(B, x, [0, 180]).some((n) => n && creaseOnly(x, n)))) found.add('');
     else if (depth > 0) {
       for (const a of ANGLES) {
         if (a === s.a || posture(a) === posture(s.a) && posture(a) !== 'lean') continue;
@@ -616,7 +620,7 @@ function report(lv, withDifficulty = true) {
 }
 
 const isWin = (B, s) => L.isWin(worldOf(B, s), L.modeOf(s.a));
-module.exports = { rideOf, keyOf, isWin, stepTo, solve, analyse, report, greedy, move, sweep, flapOf, flaps, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
+module.exports = { rideOf, keyOf, isWin, stepTo, solve, analyse, report, greedy, move, sweep, flapOf, flaps, creaseOnly, pressed, stepLabel, isTri, grids, goalOf, hOf, posture, flipOf, startOf, worldOf, survives, ANGLES, STEPPED, SHADE, TIERS };
 if (require.main !== module) return;
 require('./test.js');   // logic.js unit tests (crush causes, block reasons); throws on failure
 const GEN = require('./gen.js');   // metric v3 (difficulty-postmortem.md §3): solution length, decoys, wrong turns. Loaded here to avoid a require cycle.

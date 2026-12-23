@@ -8,7 +8,9 @@
   const I = window.I18N, { t } = I;
   const KIND = (tile) => t('kind.' + (tile === 'S' ? '.' : tile));
   const NOUN = (tile) => t('noun.' + (tile === 'S' ? '.' : F.isSeal(tile) ? 'w' : tile));
-  const kindAt = (c, r) => { const tl = F.at(G.state, c, r); return KIND(!F.isSeal(tl) ? tl : F.sealed(G.state, c, r) ? 'w' : 'v'); };   // vol. 5 ch. 20: sealed wax may be away from the square it is stuck to
+  const kindAt = (c, r) => { const tl = F.at(G.state, c, r); return KIND(!F.isSeal(tl) ? tl : F.sealed(G.state, c, r) || under(c, r) ? 'w' : 'v'); };   // vol. 5 ch. 20: sealed wax may be away from the square it is stuck to
+  // the third page folded in, its wax stuck to the right page: that square lies right under it, not away
+  const under = (c, r) => { const s = G.state, k = F.colOf(s, c, r); return s.face === 3 && k >= 2 * N && F.waxMate(s, k, F.at(s, c, r)) === c; };
   // ch. 12: on a trifold, positions are MAP columns (1–12: left | right | third page), the columns the hints count in
   const pos = (c, r) => t('pos', { r: r + 1, c: (G.mapCol ? G.mapCol(c, r) : c) + 1 });
   const W = () => F.vw(G.state);   // visible columns: 12 on a trifold lying open, else 8

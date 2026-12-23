@@ -801,6 +801,32 @@ console.log('engine tests passed');
     const m = E.create({ map: ['..Ss.......G'], trifold: true, reply: true }); third(m, 180); shut(m); m.won = false; m.s.char = { c: 3, r: 0 }; m.s.her = { c: 4, r: 0 };
     assert.strictEqual(L.isWin(m.s, 'open'), true, 'you on the wax, she on its mate'); assert.strictEqual(L.isWin({ ...m.s, face: 0 }, 'open'), false, 'she on the right page: another square');
   });
+  named('sealed to the third page, the right page’s stone shades as any stone', () => {
+    const e = E.create({ map: ['...s........', 'S..........G'], trifold: true }), dark = () => { let n = 0; for (const a of [120, 140]) { E.act(e, ['a', a]); n += E.shade(e).size; } E.act(e, ['a', 0]); return n; };
+    third(e, 180); shut(e); assert.deepStrictEqual([e.s.grid[0][3], pair(e)], ['W', [3, 4]]); third(e, 0);
+    e.s.grid[0][4] = 'x';   // a stone that came there later: one drawn there would show through the third page's paper and be the mate itself
+    assert.ok(dark() > 0, 'the square facing the wax now is not the one it is stuck to');
+  });
+  named('parted, the two squares take you both at once', () => {   // it is the wax that takes one at a time
+    const s = L.create({ map: ['..Ss.G......', '............'], trifold: true, reply: true }); s.grid[0][3] = 'W'; const both = () => L.together(s, 2, 0, { c: 3, r: 0 }, 'open', new Map());
+    s.face = 3; assert.strictEqual(both(), true, 'facing each other'); s.face = 0; assert.strictEqual(both(), false, 'parted');
+    assert.ok(L.neighbours(s, s.char, 'open', new Map()).some((n) => n.c === 3 && n.r === 0), 'and the step is not refused');
+  });
+  named('the seal in a book of three pages that turns over', () => {   // no level has one: left | right, and turned, left | third
+    const board = (map, face) => { const s = L.create({ map: [map, 'S.........G.'] }); s.face = face; L.seal(s); return s; }, on = (s, face) => [0, 1, 2, 3, 4, 5, 6, 7].filter((c) => L.sealedAt({ ...s, face }, c, 0));
+    for (const [map, face, c, letter, mate] of [['.s..........', 0, 1, 'w', 6], ['......s.....', 0, 6, 'w', 1], ['.s..........', 1, 1, 'W', 10], ['..........s.', 1, 10, 'w', 1]]) {
+      const s = board(map, face); assert.deepStrictEqual([s.grid[0][c], L.waxMate(s, c, letter)], [letter, mate], `${map}, face ${face}`);
+      assert.deepStrictEqual([on(s, face), on(s, 1 - face)], [[1, 6], []], `${map}, face ${face}: holds there, and not with the book turned over`);
+    }
+  });
+  named('taking the third page’s crease can be the meeting', () => {   // you on the third page's wax, she on the right page's square it is stuck to; laid flat, their own crease between them. The solver used to turn the page first
+    const lv = { map: ['......G.WS..', '............'], trifold: true, reply: true }, B = C.grids(lv), s = { c: 8, r: 0, a: 0, face: 0, g: 0, hc: 7, hr: 0 };
+    for (const a of C.ANGLES) { const n = C.flapOf(B, s, a); assert.deepStrictEqual([n.face, n.a, n.c, n.hc, C.isWin(B, n)], [2, 0, 4, 3, true], `on the way to ${a}`); }
+    const n = C.solve(lv); assert.deepStrictEqual([n.cost, n.walk], [0, 1], 'one step, no turn'); assert.ok(C.survives(lv, n.path));
+    const d = P.throughDeaths(lv, C.ANGLES); assert.deepStrictEqual([d.turns, d.steps], [0, 1], 'as in the game');
+    const p = require('./gen.js'), g = p.explore(p.prep(lv)), best = p.bestPath(g); assert.deepStrictEqual([best.par, best.steps], [0, 1], 'and in the other search');
+    const out = P.run([lv, { ...lv, map: ['.......GW...', 'S...........'] }], {}); assert.deepStrictEqual(out.bad, []); assert.ok(out.edges > 1000);
+  });
   named('N6 the third page over the letter is no win', () => {   // hole (12-2): two turns and four steps must not do it
     const e = E.create(byId('hole'));
     for (const x of [['s', 0, 1], ['w', 6, 1], ['c'], ['a', 180], ['c']]) E.act(e, x);

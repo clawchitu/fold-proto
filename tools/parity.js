@@ -32,7 +32,7 @@ function turn(e, a, flap) {
   const ev = [];
   const go = (r) => { ev.push(...r.ev); return r.no; };
   let no = flap && e.s.face !== 2 ? go(E.crease(e)) : null;
-  if (!no) no = go(E.turn(e, a));
+  if (!no && !e.won) no = go(E.turn(e, a));   // taking the crease can be the meeting
   if (!no) go(E.rest(e));
   if (!no && !has(ev, 'die') && !e.won && e.s.face === 2 && (a === 0 || !lean(a))) no = go(E.crease(e));
   return { ev, no };

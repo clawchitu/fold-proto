@@ -215,6 +215,17 @@ const CASES = {
       await third(180); assert.deepStrictEqual(await both(2), [false, false], 'folded back');
     });
   },
+  async 'sealed wax in the third page’s view: the left page’s is parted, the third page’s, folded in, is not said to be away'() {
+    const crease = async () => { await p.click('#btn-crease'); await idle(); }, left = () => p.evaluate(() => [...document.querySelectorAll('#book .page.left .cell')].map((e) => e.dataset.kind).filter((k) => /sealed|parted|wax/.test(k)));
+    await board('wax19', ['.-.S.x..', '.x.s..G.'], async () => { await slide(180); await idle(); assert.deepStrictEqual(await left(), ['sealed']); });
+    await level(at('first20')); await crease(); await slide(180); await idle(); if ((await get()).face === 2) await crease(); await slide(180); await idle(); await slide(0); await idle(); assert.deepStrictEqual(await left(), ['sealed']);
+    await crease(); assert.strictEqual((await get()).face, 2); assert.deepStrictEqual(await left(), ['parted'], 'the left page lies aside: no page faces it');
+    await board('first20', ['---.--------', '-..-----S-xG', '---s---.s---', '------------'], async () => {   // the third page's wax onto the right page's square under it
+      await crease(); await slide(180); await idle(); const s = await get(); assert.deepStrictEqual([s.face, s.grid[2][8]], [3, 'W']);
+      const said = await p.evaluate(() => ['kind.w', 'kind.v'].map((k) => document.querySelector('#a11y-grid [data-c="7"][data-r="2"]').getAttribute('aria-label').includes(I18N.t(k))));
+      assert.deepStrictEqual(said, [true, false], 'its square lies right under it');
+    });
+  },
   async 'the squares a screen reader touches lie on the squares drawn'() {
     const off = () => p.evaluate(() => Math.max(...[...document.querySelectorAll('#a11y-grid [role=gridcell]')].map((e) => { const a = e.getBoundingClientRect(), b = FoldGame.cells()[e.dataset.r][e.dataset.c].getBoundingClientRect(); return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height)); })));
     for (const id of ['press', 'shadow', 'turn17', 'near20']) {

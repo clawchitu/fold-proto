@@ -88,6 +88,7 @@ function solution(lv, angles) {
       add(Math.abs(dc) + Math.abs(b.r - a.r) === 1 ? ['s', dc, b.r - a.r] : ['w', b.c, b.r], b);   // more than one column: across the crease through the wax
     } else if (a.face < 2 && b.face < 2 && a.face !== b.face) add(['f'], b);
     else if (a.face === b.face) add(['a', b.a], b);   // the book's crease, or the third page's on its way
+    else if (C.creaseOnly(a, b)) add(['c'], b);   // you met as the other crease was taken
     else {   // the third page turns: take its crease, turn it, and let go again where it lies flat or folded
       if (a.face !== 2) add(['c'], null);
       add(['a', b.face === 2 ? b.a : b.face === 3 ? 180 : 0], b.face === 2 ? b : null);
