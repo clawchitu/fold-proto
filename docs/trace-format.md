@@ -71,7 +71,7 @@ The first that applies: **`win`**, **`dead:<cause>`**, **`no:<reason>`**, `ok`. 
 - `hc`, `hr`: she, likewise. −1, −1 on a level without `reply`. (`hc` can be −1 in face 2 too; only `reply` tells the two apart.)
 - `a`: fold angle of the crease in view. The turn's exact target, never an accumulated sum: compare for equality.
 - `face`: 0 right page, 1 third page turned to face the left one, 2 the third page's own crease, 3 third page folded onto the right one.
-- `gh`: hash of the map: its rows (map columns, the third page included, whatever the face), joined with `/`.
+- `gh`: hash of the map: its rows (map columns, the third page included, whatever the face), joined with `/`. Sealed wax is `w` or `W`, by the square it is stuck to (§6, the press).
 - `sh`: hash of the shadow table at this angle, or **0 when it is empty**. One entry `c,r>src` per shaded square, sorted by `c` then `r` (as numbers), joined with `;`. `src` is the visible column of the stone that casts it, `A` for an open gate, `m` for a square below a mirror (native `Rules.gateSource`, `Rules.mirrorSource`).
 - `nb`: the squares one step may land on now, `c,r`, sorted by `c` then `r`, joined with `;`. Empty while walking is refused as `folded` or `aside` (§8), whatever `Rules.neighbours` says. Computed after a win as well.
 - `flags`: 1 won · 2 pressed (native `closedOnce`) · 4 the book, or the third page in face 2, is shut (`a` ≥ 155).
@@ -126,6 +126,15 @@ The hinge moves from its angle to the target in sub-steps of at most 5°: `next 
 Without `reply`, and not in a trifold, a death does not stop the page. If the home square is under a stone too, `die:` comes again at each further sub-step.
 
 **The press**: wet ink bleeds, ice is crushed, keys / ink / glue square by square, cranes fly, water freezes, wax seals; then the crane under you carries you, then the one under her. In face 2, both are then read again on the folded leaf (`flapOut` folded, then `flapIn` from face 3), with no event. It happens once per shutting: moving a shut book does not press again.
+
+**Sealed wax** is two fixed squares of the paper: the wax and the one it stuck to at its first press. On a trifold a square can face two others, so the letter in the map says which. `c` is the wax's own map column:
+
+| | wax on the left page (0–3) | on the right page (4–7) | on the third page (8–11) |
+|---|---|---|---|
+| `w` | right page, 7 − `c` | left page, 7 − `c` | left page, `c` − 8 |
+| `W` | third page, `c` + 8 | third page, 15 − `c` | right page, 15 − `c` |
+
+There is no other field. A book of two pages only ever has `w`; both letters are floor. (A book of three pages that turns over, no level with wax yet: the left page's `W` and the third page's `w` are 11 − `c`.) The pair counts as sealed only while the wax faces that very square (`logic.js` `sealed`: the map column behind the visible square opposite is the one in the table). While the third page is unfolded from between them, or folded in between, the seal does nothing: no way across, no meeting across it, a stone in it casts its shadow and the press crushes there. Facing again, it holds again. A later press never changes the letter.
 
 The shadow remembered lasts from sub-step to sub-step and from action to action. It is set when you ride, or when a step (yours, or her answer) lands on a square that is only shadow. A step onto floor, a pass through 90°, a death, `f`, `c`, `r`, and a sub-step in which the figure stands on floor or is held by the shut book forget it. `u` brings back the one that was remembered then (§10).
 
@@ -185,7 +194,7 @@ Written with the rules of volume five as they are since 2026-12-22 (A2). The sol
 | `vol2.jsonl` | 5963 | 376933 | `cf1c57441447349e` |
 | `vol3.jsonl` | 4682 | 313840 | `a6bbf1025d065643` |
 | `vol4.jsonl` | 3950 | 263165 | `fb66a323c1d12fb6` |
-| `vol5.jsonl` | 15022 | 969081 | `6f1deebbed90c5cd` |
+| `vol5.jsonl` | 15022 | 969149 | `89f8554239864f34` |
 
 What A2 changed in them, against the ones written by A1:
 
@@ -198,7 +207,9 @@ What A2 changed in them, against the ones written by A1:
 
 What the death rule changed (2026-12-22, `design-vol5.md` §1: with `reply` a death starts the level again, §6, §7): 65 of the 252 trajectories in `vol5.jsonl`, 20 of chapter 17, 21 of chapter 18, 24 of chapter 19, each from its first death on. Chapter 20 is all trifolds and does not change. `vol1`–`vol4` are the same bytes.
 
-Added after that (2026-12-22): 47 `case:` and 72 `walk` trajectories, 2670 lines at the end of `vol5.jsonl`. No rule changed with them. `vol1`–`vol4` and everything that was in `vol5.jsonl` keep their bytes: `head -n 12352 vol5.jsonl | tail -n +2 | shasum -a 256` still gives `1c3cb74f9a1b27f5`. A replayer that lists the kinds of trajectory it knows has to learn these two names.
+Added after that (2026-12-22): 47 `case:` and 72 `walk` trajectories, 2670 lines at the end of `vol5.jsonl`. No rule changed with them. `vol1`–`vol4` and everything that was in `vol5.jsonl` keep their bytes: `head -n 12352 vol5.jsonl | tail -n +2 | shasum -a 256` gave `1c3cb74f9a1b27f5` before and after (since the seal has two letters, below, it gives `035b3ab7ec8bb5ca`). A replayer that lists the kinds of trajectory it knows has to learn these two names.
+
+What the seal's second letter changed (2026-12-22, §6): 184 lines of `vol5.jsonl`, in 19 trajectories, all on `first20` and `send20`, and in them only the map: `gh`, and `g` where a line prints the map (`w` → `W`). No action, position, event, shadow or flag. `vol1`–`vol4` are the same bytes. No trajectory here unfolds the third page after a seal and then goes where the old rule had a false bridge, so a replayer passes them with the old rule's moves; the rule itself is tested in `tools/test.js` ("the seal stays on the page it was made on" and the four after it).
 
 How many actions in `vol5.jsonl` show each (before → now):
 

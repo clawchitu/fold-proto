@@ -183,7 +183,7 @@ function follow(level, text, script, opts = {}) {
         note(c + 1, r + 1);
       } else if (t[0] === '#') {
         const { c, r } = cell(t), want = t.slice(-1);
-        if (s.grid[r][c] !== want) return bad(`${t.slice(1, -2)} holds ${s.grid[r][c]}, not ${want}`);
+        if (s.grid[r][c].replace('W', 'w') !== want) return bad(`${t.slice(1, -2)} holds ${s.grid[r][c]}, not ${want}`);
         note(c + 1, r + 1);
       } else return `unknown move ${t}`;
       trail.push(t);
