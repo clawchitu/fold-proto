@@ -174,18 +174,19 @@
     if (ch.c === c && ch.r === r) parts.push(t('hereYou'));
     else if (mode === 'fold' && ch.c === m && ch.r === r) parts.push(t('hereStack'));
     let extra = '';
+    const sealed = F.sealedAt(st, c, r);   // vol. 5 ch. 19: no press and no shadow of a stone in a sealed pair, for as long as the two face each other
     if (!F.isRight(c)) {
       if (tl === '-' && (F.isFloor(M) || M === 'x')) extra = t('fallsHere', { noun: NOUN(M) });
       else if (tl === 'D' && M === 'k') extra = t('doorKey');
       else if (tl === 'g' && M === 'x') extra = t('glueTakes');
       else if (tl === 'x' && M === 'g') extra = t('stoneGlued', { col: t('col', { c: m + 1 }) });
-      else if (F.isFloor(tl) && M === 'x') extra = t('crushedHere');
+      else if (F.isFloor(tl) && M === 'x' && !sealed) extra = t('crushedHere');
       else if ((tl === 'i' || tl === 'I') && M === '-') extra = t('inkPrints');
       else if (tl === 'p' && c === N - 1 && M === 'p') extra = t('tabBridge');
     } else {
       const col = t('col', { c: m + 1 });
       if (tl === 'x' && M === 'g') extra = t('stoneGlued', { col });
-      else if (tl === 'x') extra = t('stoneShadow', { col });
+      else if (tl === 'x' && !sealed) extra = t('stoneShadow', { col });
       else if (tl === 'g' && M === 'x') extra = t('glueTakes');
       else if (tl === 'k' && M === 'D') extra = t('keyOpens', { col });
       else if ((tl === 'i' || tl === 'I') && M === '-') extra = t('inkTo', { col });

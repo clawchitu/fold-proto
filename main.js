@@ -231,7 +231,7 @@
       if (state.face === 3) cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('through', c >= N && F.colOf(state, c, r) < 2 * N && F.at(state, c, r) !== '-')));
     }
     cells.forEach((row, r) => row.forEach((el, c) => paintEl(el, drawn(c, r))));
-    cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sealed-mate', c < 2 * N && !F.sealed(state, c, r) && F.sealedAt(state, c, r))));   // vol. 5 ch. 19: the square the wax is stuck to carries the other half of the bridge
+    cells.forEach((row, r) => row.forEach((el, c) => { el.classList.toggle('sealed-mate', c < 2 * N && !F.sealed(state, c, r) && F.sealedAt(state, c, r)); el.classList.toggle('past-crease', c >= N); }));   // vol. 5 ch. 19: the square the wax is stuck to carries the other half of the bridge
   }
   function buildTabs() {
     tabs.forEach((t) => t.remove()); tabs = [];
