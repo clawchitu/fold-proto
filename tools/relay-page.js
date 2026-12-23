@@ -131,6 +131,22 @@ const server = http.createServer((q, r) => { const f = path.join(root, q.url.spl
       const tilt = (g) => p.evaluate(async (gamma) => { for (let i = 0; i < 25; i++) { window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { gamma })); await new Promise((ok) => setTimeout(ok, 16)); } }, g);
       await p.click('#btn-tilt'); await tilt(20); await p.evaluate(() => FoldGame.tap(1, 0)); await p.waitForTimeout(400); await tilt(50); assert.strictEqual((await at())[3], 129); await p.click('#btn-undo'); await tilt(50); assert.deepStrictEqual(await at(), [0, 0, 0, 51], 'undone, and it stays so');
       await tilt(20); await tilt(40); assert.strictEqual((await at())[3], 103, 'the phone takes hold again where the book lies');
+      // … nor is a new start, a death or a dawn: the book stays where they laid it until the phone has come past there. fold: what the tilt is asked for
+      const lean = (fold) => tilt((fold / 180) * 70), lie = async (what, want) => { for (let i = 0; i < 4; i++) await lean(lie.at); assert.deepStrictEqual(await at(), want, what); }, tiltOn = async () => { await p.evaluate(() => { DeviceOrientationEvent.requestPermission = undefined; window.deaths = 0; FoldGame.bus.on('crush', () => window.deaths++); }); await p.click('#btn-tilt'); }, deaths = () => p.evaluate(() => window.deaths);
+      await open('crane21'); await tiltOn(); lie.at = 180;
+      await lie('dead in the night', [0, 2, 2, 0]); assert.strictEqual(await deaths(), 1, 'dead once');
+      await lean(3); await lean(60); assert.strictEqual((await at())[3], 60, 'taken up again'); lie.at = 60;
+      await p.click('#btn-reset'); await lie('begun again', [0, 2, 2, 0]);
+      await p.click('.presets [data-a="90"]'); await lie('a button turns it past the phone', [0, 2, 2, 90]);
+      await lean(120); await p.waitForTimeout(100); assert.strictEqual((await at())[3], 120, 'taken up as the phone comes past');
+      await p.evaluate(() => FoldGame.go(FoldGame.levels.findIndex((l) => l.id === 'shut21'))); lie.at = 120; await lie('the next level', [0, 0, 0, 0]);
+      // a morning that begins at 150: the phone goes six degrees on, the book shuts on her; it is not shut again from there
+      await p.goto(`${root0}?board=G.S..x..`); await p.waitForTimeout(400); await tiltOn(); await lean(150); await p.evaluate(() => FoldGame.tap(0, 0)); await p.waitForTimeout(700); assert.strictEqual((await at())[0], 1);
+      lie.at = 120; await lean(120); await p.waitForTimeout(2500); await lie('across the dawn', [1, 2, 0, 150]);
+      await lean(150); lie.at = 156; await lie('dead in the morning', [1, 2, 0, 150]); assert.strictEqual(await deaths(), 1, 'dead once, in the morning too');
+      await lean(120); assert.strictEqual((await at())[3], 120, 'and taken up again');
+      await p.click('#btn-reset'); await p.click('#reset-morning'); await lie('the morning again', [1, 2, 0, 150]);
+      await lean(120); await p.click('#btn-reset'); await p.click('#reset-whole'); await lie('the whole letter again', [0, 2, 0, 0]);
     }
   }
   console.log('the hint, the lost finger, the margin, the spoken line');

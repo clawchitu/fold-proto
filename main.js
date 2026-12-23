@@ -161,7 +161,7 @@
     hintRung = 0; if (hintAt !== index) closeHint();   // a level started over keeps its hint open
     const lv = LEVELS[index];
     if (lv.id !== 'draft') localStorage.setItem('fold.last', lv.id);   // the page comes back to it
-    clearTimeout(fallT); fallT = null; letGo = false; lag = false; sliding = false; cancelTween(); dropDawn();
+    clearTimeout(fallT); fallT = null; letGo = false; lag = false; sliding = false; tiltHold = true; cancelTween(); dropDawn();
     g = E.create(lv); state = g.s; trail = []; nightTrail = [];
     // paper per volume: vol. 1 xuan paper (levels 1–25), vol. 2 letter paper with a printed grid (design-v2c1.md §2)
     document.body.dataset.paper = lv.chapter || index >= 25 ? 'letter' : 'xuan';
@@ -460,14 +460,14 @@
     stopWalk();
     const her = cause.startsWith('her'), el = her ? herEl : charEl, flat = tri() || relay();
     const text = t(turned && cause === 'stone' ? 'crushedFlip' : I18N.DEATHS[cause]);
-    if (flat) { cancelTween(); letGo = true; }
+    if (flat) { cancelTween(); letGo = tiltHold = true; }
     sound.fall();
     el.classList.remove('fall'); void el.offsetWidth; el.classList.add('fall');
     toast(text);
     bus.emit('crush', { cause, her, text });
     clearTimeout(fallT);
     fallT = setTimeout(landed, relay() ? 420 : 260);
-    if (relay()) { landed.words = text; tiltHold = true; }
+    if (relay()) landed.words = text;
   }
   function landed() {
     clearTimeout(fallT); fallT = null;
@@ -746,7 +746,7 @@
     stopWalk(); cancelTween(); clearTimeout(fallT); fallT = null; letGo = false;
     for (const f of [charEl, herEl]) if (f) f.classList.remove('fall');
     for (let mid = true; mid && g.undo.length;) { const u = g.undo[g.undo.length - 1]; mid = u.mid; if (u.trail) { trail = u.trail; nightTrail = u.nightTrail; } E.undo(g); }
-    if (relay()) { tiltHold = true; daylight(); header(); freshHint(); }   // vol. 6: back through the dawn, into the night
+    tiltHold = true; if (relay()) { daylight(); header(); freshHint(); }   // vol. 6: back through the dawn, into the night
     angle = g.angle; shade = E.shade(g);
     document.body.dataset.face = state.face;
     ui.sheetWin.hidden = true; charEl.classList.remove('joy'); if (herEl) herEl.classList.remove('joy');
@@ -1042,14 +1042,16 @@
 
   // phones: tilt left/right as a stand-in for the hinge sensor
   let tiltOn = false, tiltA = 0;
+  // tiltHold: an undo, a level or a pass begun, a death or the dawn has laid the page where the phone is not. It stays there, and the phone takes hold
+  // of it again when it comes past. Beside the page is not past it: from the morning's 30° a phone at 24° would shut the book and kill her again. Only at
+  // the two ends, where nothing is judged on the way, is near enough.
+  const tiltTakes = (was) => { const at = g.angle, near = at < 8 || at > 172 ? 8 : 2; return !tween && !sliding && !dragging && (Math.abs(tiltA - at) <= near || (was - at) * (tiltA - at) < 0); };
   function onTilt(e) {
     if (e.gamma == null) return;
-    const target = Math.min(1, Math.abs(e.gamma) / 70) * 180;
+    const target = Math.min(1, Math.abs(e.gamma) / 70) * 180, was = tiltA;
     tiltA += (target - tiltA) * 0.25;
-    if (relay()) {   // vol. 6: the phone is no finger — it does not hurry the dawn; it takes hold again where the book lies
-      if (dawnSteps || fallT || (tiltHold && Math.abs(tiltA - angle) > 8)) return;
-      tiltHold = letGo = false;
-    } else if (letGo) { if (fallT) return; letGo = false; tiltA = 0; }   // a trifold laid flat by a fall: the tilt takes hold again from there
+    if (dawnSteps || (letGo && fallT) || (tiltHold && !tiltTakes(was))) return;   // vol. 6: the phone is no finger — it does not hurry the dawn
+    tiltHold = letGo = false;
     setAngle(tiltA);
     clearTimeout(glassy.t); glassy.t = setTimeout(() => { if (relay() && !dawnSteps && !fallT) { rested(); glassy(); } }, 350);   // a tilting phone sends no word when it rests
   }
