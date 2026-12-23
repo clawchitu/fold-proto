@@ -63,7 +63,7 @@ const wof = (B, s) => (s.hc != null ? { ...B.world(s.g, s.face), her: { c: s.hc,
 const act = (c, face) => (face === 2 ? c + L.N : face === 1 && c >= L.N ? c + L.N : c);   // grid column behind a visible column (trifold face 3: see L.colOf)
 
 // The moves are check.js's: one hinge move (null = fell / crushed), the third page's crease (undefined = refused), a turn of the shut book.
-const { move, flapOf, flipOf, isTri } = C;
+const { move, flapOf, flipOf, isTri, creaseOnly } = C;
 
 // ---------- the whole state graph ----------
 // A state's key: packed into one number when every field is in range (cells −8…55, rows 0…63, angles 0…315 in 5° steps,
@@ -76,7 +76,7 @@ const stateKey = (s) => {
     return (((((s.g * 4 + s.face) * 64 + s.a / 5) * 64 + s.c + 8) * 64 + s.r) * 65 + (her ? s.hc + 9 : 0)) * 64 + (her ? s.hr : 0);
   return C.keyOf(s);
 };
-// nodes: key -> state; fwd: key -> [[key, hinge]]; kills: key -> {n, paper}; wins: Set
+// nodes: key -> state; fwd: key -> [[key, hinge, free]] (free: only the other crease taken, neither a turn nor a step); kills: key -> {n, paper}; wins: Set
 function explore(B, angles = ANGLES, from = B.start, opts = {}) {
   const key = stateKey;
   const nodes = new Map([[key(from), from]]), fwd = new Map(), kills = new Map(), wins = new Set();
@@ -105,7 +105,7 @@ function explore(B, angles = ANGLES, from = B.start, opts = {}) {
       const f = flapOf(B, s, b, opts);
       if (f === undefined) continue;
       if (f === null) { kill(); continue; }
-      const nk = key(f); out.push([nk, 1]); if (!nodes.has(nk)) { nodes.set(nk, f); queue.push(f); }
+      const nk = key(f); out.push(creaseOnly(s, f) ? [nk, 0, true] : [nk, 1]); if (!nodes.has(nk)) { nodes.set(nk, f); queue.push(f); }
     }
     for (const nb of L.neighbours(w, w.char, mode, B.shadowsAt(s.g, s.face, s.a))) {
       const n = C.stepTo(w, s, nb, mode, B.shadowsAt(s.g, s.face, s.a), opts.still), nk = key(n);
@@ -145,8 +145,8 @@ function bestPath(g) {
       const path = []; for (let p = k; p != null; p = prev.get(p)) path.unshift(p);
       return { path, par: Math.floor(cost / 1000), steps: cost % 1000 };
     }
-    for (const [nk, h] of g.fwd.get(k) || []) {
-      const nc = cost + (h ? 1000 : 1);
+    for (const [nk, h, free] of g.fwd.get(k) || []) {
+      const nc = cost + (h ? 1000 : free ? 0 : 1);
       if (!dist.has(nk) || dist.get(nk) > nc) { dist.set(nk, nc); prev.set(nk, k); push([nc, nk]); }
     }
   }

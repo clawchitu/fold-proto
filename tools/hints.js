@@ -183,7 +183,7 @@ function follow(level, text, script, opts = {}) {
         note(c + 1, r + 1);
       } else if (t[0] === '#') {
         const { c, r } = cell(t), want = t.slice(-1);
-        if (s.grid[r][c] !== want) return bad(`${t.slice(1, -2)} holds ${s.grid[r][c]}, not ${want}`);
+        if (s.grid[r][c].replace('W', 'w') !== want) return bad(`${t.slice(1, -2)} holds ${s.grid[r][c]}, not ${want}`);
         note(c + 1, r + 1);
       } else return `unknown move ${t}`;
       trail.push(t);
@@ -224,7 +224,7 @@ function everyWay(level, text, script, opts = {}) {
 }
 const tried = { walks: 0, runs: 0 };
 // 「石头 (8,1)」: at some time in the plays of a hint the square must have held what the words call it.
-const THINGS = { 石头: 'xrm', 松石: 'r', 左石: 'x', 冰: '~', 胶: 'g', 镜: 'm', 镜子: 'm', 左镜: 'm', 缺口: '-', 水: 'u', 鹤: 'h', 门: 'DAo', 钥匙: 'k', 蜡: 'sw' };
+const THINGS = { 石头: 'xrm', 松石: 'r', 左石: 'x', 冰: '~', 胶: 'g', 镜: 'm', 镜子: 'm', 左镜: 'm', 缺口: '-', 水: 'u', 鹤: 'h', 门: 'DAo', 钥匙: 'k', 蜡: 'swW' };
 const IS = { ...THINGS, 纸: '.SG', 空格: '.' };
 const things = (text, kept) => [...text.matchAll(new RegExp(`(${Object.keys(THINGS).sort((a, b) => b.length - a.length).join('|')}) ((?:\\(\\d+,\\d+\\))+)`, 'g'))].flatMap(([, w, run]) => run.match(/\d+,\d+/g)
   .filter((k) => { const [c, r] = k.split(','); return !kept.some((g) => THINGS[w].includes(g[r - 1][c - 1])); }).map((k) => `calls (${k}) ${w}, and it never is`)).concat([...text.matchAll(/\((\d+),(\d+)\) ?(?:现在)?是(石头|缺口|纸|冰|水)(?! \()/g)]

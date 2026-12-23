@@ -134,6 +134,8 @@
     m: '<svg viewBox="0 0 40 40"><path d="M11 9L31 29" fill="none" stroke="#fbf6ea" stroke-width="3.4" stroke-linecap="round"/><path d="M15 7l18 18" fill="none" stroke="#fbf6ea" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>',
     s: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // vol. 5 ch. 19: a drop of sealing wax with a small seal mark (objects.md B.3 #6) — the volume's one vermilion
     w: '<svg viewBox="0 0 40 40"><path d="M2 20H38" stroke="#b8342a" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed: the same drop with the bridge bar that continues onto its mate (.sealed-mate)
+    v: '<svg viewBox="0 0 40 40"><path d="M5 20H10M30 20H35" stroke="#b8342a" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed, but the square it is stuck to is not the one it faces now (vol. 5 ch. 20, the third page moved): the bridge is broken off
+    b: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#b8342a" stroke-width="1.6"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed to the square right below it (the third page folded in): pressed down in a ring, and no bridge, broken or whole
   };
 
   function build() {
@@ -213,7 +215,9 @@
     paintTiles(); buildTabs(); applyAngle(); placeChar(true); placeHer(true);   // vol. 5 ch. 20: her square is re-read with the view too
     bus.emit('view', { face: state.face });
   }
-  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
+  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed', v: 'parted', b: 'below' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
+  // Sealed wax by what logic.js sealView says of it: 'w' holding, 'b' stuck to the square right below it, 'v' while the two are apart.
+  const drawn = (c, r) => F.sealView(state, c, r) || F.at(state, c, r);
   function paintEl(el, t) {
     const kind = KIND[t];
     if (el.dataset.kind === kind) return;
@@ -224,17 +228,11 @@
     if (tri()) {
       // face 2: the left page lies flat aside, out of reach — drawn as it is; face 3: the right leaf has two layers, and a
       // square showing the right page through a hole of the third page is marked (.through)
-      if (state.face === 2) for (let r = 0; r < state.h; r++) for (let m = 0; m < N; m++) paintEl(els[r][m], state.grid[r][m]);
+      if (state.face === 2) for (let r = 0; r < state.h; r++) for (let m = 0; m < N; m++) { const t = state.grid[r][m]; paintEl(els[r][m], F.isSeal(t) ? 'v' : t); els[r][m].classList.remove('sealed-mate'); }   // no page faces it
       if (state.face === 3) cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('through', c >= N && F.colOf(state, c, r) < 2 * N && F.at(state, c, r) !== '-')));
     }
-    cells.forEach((row, r) => row.forEach((el, c) => {
-      const t = F.at(state, c, r);
-      const kind = KIND[t];
-      if (el.dataset.kind === kind) return;
-      el.dataset.kind = kind;
-      el.innerHTML = kind === 'empty' ? '' : `<div class="tile">${SVG[t === 'S' ? '' : t === 'I' ? 'i' : t === 'A' ? 'o' : t === 'r' ? 'x' : t] || ''}</div>`;
-    }));
-    cells.forEach((row, r) => row.forEach((el, c) => el.classList.toggle('sealed-mate', c < 2 * N && F.at(state, c, r) !== 'w' && F.sealedAt(state, c, r))));   // vol. 5 ch. 19: the square the wax is stuck to carries the other half of the bridge
+    cells.forEach((row, r) => row.forEach((el, c) => paintEl(el, drawn(c, r))));
+    cells.forEach((row, r) => row.forEach((el, c) => { el.classList.toggle('sealed-mate', c < 2 * N && !F.sealed(state, c, r) && F.sealedAt(state, c, r)); el.classList.toggle('past-crease', c >= N); }));   // vol. 5 ch. 19: the square the wax is stuck to carries the other half of the bridge
   }
   function buildTabs() {
     tabs.forEach((t) => t.remove()); tabs = [];

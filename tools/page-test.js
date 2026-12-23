@@ -41,6 +41,10 @@ const drawn = () => p.evaluate(() => {
 async function look(what) { checks++; assert.deepStrictEqual(await drawn(), [], what); }
 
 async function level(i) { await p.click('#btn-levels'); await p.locator('#level-grid button.lv').nth(i).click(); await idle(); }
+async function board(id, map, fn) {   // a level with another map, for what no level shows
+  const swap = (m) => p.evaluate(([i, m]) => { const was = LEVELS[i].map; LEVELS[i].map = m; return was; }, [at(id), m]);
+  const was = await swap(map); try { await level(at(id)); await fn(); } finally { await swap(was); }
+}
 const track = () => p.evaluate(() => { const r = document.querySelector('#fold').getBoundingClientRect(); return [r.left + 11, r.width - 22, r.top + r.height / 2, FoldGame.angle]; });
 async function slide(to, { release = true } = {}) {
   const [x, w, y, from] = await track();
@@ -172,6 +176,59 @@ const CASES = {
       }
       assert.deepStrictEqual(errs, []);
     } finally { p = was; await ctx.close(); }
+  },
+  async 'a seal is drawn only where its two squares face each other'() {
+    const seen = () => p.evaluate(() => { const c = FoldGame.cells(), at = (n) => c[2][n].dataset.kind + (c[2][n].classList.contains('sealed-mate') ? '+mate' : ''); return [at(3), at(4), document.querySelector('#a11y-grid [data-c="3"][data-r="2"]').getAttribute('aria-label')]; });
+    const third = async (a) => { await p.click('#btn-crease'); await slide(a); await idle(); if ((await get()).face === 2) { await p.click('#btn-crease'); await idle(); } };
+    const words = (k) => p.evaluate((k) => I18N.t(k), k);
+    await level(at('first20')); await third(180); await slide(180); await idle(); await slide(0); await idle();
+    const on = await seen(); assert.deepStrictEqual(on.slice(0, 2), ['sealed', 'floor+mate']); assert.ok(on[2].includes(await words('kind.w')) && !on[2].includes(await words('kind.v')), on[2]);
+    await third(0); const off = await seen(); assert.deepStrictEqual(off.slice(0, 2), ['parted', 'empty'], 'unfolded: no bridge onto a gap'); assert.ok(off[2].includes(await words('kind.v')), off[2]);
+    await third(180); assert.deepStrictEqual(await seen(), on, 'folded back');
+  },
+  async 'the bridge of a seal comes from the crease, whichever page the wax is on and whichever crease is in view'() {
+    // where the mate's half of the bridge lies on the screen: on the side its wax is on
+    const bridge = (r) => p.evaluate((r) => FoldGame.cells()[r].flatMap((el, c, row) => {
+      if (!el.classList.contains('sealed-mate')) return [];
+      const s = getComputedStyle(el, '::after'), mid = parseFloat(s.left) + parseFloat(s.width) / 2, x = (k) => row[k].getBoundingClientRect().left;
+      return [[c, row[7 - c].dataset.kind, (mid < el.offsetWidth / 2) === (x(7 - c) < x(c)) ? 'to the wax' : 'away from it']];
+    }), r);
+    const crease = async () => { await p.click('#btn-crease'); await idle(); }, shut = async () => { await slide(180); await idle(); await slide(0); await idle(); };
+    await board('wax19', ['.-.S.x..', '.x.s..G.'], async () => { await shut(); assert.deepStrictEqual(await bridge(1), [[4, 'sealed', 'to the wax']], 'wax on the left'); });
+    await board('wax19', ['.-.S.x..', '.x..s.G.'], async () => { await shut(); assert.deepStrictEqual(await bridge(1), [[3, 'sealed', 'to the wax']], 'wax on the right'); });
+    // folded in by its own crease, the third page seals onto the right one: that crease's view, wax on either side of it
+    for (const [row, want, say] of [['-------.s---', 3, 'wax on the third page'], ['-------s.---', 4, 'wax on the right page']]) await board('first20', ['---.--------', '-..-----S-xG', row, '------------'], async () => {
+      await crease(); await slide(180); await idle(); assert.strictEqual((await get()).face, 3, 'folded, the book’s crease is in view again');
+      await crease(); await slide(0); await idle(); assert.deepStrictEqual(await bridge(2), [[want, 'sealed', 'to the wax']], say);
+      await crease(); assert.deepStrictEqual(await bridge(2), [], say + ', in the book’s own view: the two do not face each other');
+      await crease(); assert.deepStrictEqual(await bridge(2), [[want, 'sealed', 'to the wax']], say + ', back at its crease');
+    });
+  },
+  async 'a sealed stone is read as one that neither crushes nor shades, until the two are parted'() {
+    const said = (c, r) => p.evaluate(([c, r]) => { const has = (k, v) => document.querySelector(`#a11y-grid [data-c="${c}"][data-r="${r}"]`).getAttribute('aria-label').includes(I18N.t(k, v)); return [has('crushedHere'), has('stoneShadow', { col: I18N.t('col', { c: 8 - c }) })]; }, [c, r]);
+    const both = async (r) => [(await said(3, r))[0], (await said(4, r))[1]];
+    await board('first20', ['---.--------', '-..-----S-xG', '---sx------x', '------------'], async () => {   // a stone on the right page and one on the third, both to face the wax
+      const third = async (a) => { await p.click('#btn-crease'); await slide(a); await idle(); if ((await get()).face === 2) { await p.click('#btn-crease'); await idle(); } };
+      assert.deepStrictEqual(await both(2), [true, true], 'before the seal');
+      await third(180); await slide(180); await idle(); await slide(0); await idle(); assert.deepStrictEqual(await both(2), [false, false], 'sealed');
+      await third(0); assert.deepStrictEqual(await both(2), [true, true], 'parted: the right page’s stone is any stone');
+      await third(180); assert.deepStrictEqual(await both(2), [false, false], 'folded back');
+    });
+  },
+  async 'sealed wax in the third page’s view: the left page’s is parted, the third page’s, folded in, is not said to be away'() {
+    const crease = async () => { await p.click('#btn-crease'); await idle(); }, left = () => p.evaluate(() => [...document.querySelectorAll('#book .page.left .cell')].map((e) => e.dataset.kind).filter((k) => /sealed|parted|wax/.test(k)));
+    await board('wax19', ['.-.S.x..', '.x.s..G.'], async () => { await slide(180); await idle(); assert.deepStrictEqual(await left(), ['sealed']); });
+    await level(at('first20')); await crease(); await slide(180); await idle(); if ((await get()).face === 2) await crease(); await slide(180); await idle(); await slide(0); await idle(); assert.deepStrictEqual(await left(), ['sealed']);
+    await crease(); assert.strictEqual((await get()).face, 2); assert.deepStrictEqual(await left(), ['parted'], 'the left page lies aside: no page faces it');
+    await board('first20', ['---.--------', '-..-----S-xG', '---s---.s---', '------------'], async () => {   // the third page's wax onto the right page's square under it
+      await crease(); await slide(180); await idle(); const s = await get(); assert.deepStrictEqual([s.face, s.grid[2][8]], [3, 'W']);
+      const said = await p.evaluate(() => ['kind.w', 'kind.v'].map((k) => document.querySelector('#a11y-grid [data-c="7"][data-r="2"]').getAttribute('aria-label').includes(I18N.t(k))));
+      assert.deepStrictEqual(said, [true, false], 'its square lies right under it');
+      const kind = (c) => p.evaluate((c) => { const e = FoldGame.cells()[2][c]; return [e.dataset.kind, !!e.querySelector('svg path'), !!document.querySelector('.sealed-mate')]; }, c);   // the bridge, whole or broken, is the one path in these drawings
+      assert.deepStrictEqual(await kind(7), ['below', false, false], 'drawn so too: no broken bridge, and none to the left page');
+      await crease(); await slide(0); await idle(); assert.deepStrictEqual(await kind(4), ['sealed', true, true], 'across their own crease');
+      await crease(); assert.strictEqual((await get()).face, 0); assert.deepStrictEqual(await kind(8), ['parted', true, false], 'laid flat they are apart');
+    });
   },
   async 'the squares a screen reader touches lie on the squares drawn'() {
     const off = () => p.evaluate(() => Math.max(...[...document.querySelectorAll('#a11y-grid [role=gridcell]')].map((e) => { const a = e.getBoundingClientRect(), b = FoldGame.cells()[e.dataset.r][e.dataset.c].getBoundingClientRect(); return Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height)); })));
