@@ -375,6 +375,7 @@
       if (state.pages > 2 && !tri() && !localStorage.getItem('fold.layerRule')) { localStorage.setItem('fold.layerRule', '1'); toast(t('layerRule')); }
       if (has('carry')) toast(t('carried', { col: t('col', { c: mapCol(state.char.c, state.char.r) + 1 }) }));   // vol. 3 ch. 10: the crane under your feet flew, with you
       else if (has('herCarry')) toast(t(F.isRight(state.her.c) === F.isRight(state.char.c) ? 'herFlew' : 'herFlewAway'));   // vol. 5 ch. 18: the crane under hers: to your page, or off it
+      if (has('herCarry')) bus.emit('herCarry');
       const sealEv = events.find((e) => e.type === 'seal');   // vol. 5 ch. 19: the first press sealed the wax — the one vermilion beat of the volume
       if (sealEv) { toast(t('sealed', { a: t('col', { c: mapCol(sealEv.cells[0].c, sealEv.cells[0].r) + 1 }), b: t('col', { c: mapCol(sealEv.cells[1].c, sealEv.cells[1].r) + 1 }) })); bus.emit('sealed', sealEv.cells); }
       if (events.length) {
