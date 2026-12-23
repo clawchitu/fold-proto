@@ -404,7 +404,7 @@
   bus.on('crush', ({ text }) => { pend.fell = text; pend.connected = false; soon(); });
   // vol. 5 ch. 17 「应」: she is narrated only as exceptions (design-vol5.md §4) — the toasts already say when she waits / is crushed / fell; here, when she arrives on your page
   let herPage = null; const syncHer = () => { herPage = G.state && G.state.her ? F.isRight(G.state.her.c) : null; };
-  bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer);
+  bus.on('build', syncHer); bus.on('fall', syncHer); bus.on('undo', syncHer); bus.on('herCarry', syncHer);   // said by the crane's own line
   bus.on('herStep', (h) => { const side = F.isRight(h.c); if (herPage != null && side !== herPage && side === F.isRight(G.state.char.c)) say(t('herHere')); herPage = side; });
   bus.on('fall', () => { rebase(); relabel(); const ch = G.state.char; if (gridActive) focusCell(ch.c, ch.r); });
   const wentBack = () => { clearTimeout(flushT); pend = newPend(); saidAngle = Math.round(G.angle); rebase(); relabel(); place(); };
