@@ -135,6 +135,7 @@
     s: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // vol. 5 ch. 19: a drop of sealing wax with a small seal mark (objects.md B.3 #6) — the volume's one vermilion
     w: '<svg viewBox="0 0 40 40"><path d="M2 20H38" stroke="#b8342a" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed: the same drop with the bridge bar that continues onto its mate (.sealed-mate)
     v: '<svg viewBox="0 0 40 40"><path d="M5 20H10M30 20H35" stroke="#b8342a" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed, but the square it is stuck to is not the one it faces now (vol. 5 ch. 20, the third page moved): the bridge is broken off
+    b: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13" fill="none" stroke="#b8342a" stroke-width="1.6"/><circle cx="20" cy="20" r="9" fill="#b8342a"/><rect x="16.5" y="16.5" width="7" height="7" fill="none" stroke="#fbf6ea" stroke-width="1.4"/></svg>',   // sealed to the square right below it (the third page folded in): pressed down in a ring, and no bridge, broken or whole
   };
 
   function build() {
@@ -214,9 +215,9 @@
     paintTiles(); buildTabs(); applyAngle(); placeChar(true); placeHer(true);   // vol. 5 ch. 20: her square is re-read with the view too
     bus.emit('view', { face: state.face });
   }
-  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed', v: 'parted' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
-  // Sealed wax holds only while it faces the square it is stuck to (logic.js sealed): 'w' then, 'v' while the two are apart.
-  const drawn = (c, r) => { const t = F.at(state, c, r); return !F.isSeal(t) ? t : F.sealed(state, c, r) ? 'w' : 'v'; };
+  const KIND = { '-': 'empty', '.': 'floor', S: 'floor', G: 'goal', x: 'stone', r: 'loose', k: 'key', D: 'door', o: 'open', i: 'ink', I: 'wet', p: 'pop', g: 'glue', A: 'gate', h: 'crane', '~': 'ice', u: 'water', m: 'mirror', s: 'wax', w: 'sealed', v: 'parted', b: 'below' };   // vol. 4: ice (floor while frozen), water (a gap), mirror (ch. 15: a stone that bends a shadow down its column). vol. 5 ch. 19: wax (paper until the first press), sealed wax (one square with its mate across the crease)
+  // Sealed wax by what logic.js sealView says of it: 'w' holding, 'b' stuck to the square right below it, 'v' while the two are apart.
+  const drawn = (c, r) => F.sealView(state, c, r) || F.at(state, c, r);
   function paintEl(el, t) {
     const kind = KIND[t];
     if (el.dataset.kind === kind) return;

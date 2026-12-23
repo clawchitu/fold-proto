@@ -86,6 +86,14 @@
   const isSeal = (t) => t === 'w' || t === 'W';
   const sealed = (s, c, r) => { if (c < 0 || c >= 2 * N) return false; const t = at(s, c, r); return isSeal(t) && waxMate(s, colOf(s, c, r), t) === colOf(s, mirror(c), r); };
   const sealedAt = (s, c, r) => sealed(s, c, r) || sealed(s, mirror(c), r);
+  // What a player is shown and told of sealed wax, the page and the screen reader alike: 'w' it holds, across the crease in view; 'b' the third
+  // page is folded in and the square it is stuck to, the right page's, lies right below it; 'v' the two are apart. Anything else: null.
+  const sealView = (s, c, r) => {
+    const t = at(s, c, r); if (!isSeal(t)) return null;
+    if (sealed(s, c, r)) return 'w';
+    const k = colOf(s, c, r);
+    return s.face === 3 && k >= 2 * N && waxMate(s, k, t) === c ? 'b' : 'v';
+  };
   const standing = (a) => a >= STAND;               // vol. 3: which side of upright the lifted page is on
 
   // Shadows: a stone d cells from the hinge on the leaning right page shades the left cell
@@ -611,6 +619,6 @@
 
   const api = { N, FOLD_MIN, POP_MIN, POP_MAX, SHADE_MIN, STAND, mirror, proj, isRight, modeOf, isFloor, isBlock,
     isOpaque, standing, passes, trifold, vw, offBook, flapIn, flapOut, flapBlock, shadowColumn, shadowColumnL, lampOf, lit, shadows, crushed, crushCause, cellBlock, stepBlock, pathBlock, ride, create, restart, at, colOf, neighbours, findPath, stamp,
-    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, isSeal, waxMate, sealed, sealedAt, seal, together };
+    bleed, roll, fly, carried, flipBlock, flip, isWin, melt, freeze, crushIce, meltCause, litCols, echo, herCause, isSeal, waxMate, sealed, sealedAt, sealView, seal, together };
   if (typeof module !== 'undefined') module.exports = api; else root.FoldLogic = api;
 })(this);

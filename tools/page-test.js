@@ -224,6 +224,10 @@ const CASES = {
       await crease(); await slide(180); await idle(); const s = await get(); assert.deepStrictEqual([s.face, s.grid[2][8]], [3, 'W']);
       const said = await p.evaluate(() => ['kind.w', 'kind.v'].map((k) => document.querySelector('#a11y-grid [data-c="7"][data-r="2"]').getAttribute('aria-label').includes(I18N.t(k))));
       assert.deepStrictEqual(said, [true, false], 'its square lies right under it');
+      const kind = (c) => p.evaluate((c) => { const e = FoldGame.cells()[2][c]; return [e.dataset.kind, !!e.querySelector('svg path'), !!document.querySelector('.sealed-mate')]; }, c);   // the bridge, whole or broken, is the one path in these drawings
+      assert.deepStrictEqual(await kind(7), ['below', false, false], 'drawn so too: no broken bridge, and none to the left page');
+      await crease(); await slide(0); await idle(); assert.deepStrictEqual(await kind(4), ['sealed', true, true], 'across their own crease');
+      await crease(); assert.strictEqual((await get()).face, 0); assert.deepStrictEqual(await kind(8), ['parted', true, false], 'laid flat they are apart');
     });
   },
   async 'the squares a screen reader touches lie on the squares drawn'() {

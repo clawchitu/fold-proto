@@ -487,7 +487,7 @@ body.trifold[data-face="2"] .book[data-mode="fold"] .page.third .tile { opacity:
 .presets .crease.on { background: var(--accent); color: #fff; }
 /* vol. 5 ch. 19 「封」: the wax is paper with a vermilion drop; sealed, a narrow bridge runs across the crease onto the square it is stuck to */
 .cell[data-kind="wax"] .tile svg { width: 72%; height: 72%; }
-.cell[data-kind="sealed"] .tile svg, .cell[data-kind="parted"] .tile svg { width: 100%; height: 100%; }
+.cell[data-kind="sealed"] .tile svg, .cell[data-kind="parted"] .tile svg, .cell[data-kind="below"] .tile svg { width: 100%; height: 100%; }
 .cell.sealed-mate { position: relative; }
 .cell.sealed-mate::after { content: ''; position: absolute; left: 50%; right: -4%; top: 47%; height: 6%; background: #b8342a; border-radius: 2px; pointer-events: none; }
 .cell.sealed-mate.past-crease::after { left: -4%; right: 50%; }   /* the mate lies right of the crease in view: its half of the bridge comes from the left */
